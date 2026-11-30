@@ -668,7 +668,14 @@ function shortClauseRaw(phrase: string, max: number, pinpoint = false): string |
 const DANGLING_PREPOSITION = /\b(?:into|onto|to|at|on|in|of|about|through|over|under|towards?|across|around|via|for|with|from|by)$/i;
 
 // PH-3: keep these extra grammar rules local to Pinpoint's draft templates.
+function pinpointOutcomeKind(item: string): Kind {
+  // "answer" is an action with a call/question object, but not in "answer rate".
+  // Keep this extra outcome verb out of the shared grammar used by other tools.
+  if (/^answer\s+(?:(?:borrower|customer|incoming|support|phone|inbound)\s+)?(?:calls?|questions?|queries|messages?|tickets?)\b/i.test(item.trim())) return 'base';
+  return kindOf(item);
+}
 function pinpointOutcome(item: string): string {
+  if (pinpointOutcomeKind(item) === 'base') return item;
   const words = item.trim().split(/\s+/);
   for (let i = 1; i <= 3 && i < words.length; i++) {
     const subject = words.slice(0, i);
@@ -1965,8 +1972,9 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const outLeadItems = leadItems(oc.items, 260, 2).map((x) => clip(x, 260));
       // the source label of the outcome stays beside a figure; a claim with no figure carries it in the matrix only (no "(page words)" tag inside a draft line)
       const lab = oc.label && /\d/.test(outLeadItems.join(' ')) ? ` ${oc.label}` : '';
-      const outLead = outcomeClause(outLeadItems.map(pinpointOutcome), RW_KIT) ?? `achieve this: ${q(clip(clean(args.key_outcome), FRAME_AT))}`;
-      const outFirst = outcomeClause(outLeadItems.slice(0, 1).map(pinpointOutcome), RW_KIT) ?? outLead;
+      const outcomeKit = { ...RW_KIT, kindOf: pinpointOutcomeKind };
+      const outLead = outcomeClause(outLeadItems.map(pinpointOutcome), outcomeKit) ?? `achieve this: ${q(clip(clean(args.key_outcome), FRAME_AT))}`;
+      const outFirst = outcomeClause(outLeadItems.slice(0, 1).map(pinpointOutcome), outcomeKit) ?? outLead;
 
       // The capability: a short text stands whole; a long list gives its first items and "and more" (the evaluator part lists all of it).
       const capText = clean(args.unique_capability);
@@ -2016,8 +2024,7 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
           const whole = pinpointWholeHero(oc.items[0] || args.key_outcome);
           return whole ? `${capFirst(whole)}. Built for ${sa}.` : `MISSING: no safe clause break within 24 words. Add a complete outcome of 24 words or fewer. Built for ${sa}.`;
         }
-        const k = kindOf(text);
-        return k === 'base' || /\bfor\b/i.test(text) ? `${capFirst(text)}. Built for ${sa}.` : `${capFirst(text)} for ${sa}.`;
+        return `${capFirst(text)}. Built for ${sa}.`;
       })();
       const heroLabel = oc.label && /\d/.test(hero) ? ` ${oc.label}` : '';
       const cta = ctaNoun(callsToAction(v, ctx.model)[0]);
