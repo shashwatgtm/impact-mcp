@@ -67,8 +67,12 @@ for(const id of ['P0','P1','P2','P3','P4','P5','P6','P7'])check(id,async()=>{
  }
  if(id==='P1')assert.equal(hero,outcomes.P1+'. Built for sales leaders.');
  if(id==='P2'){assert.ok(hero.startsWith('Field teams step onto every site visit'));assert.ok(!hero.endsWith('onto for sales leaders.'));}
- if(id==='P3'){assert.equal(hero,'Sellers walk into every customer call with the account history for sales leaders.');assert.equal(hero,channel(text(await call('impact_pinpoint_value',args,base)),'Website Hero'));}
- if(id==='P4')assert.deepEqual(await call('impact_pinpoint_value',args),await call('impact_pinpoint_value',args,base));
+ if(id==='P3'){assert.equal(hero,'Sellers walk into every customer call with the account history. Built for sales leaders.');assert.equal(hero,channel(text(await call('impact_pinpoint_value',args,base)),'Website Hero').replace(/(?<!Built) for sales leaders\.$/,'. Built for sales leaders.'));}
+ if(id==='P4'){
+  // PH-3b changes only this page example's hero audience separator.
+  const before=await call('impact_pinpoint_value',args,base),after=await call('impact_pinpoint_value',args);
+  assert.equal(JSON.stringify(after),JSON.stringify(before).replaceAll(channel(text(before),'Website Hero'),channel(text(before),'Website Hero').replace(/(?<!Built) for ([^.]+)\.$/,'. Built for $1.')));
+ }
  if(id==='P5'){assert.ok(linkedin.includes('if you could get reps to walk into each renewal meeting'));assert.ok(email.includes('companies get reps to walk into each renewal meeting'));}
  if(id==='P6')assert.ok(email.includes('get finance teams to close the books in three days instead of ten'));
  if(id==='P7')assert.deepEqual(channels(out).slice(1),channels(text(await call('impact_pinpoint_value',args,base))).slice(1));
