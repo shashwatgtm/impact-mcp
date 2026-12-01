@@ -54,6 +54,55 @@ test('the audit reads an explicit seller exclusion after a customer story', asyn
   assert.match(text, /\*\*Sector conflict:\*\*.*explicitly excludes that sector/);
 });
 
+test('the audit reads a straight apostrophe in a seller exclusion after a case study', async () => {
+  // The retailer cut manual review. The seller says its own company is not a Cybersecurity provider.
+  const seller = "Our company isn't a cybersecurity provider.";
+  const text = await answer({ product_description: `Case study: A retailer cut manual review. ${seller}` });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description explicitly excludes that sector/);
+  assert.ok(text.includes(`Sentence read: "${seller}".`));
+});
+
+test('the audit reads a curly apostrophe in a named seller exclusion after a story', async () => {
+  // The studio is the named seller. Its own denial rules out the selected Cybersecurity category.
+  const seller = 'Example Studio isn’t a cybersecurity provider.';
+  const text = await answer({
+    company_name: 'Example Studio',
+    product_description: `Customer story: A retailer cut manual review. ${seller}`,
+  });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description explicitly excludes that sector/);
+  assert.ok(text.includes(`Sentence read: "${seller}".`));
+});
+
+test('the audit keeps a customer exclusion inside a single quoted story', async () => {
+  // Both the possessive and the denial belong to the customer. The seller has not excluded Cybersecurity.
+  const text = await answer({
+    product_description: "Customer quote: 'Our users' review process was simplified. Our company isn't a cybersecurity provider.'",
+  });
+  assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+});
+
+test('the audit reads a curly apostrophe in a seller category after a case study', async () => {
+  // The case study is about the retailer. The seller identifies as Fintech, which conflicts with Cybersecurity.
+  const seller = 'We’re a fintech payments processor.';
+  const text = await answer({ product_description: `Case study: A retailer cut manual review. ${seller}` });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description reads as Fintech/);
+  assert.ok(text.includes(`Sentence read: "${seller}".`));
+});
+
+test('the audit reads a straight apostrophe in a seller category after a story', async () => {
+  // The quoted story stops at the closing mark. The seller then names Software as its category and gives no Cybersecurity evidence.
+  const seller = "We're a software provider.";
+  const text = await answer({ product_description: `Customer quote: 'We cut manual review' ${seller}` });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description reads as Software/);
+  assert.ok(text.includes(`Sentence read: "${seller}".`));
+});
+
+test('the audit keeps a contracted customer category inside the story', async () => {
+  // The customer's fintech identity is still inside the quotation. It cannot override the seller's Cybersecurity selection.
+  const text = await answer({ product_description: 'Customer story: “We cut manual review. We’re a fintech payments processor.”' });
+  assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+});
+
 test('a description of the named customer after a story label stays out of the sector check', async () => {
   const text = await answer({
     product_description: 'CrowdStrike Falcon. Customer story: Alert triage at Aster. Aster is a fintech payments processor.',

@@ -187,8 +187,13 @@ const STORY_QUOTE_END: Readonly<Partial<Record<string, RegExp>>> = {
   '‘': /’(?![\p{L}\p{N}])/gu,
 };
 const STORY_QUOTE_TAIL = /^(?:\s*$|\s*[.,;:!?)\]]|\s+(?:said|reported|added)\s+(?:a|the|our)\s+(?:customer|client|user|team)\b)/i;
-const SELLER_INTRO = /^(?:we\s+(?:are|sell|offer|provide|build|make|operate|run)\b|(?:our|the)\s+(?:company|business|product|platform|service)\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b)/i;
-const SELLER_PREDICATE = /^\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b/i;
+const SELLER_FIRST_PERSON = /^we\s+(?:are|aren't|(?:(?:do\s+not|don't)\s+)?(?:sell|offer|provide|build|make|operate|run))\b/i;
+const SELLER_SUBJECT = /^(?:our|the)\s+(?:company|business|product|platform|service)\b/i;
+const SELLER_PREDICATE = /^\s+(?:is|isn't|sells|offers|provides|builds|makes|operates|runs|(?:does\s+not|doesn't)\s+(?:sell|offer|provide|build|make|operate|run))\b/i;
+
+function auditSectorWording(text: string): string {
+  return text.replace(/\bwe['‘’]re\b/gi, 'we are');
+}
 
 function afterStoryQuote(text: string, opening: string, closing: RegExp, isSellerStatement: (text: string) => boolean): string {
   const singleQuote = opening === "'" || opening === '‘';
@@ -205,8 +210,12 @@ function afterStoryQuote(text: string, opening: string, closing: RegExp, isSelle
 function auditSellerDescription(text: string, companyName: unknown): string {
   // Story details remain in the audit. Only the conflict check omits them.
   const sellerName = typeof companyName === 'string' ? companyName.trim().toLowerCase() : '';
-  const isSellerStatement = (statement: string) => SELLER_INTRO.test(statement)
-    || (sellerName.length > 0 && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(statement.slice(sellerName.length)));
+  const isSellerStatement = (statement: string) => {
+    const subject = SELLER_SUBJECT.exec(statement)?.[0];
+    return SELLER_FIRST_PERSON.test(normalized(auditSectorWording(statement)))
+      || (!!subject && SELLER_PREDICATE.test(normalized(statement.slice(subject.length))))
+      || (sellerName.length > 0 && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(normalized(statement.slice(sellerName.length))));
+  };
   const sellerStatements: string[] = [];
   let sawStory = false;
   for (let remaining = text.trim(); remaining;) {
@@ -237,11 +246,16 @@ export function sectorChoiceNotice(tool:string,args:Record<string,unknown>,infer
  const fields:Record<string,string[]>=SECTOR_TOOL_FIELDS;
  const chosen=typeof args.your_sector==='string'?args.your_sector.replace(/_/g,'-'):GTM_INDUSTRY_TOOLS.includes(tool)&&typeof args.industry==='string'?args.industry.replace(/_/g,'-'):null;
  if(!chosen||!SECTOR_LABELS[chosen])return '';
+ const isAudit = tool === 'impact_full_audit';
  const texts=(fields[tool]||[]).map(f=>args[f]).filter((v):v is string=>typeof v==='string'&&!!v.trim())
-   .map(text => tool === 'impact_full_audit' ? auditSellerDescription(text, args.company_name) : text);
+   .map(text => {
+     const original = isAudit ? auditSellerDescription(text, args.company_name) : text;
+     // Compare the expanded wording while quoting the seller's original sentence.
+     return { original, wording: isAudit ? auditSectorWording(original) : original };
+   });
  const evidence=(text:string):string=>text.length<200?`Sentence read: "${text}".`:`Description excerpt: "${text.slice(0,160).replace(/\s+\S*$/, '')}" (excerpt only; review the complete description and its qualifications).`;
- for(const text of texts)if(excludesSellerSector(text,chosen))return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description explicitly excludes that sector. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(text)}\n\n`;
- for(const text of texts){const label=sellerSectorLabel(text),r=infer(text);const id=label.id||(label.state!=='negated'&&r.source==='seller'?r.id:null);if(id&&id!==chosen)return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description reads as ${SECTOR_LABELS[id]||r.name||id}. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(text)}\n\n`;}
+ for(const {wording,original} of texts)if(excludesSellerSector(wording,chosen))return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description explicitly excludes that sector. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(original)}\n\n`;
+ for(const {wording,original} of texts){const label=sellerSectorLabel(wording),r=infer(wording);const id=label.id||(label.state!=='negated'&&r.source==='seller'?r.id:null);if(id&&id!==chosen)return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description reads as ${SECTOR_LABELS[id]||r.name||id}. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(original)}\n\n`;}
  return '';
 }
 
