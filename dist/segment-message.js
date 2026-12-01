@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.reviewReceipt = exports.segmentMessageDefinition = exports.SEGMENT_MESSAGE_TOOL = void 0;
 exports.containsFigure = containsFigure;
 exports.runSegmentMessage = runSegmentMessage;
+const missing_input_ts_1 = require("./missing-input.js");
 const node_crypto_1 = require("node:crypto");
 const chain_inputs_ts_1 = require("./chain-inputs.js");
 const software_policy_ts_1 = require("./software-policy.js");
@@ -107,6 +108,9 @@ function firstSections(gaps, statusQuo) {
     return `# Build our message for this segment\n\n## Proof gaps\n\n${gaps.map(x => `- ${x}`).join('\n')}\n\n## Questions about the current approach\n\n${statusQuo.map(x => `- ${x}`).join('\n')}\n`;
 }
 async function runSegmentMessage(input, invoke) {
+    const absent = (0, missing_input_ts_1.requiredInputMessages)(input, exports.segmentMessageDefinition.inputSchema);
+    if (absent.length)
+        return { content: [{ type: 'text', text: absent.join('\n\n') }], isError: true };
     const segments = input?.brief?.segments;
     if (Array.isArray(segments) && segments.length !== 1)
         return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
@@ -116,7 +120,7 @@ async function runSegmentMessage(input, invoke) {
     const a = input, b = a.brief;
     const missing = briefSchema.required.filter(key => briefSchema.properties[key].type === 'string' && unknown(b[key]));
     if (missing.length)
-        return { content: [{ type: 'text', text: `Supply ${missing.map(k => k.replace(/_/g, ' ')).join(', ')} in the conversation before mapping this segment.` }], isError: true };
+        return { content: [{ type: 'text', text: missing.map(key => (0, missing_input_ts_1.missingInput)('brief.' + key)).join('\n\n') }], isError: true };
     if (b.segments.length !== 1 || multipleSegments(b.segments[0]))
         return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
     if (unknown(b.segments[0]) || b.alternatives.some(unknown))

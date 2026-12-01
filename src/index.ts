@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { missingInput, requiredInputMessages, isMissing } from './missing-input.ts';
 import { guardInputs, holdBuyerCopy } from './input-evidence.ts';
 import { attachSegmentMessage } from './segment-message-registration.ts';
 import { attachChainResults } from './chain-results.ts';
@@ -2179,6 +2180,8 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
 
 No segment is recommended: you named no market segments, and this tool does not choose a segment or a vertical for you. Name the two to four segments you are weighing in potential segments and run it again; the steps below show how to find them from your own customers.
 
+${missingInput('potential_segments', 'the two to four buyer segments you are weighing')}
+
 ## Market Context
 
 **Product**: ${prodText0}
@@ -2225,6 +2228,12 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
       // the segments are ranked from those; otherwise the keyword presets below are used exactly as before. The answer names the method.
       const ccText0 = (args.current_customers || '').trim();
       const painText = (args.customer_pain || '').trim();
+      const gaps = [
+        !ccText0 && missingInput('current_customers', 'who has bought this product and which segments they belong to'),
+        !painText && missingInput('customer_pain', 'the problem customers reported'),
+        acvNumber === null && missingInput('average_deal_size', 'the observed average deal size and currency'),
+      ].filter(Boolean);
+      if (gaps.length) return ['# Beachhead Market Selection', ...gaps].join('\n\n');
       const ownMethod = segGiven && !!ccText0 && !!painText && !!acvNumber;
       const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? 'average deal size' : ''].filter(Boolean);
       const stemsOf = (t: string) => contentStems(t);
@@ -3878,13 +3887,10 @@ function checkRequiredInputs(name: string, args: Record<string, unknown> | undef
   if (!tool) {
     return `Unknown tool: ${escapeText(String(name))}. Available tools: ${Object.keys(tools).map(readerLabel).join(', ')}.`;
   }
-  const required = tool.inputSchema.required ?? [];
-  // Run 16 R16-10 (rule B52): a required text (a string with no fixed list of choices) that is empty or only whitespace counts as missing.
-  const props = ((tool.inputSchema as { properties?: Record<string, { type?: string; enum?: unknown[] }> }).properties ?? {});
-  const blankText = (key: string) => typeof args?.[key] === "string" && (args[key] as string).trim() === "" && props[key]?.type === "string" && !Array.isArray(props[key]?.enum);
-  const missing = required.filter((key) => args?.[key] === undefined || args?.[key] === null || blankText(key));
-  if (missing.length > 0) {
-    return `Missing required input for ${readerLabel(name)}: ${missing.map(readerLabel).join(', ')}. Provide ${missing.length === 1 ? 'it' : 'them'} and call the tool again.`;
+  const missing = requiredInputMessages(args, tool.inputSchema);
+  if (missing.length) return missing.join('\n\n');
+  if (name === 'impact_get_framework' && args?.focus_phase != null && isMissing(args.focus_phase)) {
+    return missingInput('focus_phase');
   }
   // Decision N2 (run 6) and run 7: schema limits at any depth, choices, money text and single amounts.
   const problems: string[] = [];
