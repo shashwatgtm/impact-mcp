@@ -1,4 +1,5 @@
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { ListResourceTemplatesRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { CHAIN_RESULTS_HTML } from './chain-results-html.ts';
 export const CHAIN_URI = 'ui://helix/results/chains/v1.html';
 // Separate address preserves the owner's byte-pinned existing results resource.
@@ -8,6 +9,9 @@ export function attachChainResults(server: Server, toolName: string, title: stri
   const list = h.get('tools/list')!, call = h.get('tools/call')!, resources = h.get('resources/list'), read = h.get('resources/read');
   const meta = { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [], frameDomains: [] } }, 'openai/widgetDescription': 'Helix results view for a guided chain. Shows the full server answer and sends choices back to chat. It calculates nothing.', 'openai/widgetPrefersBorder': true, 'openai/widgetCSP': { connect_domains: [], resource_domains: [], frame_domains: [] } };
   server.registerCapabilities({ resources: {} });
+  if (!h.has('resources/templates/list')) {
+    server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({ resourceTemplates: [] }));
+  }
   h.set('tools/list', async (r, e) => { const result = await list(r, e); return { ...result, tools: result.tools.map((t: any) => t.name === toolName ? { ...t, _meta: { ...t._meta, ui: { resourceUri: CHAIN_URI }, 'openai/outputTemplate': CHAIN_URI } } : t) }; });
   h.set('tools/call', async (r, e) => {
     const result = await call(r, e);
