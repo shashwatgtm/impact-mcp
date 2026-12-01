@@ -1,4 +1,4 @@
-# IMPACT MCP v2.2.28
+# IMPACT MCP
 
 By Helix GTM Consulting (https://gtmhelix.com), built by Shashwat Ghosh, Co-Founder and Fractional CMO.
 
@@ -6,9 +6,9 @@ IMPACT offers nine tools that help sellers of B2B software and IT services devel
 
 ## Use it hosted (no install)
 
-Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector, or to Codex or Gemini CLI as an MCP server. You can connect without signing in. The hosted server always runs the newest version (2.2.28). The free web app at https://impact.gtmhelix.com/ has forms for the standalone tools. Build our message for this segment runs in chat. See the setup steps at https://impact.gtmhelix.com/connect/.
+Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector. The IMPACT server requires no separate sign-in. Use the forms for the standalone tools at https://gtmhelix.com/tools/impact/. To use Build our message for this segment, connect IMPACT and ask for it in chat. See the setup steps for Claude, ChatGPT and other remote MCP clients at https://impact.gtmhelix.com/connect/.
 
-The npm package below can lag behind the hosted server between releases; compare its version with the one the hosted server reports. Use it only if you need a local stdio server.
+Use the npm package for a local stdio server. Compare its version with the one the hosted server reports if you need the same release.
 
 
 [![NPM Version](https://img.shields.io/npm/v/@shashwatgtmalpha/impact-mcp)](https://www.npmjs.com/package/@shashwatgtmalpha/impact-mcp)
@@ -72,7 +72,9 @@ The tool names match the hosted `tools/list` response on 1 December 2026. Query 
 | 8 | `impact_full_audit` | IMPACT Full Audit | Helps you decide whether your positioning is working and what to fix first. You give what your product does, your target customer and the problem you solve, plus optional company name, differentiation, competitors, current positioning, customer feedback and business model. You get a positioning audit: an input completeness score for each IMPACT step, the proof you already have, your current positioning checked in words, a recommended positioning with tagline options, a 30 day action plan and the measures to track. The score measures how complete your inputs are, not how strong your positioning is. |
 | 9 | `impact_build_segment_message` | Build our message for this segment | Helps you develop a message for one segment. You share the product, target segment, champion problem, alternatives, outcome, capability and proof. The tool highlights gaps and maps champions and alternatives for you to review before drafting a message and proof plan. |
 
-### Inputs of each tool
+### Inputs for the standalone tools
+
+For Build our message for this segment, use the chat setup above or query `tools/list` for its input schema.
 
 #### 1. IMPACT Framework Guide (`impact_get_framework`)
 
