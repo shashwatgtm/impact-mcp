@@ -60,3 +60,30 @@ test('a description of the named customer after a story label stays out of the s
   });
   assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
 });
+
+test('all sentences in a quoted customer story stay out of the sector check', async () => {
+  const text = await answer({
+    company_name: 'Example Security',
+    product_description: 'Customer story: "We implemented the cybersecurity product. We are a fintech payments processor."',
+  });
+  assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+  assert.match(text, /We are a fintech payments processor/);
+});
+
+test('the audit reads a seller description after a multiline customer quote ends', async () => {
+  const text = await answer({
+    company_name: 'Example Pay',
+    product_description: 'Customer quote:\n“We implemented the software.\nWe are a cybersecurity provider.” Example Pay is a fintech payments processor.',
+  });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description reads as Fintech/);
+  assert.match(text, /Sentence read: "Example Pay is a fintech payments processor\."/);
+});
+
+test('the audit reads a seller exclusion after a single quoted customer story ends', async () => {
+  const text = await answer({
+    company_name: 'Example Security',
+    product_description: "Customer story: 'We're using the software. We are a cybersecurity provider.' The company is not a cybersecurity provider.",
+  });
+  assert.match(text, /\*\*Sector conflict:\*\*.*explicitly excludes that sector/);
+  assert.match(text, /Sentence read: "The company is not a cybersecurity provider\."/);
+});

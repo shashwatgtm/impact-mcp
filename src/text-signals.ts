@@ -178,20 +178,45 @@ export function sellerSectorLabel(text:string):{id:string|null,evidence:string,s
  return candidates.length===1?{id:candidates[0].id,evidence:head,state:'affirmed'}:{id:null,evidence:head,state:hits.length&&hits.every(x=>x.r.state==='negated')?'negated':hits.some(x=>x.r.state!=='absent')?'unclear':'absent'};
 }
 
-const STORY_INTRO = /^["“]?(?:(?:a|an|the|one|our|their|featured|published)\s+)*(?:customer stor(?:y|ies)|success stor(?:y|ies)|case stud(?:y|ies)|customer quotes?|testimonials?)\b(?=\s*(?:[:.!?]|$)|\s+(?:about|describ\w*|show\w*|report\w*|say\w*|note\w*|feature\w*)\b)/i;
+const STORY_INTRO = /^(["“'‘])?(?:(?:a|an|the|one|our|their|featured|published)\s+)*(?:customer stor(?:y|ies)|success stor(?:y|ies)|case stud(?:y|ies)|customer quotes?|testimonials?)\b(?=\s*(?:[:.!?]|$)|\s+(?:about|describ\w*|show\w*|report\w*|say\w*|note\w*|feature\w*)\b)/i;
+const STORY_QUOTE_START = /^(?:[\s:]*|[^.!?;\n]*?[\s:])(["“'‘])/;
+const STORY_QUOTE_END: Readonly<Partial<Record<string, RegExp>>> = {
+  '"': /(?<!\\)"/,
+  '“': /”/,
+  "'": /(?<!\\)'(?![\p{L}\p{N}])/u,
+  '‘': /’(?![\p{L}\p{N}])/u,
+};
 const SELLER_INTRO = /^(?:we\s+(?:are|sell|offer|provide|build|make|operate|run)\b|(?:our|the)\s+(?:company|business|product|platform|service)\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b)/i;
 const SELLER_PREDICATE = /^\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b/i;
 
 function auditSellerDescription(text: string, companyName: unknown): string {
-  const statements = text.split(/(?<=[.!?])\s+|[;\n]+/).map(statement => statement.trim());
-  const storyStart = statements.findIndex(statement => STORY_INTRO.test(statement));
-  if (storyStart < 0) return text;
   // Story details remain in the audit. Only the conflict check omits them.
   const sellerName = typeof companyName === 'string' ? companyName.trim().toLowerCase() : '';
-  const sellerStatements = statements.slice(storyStart + 1).filter(statement =>
-    !STORY_INTRO.test(statement) && (SELLER_INTRO.test(statement)
-      || (sellerName && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(statement.slice(sellerName.length)))));
-  return [...statements.slice(0, storyStart), ...sellerStatements].join(' ');
+  const sellerStatements: string[] = [];
+  let sawStory = false;
+  for (let remaining = text.trim(); remaining;) {
+    const boundary = /(?<=[.!?])\s+|[;\n]+/.exec(remaining);
+    const statement = remaining.slice(0, boundary?.index).trim();
+    const story = STORY_INTRO.exec(statement);
+    if (story) {
+      sawStory = true;
+      const afterLabel = remaining.slice(story[0].length);
+      const opening = STORY_QUOTE_START.exec(afterLabel);
+      const closing = STORY_QUOTE_END[story[1] ?? opening?.[1] ?? ''];
+      if (closing) {
+        // A sentence or line break inside the quote does not switch the speaker.
+        const quoted = afterLabel.slice(story[1] ? 0 : opening?.[0].length);
+        const end = quoted.search(closing);
+        remaining = end < 0 ? '' : quoted.slice(end + 1).trim();
+        continue;
+      }
+    } else if (!sawStory || SELLER_INTRO.test(statement)
+      || (sellerName && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(statement.slice(sellerName.length)))) {
+      sellerStatements.push(statement);
+    }
+    remaining = boundary ? remaining.slice(boundary.index + boundary[0].length).trim() : '';
+  }
+  return sawStory ? sellerStatements.join(' ') : text;
 }
 
 export function sectorChoiceNotice(tool:string,args:Record<string,unknown>,infer:(text:string)=>{id?:string;name?:string;source?:string|null}):string {
