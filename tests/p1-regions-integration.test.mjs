@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import handler from '../netlify/functions/mcp.mjs';
-import { BUILD_PROFILE } from '../dist/build-profile.js';
 import {regionNotes,NO_REGION_SUFFIX} from '../src/region-reader.ts';
 import {explainSector} from '../src/verticals.ts';
 import {seedCases,verticalCases,regionCases,rpc,caseArgs,sellerFields} from './p1-regions-cases.mjs';
@@ -15,8 +14,7 @@ const removeQuestion=r=>stripSuffix({...r,content:r.content});
 const suffix=t=>t.includes('## Region and industry context')?t.slice(t.indexOf('## Region and industry context')):'';
 test('All tool names descriptions schemas annotations and lists stay unchanged',async()=>{const result=await rpc(handler,'tools/list');assert.deepEqual({...result,tools:result.tools.filter(t=>t.name!=='impact_build_segment_message')},baseline.tool_list)});
 for(const row of baseline.rows)test('No region byte parity and three runs: '+row.tool+' '+row.vertical,async()=>{
- const expected=BUILD_PROFILE.profile==='current'?(row.currentSha256 ?? row.sha256):row.sha256;
- for(let i=0;i<3;i++){const result=await rpc(handler,'tools/call',{name:row.tool,arguments:row.args});assert.ok(text(result).endsWith(NO_REGION_SUFFIX));assert.equal(hash(removeQuestion(result)),expected);}
+ for(let i=0;i<3;i++){const result=await rpc(handler,'tools/call',{name:row.tool,arguments:row.args});assert.ok(text(result).endsWith(NO_REGION_SUFFIX));assert.equal(hash(removeQuestion(result)),row.sha256);}
 });
 for(const [vertical,product]of verticalCases)for(const [region,alias]of regionCases)test('Regional exact same meaning opposite and three runs: '+vertical+' '+region,async()=>{
  assert.equal(explainSector({seller:[product]}).vertical?.id,vertical);

@@ -80,15 +80,7 @@ test("D33: area scores and statuses keep the same thresholds (70 and 50), with w
 
 test("D33: the tool description in tools/list is truthful", async () => {
   const t = (await list()).find((x) => x.name === "impact_full_audit");
-  if (BUILD_PROFILE.profile === "current") assert.equal(t.description, [
-    "Helps you decide whether your positioning is working and what to fix first.",
-    "You give what your product does, your target customer and the problem you solve, plus optional company name, differentiation, competitors, current positioning, customer feedback and business model.",
-    "You get a positioning audit: an input completeness score for each IMPACT step, the proof you already have, your current positioning checked in words, a recommended positioning with tagline options, a 30 day action plan and the measures to track.",
-    "The score measures how complete your inputs are, not how strong your positioning is.",
-    "Read-only for business data. It needs no sign-in and stores no inputs or outputs.",
-    "Hosted usage metadata is recorded. Missing required fields or invalid values return an error naming what to supply or correct.",
-    "Use this instead of impact_craft_message when you need a full positioning review across all six IMPACT steps.",
-  ].join(" "));
+  if (BUILD_PROFILE.profile === "current") assert.equal(t.description, "Helps you decide whether your positioning is working and what to fix first. You give what your product does, your target customer and the problem you solve, plus optional company name, differentiation, competitors, current positioning, customer feedback and business model. You get a positioning audit: an input completeness score for each IMPACT step, the proof you already have, your current positioning checked in words, a recommended positioning with tagline options, a 30 day action plan and the measures to track. The score measures how complete your inputs are, not how strong your positioning is.");
   else {
     assert.match(t.description, /Ask what the product does/);
     assert.match(t.description, /never invent these/);
