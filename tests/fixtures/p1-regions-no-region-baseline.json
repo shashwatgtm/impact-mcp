@@ -1435,7 +1435,8 @@
         "business_model": "services",
         "your_sector": "logistics_tech"
       },
-      "sha256": "2a4b79dcc4fdab15802f5ee19c5f7e3c8e93d7fc8b50a6c32f637964b6bc9a55"
+      "sha256": "2a4b79dcc4fdab15802f5ee19c5f7e3c8e93d7fc8b50a6c32f637964b6bc9a55",
+      "currentSha256": "ff75cc96cb8dd169afa8883db2e0ea830170f11f7ec58ecdda6756bf4878437e"
     },
     {
       "tool": "impact_full_audit",
@@ -1454,7 +1455,8 @@
         "business_model": "services",
         "your_sector": "fintech"
       },
-      "sha256": "b355fab109282c91260f2b8b2d1e069916cb48eb81e61327dcc24a4cc3c13759"
+      "sha256": "b355fab109282c91260f2b8b2d1e069916cb48eb81e61327dcc24a4cc3c13759",
+      "currentSha256": "4669c09513e419ccf580449096f1a729619bffa7145dbd8fe2156202a9897e4b"
     },
     {
       "tool": "impact_full_audit",
@@ -1473,7 +1475,8 @@
         "business_model": "services",
         "your_sector": "saas"
       },
-      "sha256": "7d7f36d24a97812f544d60d73df300475ca6d9cad154c72f7ab276c20c16c979"
+      "sha256": "7d7f36d24a97812f544d60d73df300475ca6d9cad154c72f7ab276c20c16c979",
+      "currentSha256": "0c918e564bad55f0e9e54986f49f22eee36ad24d9717cb8cf32910fe91e08bc9"
     },
     {
       "tool": "impact_full_audit",
@@ -1492,7 +1495,8 @@
         "business_model": "services",
         "your_sector": "vertical_saas"
       },
-      "sha256": "9db5d86bf4edf7fe4aa455ba16f4e66a7e750bf76ed4e6adf5431768fac36f1b"
+      "sha256": "9db5d86bf4edf7fe4aa455ba16f4e66a7e750bf76ed4e6adf5431768fac36f1b",
+      "currentSha256": "47ea5cbda5b0f2af7caf0aeb5996382eb2b7b22d0e7cf5bc1f6785c9bc46e690"
     },
     {
       "tool": "impact_full_audit",
@@ -1511,7 +1515,8 @@
         "business_model": "services",
         "your_sector": "ai_native"
       },
-      "sha256": "040fa9e8b2253f066ca804f84fbd2e32ab67d401864b10d24d8b032c02cf0e89"
+      "sha256": "040fa9e8b2253f066ca804f84fbd2e32ab67d401864b10d24d8b032c02cf0e89",
+      "currentSha256": "1a40123a84bb015e819cce4bee3337658b84a709eb635636001db7225df5ceb6"
     },
     {
       "tool": "impact_full_audit",
@@ -1530,7 +1535,8 @@
         "business_model": "services",
         "your_sector": "ites"
       },
-      "sha256": "81080abd9ea06bbf7b9de7627d53294c67464d5dea23e3f7893237ab949ff603"
+      "sha256": "81080abd9ea06bbf7b9de7627d53294c67464d5dea23e3f7893237ab949ff603",
+      "currentSha256": "57c126707e46fff9e123d1406cb1a3efd02b853080e9ecf4708c11067d24dfe2"
     },
     {
       "tool": "impact_full_audit",
@@ -1549,7 +1555,8 @@
         "business_model": "services",
         "your_sector": "telecom"
       },
-      "sha256": "5c548505c7324f17928bc0d718ed84eb6deb2446e4cb2eaf01e0712eafcbf3c7"
+      "sha256": "5c548505c7324f17928bc0d718ed84eb6deb2446e4cb2eaf01e0712eafcbf3c7",
+      "currentSha256": "8f147f37274bdd6d32c5931ca06c66ef225f28150c17d50f880a849de1b5669b"
     },
     {
       "tool": "impact_full_audit",
@@ -1568,7 +1575,8 @@
         "business_model": "services",
         "your_sector": "software"
       },
-      "sha256": "3cd2073fb9a3f4d70ce28b673cbef6a86cf6e374503573e0a2b4c784755d82e0"
+      "sha256": "3cd2073fb9a3f4d70ce28b673cbef6a86cf6e374503573e0a2b4c784755d82e0",
+      "currentSha256": "ef6c493c3270513914c8a9f045707194f550f020b57dfaa0fe8a959c94a186c6"
     },
     {
       "tool": "impact_full_audit",
@@ -1587,7 +1595,8 @@
         "business_model": "services",
         "your_sector": "cybersecurity"
       },
-      "sha256": "ff2a09e7c7e30976fdfe88f71441048ffd240df93985f767b8fcc6eb6b0a6fd7"
+      "sha256": "ff2a09e7c7e30976fdfe88f71441048ffd240df93985f767b8fcc6eb6b0a6fd7",
+      "currentSha256": "8f8ab1d56138ac7fc07d9a7e5e8d4858096e4d26d90550752e1a18ce8048a247"
     }
   ]
 }
