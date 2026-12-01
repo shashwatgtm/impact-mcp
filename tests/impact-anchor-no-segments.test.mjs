@@ -42,8 +42,8 @@ test("with no segments, the user's own customers, pain and deal size are quoted 
   assert.ok(!t.includes("Recommended Beachhead"));
 });
 
-test("with segments named, they are still scored as before", async () => {
-  const t = await call({ product_description: LOGISTICS, potential_segments: ["Regional 3PL providers", "Grocery delivery chains"] });
+test("segments with buyer evidence can be scored", async () => {
+  const t = await call({ product_description: LOGISTICS, potential_segments: ["Regional 3PL providers", "Grocery delivery chains"], customer_pain: "Regional 3PL providers miss dispatch updates", current_customers: "Two regional 3PL providers", average_deal_size: "$24,000" });
   assert.match(t, /## Segment Scoring Matrix/);
   assert.ok(t.includes("Regional 3PL providers") && t.includes("Grocery delivery chains"));
   assert.ok(!t.includes("Mid-market SaaS"));

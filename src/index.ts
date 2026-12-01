@@ -2233,8 +2233,8 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
         !painText && missingInput('customer_pain', 'the problem customers reported'),
         acvNumber === null && missingInput('average_deal_size', 'the observed average deal size and currency'),
       ].filter(Boolean);
-      if (gaps.length) return ['# Beachhead Market Selection', ...gaps].join('\n\n');
-      const ownMethod = segGiven && !!ccText0 && !!painText && !!acvNumber;
+      const evidenceNotice = gaps.length ? gaps.join('\n\n') + '\n\n' : '';
+      const ownMethod = segGiven && !!ccText0 && !!painText && acvNumber !== null;
       const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? 'average deal size' : ''].filter(Boolean);
       const stemsOf = (t: string) => contentStems(t);
       const ccStems0 = stemsOf(ccText0), painStems = stemsOf(painText);
@@ -2429,7 +2429,7 @@ ${inShort}${segGiven ? '' : ' You gave no segments, so the segments below are ex
 **Product**: ${prodText}
 **Average Deal Size**: ${acvGiven || 'not given'}
 **Sales Cycle**: ${cycleGiven || 'not given'}
-**Method used: ${ownMethod ? 'ranked from your own customers, pain and deal size' : `keyword presets (not given: ${missingForOwn.join(', ')}; with potential segments, current customers, customer pain and average deal size the segments are ranked from your own inputs instead)`}.**
+${evidenceNotice}**Method used: ${ownMethod ? 'ranked from your own customers, pain and deal size' : `keyword presets (not given: ${missingForOwn.join(', ')}; with potential segments, current customers, customer pain and average deal size the segments are ranked from your own inputs instead)`}.**
 ${dropped.length ? `**Segments listed twice**: ${dropped.map((d) => `"${d}"`).join(', ')} was listed more than once and is scored once (duplicate dropped).\n` : ''}${ctx.line}
 
 ---
