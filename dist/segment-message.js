@@ -108,12 +108,13 @@ function firstSections(gaps, statusQuo) {
     return `# Build our message for this segment\n\n## Proof gaps\n\n${gaps.map(x => `- ${x}`).join('\n')}\n\n## Questions about the current approach\n\n${statusQuo.map(x => `- ${x}`).join('\n')}\n`;
 }
 async function runSegmentMessage(input, invoke) {
+    const segments = input?.brief?.segments;
+    if (Array.isArray(segments) && (segments.length > 1 || (segments.length === 1 && typeof segments[0] === 'string' && multipleSegments(segments[0])))) {
+        return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
+    }
     const absent = (0, missing_input_ts_1.requiredInputMessages)(input, exports.segmentMessageDefinition.inputSchema);
     if (absent.length)
         return { content: [{ type: 'text', text: absent.join('\n\n') }], isError: true };
-    const segments = input?.brief?.segments;
-    if (Array.isArray(segments) && segments.length !== 1)
-        return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
     const errors = (0, chain_inputs_ts_1.validateChain)(input, exports.segmentMessageDefinition.inputSchema);
     if (errors.length)
         return { content: [{ type: 'text', text: errors.join('\n') }], isError: true };
