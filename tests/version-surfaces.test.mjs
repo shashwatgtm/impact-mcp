@@ -1,8 +1,8 @@
 // Run 15 R15-14 (Codex C-IMP-01, Claude chat M1): every version statement in this repo equals package.json.
 // Surfaces: package-lock.json, manifest.json and server.json (when present), SERVER_VERSION in src, the serverInfo that /mcp
-// initialize returns, README.md line 1 and its "newest version" sentence, the /docs/ "Server: ... version" line, and
+// initialize returns, the README's version guidance and any explicit release version, the /docs/ "Server: ... version" line, and
 // softwareVersion in the home page JSON-LD. Release-history rows are exempt (they list every version on purpose).
-// The same file is in all 5 connector repos. Run: node --test (npm test).
+// Run: node --test (npm test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
@@ -47,13 +47,19 @@ test("/mcp initialize returns serverInfo.version equal to package.json", async (
   assert.equal(j.result.serverInfo.version, V);
 });
 
-test("README.md line 1 and its newest-version sentence state the same version", () => {
-  const lines = read("README.md").split(/\r?\n/);
-  assert.match(lines[0], new RegExp(`v${V.replace(/\./g, "\\.")}$`));
-  const m = read("README.md").match(/always runs the newest version \(([^)]+)\)/);
-  assert.ok(m, "newest-version sentence present");
-  assert.equal(m[1], V);
-  for (const t of read("README.md").matchAll(/against `tools\/list` of [a-z-]+ (\d+\.\d+\.\d+)/g)) assert.equal(t[1], V);
+test("README points to the hosted server and npm for current version information", () => {
+  const readme = read("README.md");
+  const guidance = readme.split(/\r?\n\r?\n/).find((paragraph) => paragraph.includes("`serverInfo.version`"));
+  assert.ok(guidance, "the README identifies the hosted server version field");
+  assert.match(guidance, /hosted MCP `initialize`/i);
+  assert.match(guidance, /npm version badge/i);
+  assert.ok(readme.includes(`https://img.shields.io/npm/v/${pkg.name}`), "the npm badge uses the package name");
+  assert.doesNotMatch(readme, /always runs the newest version|the npm package below is an older version/i);
+
+  const heading = readme.split(/\r?\n/, 1)[0];
+  const headingVersion = heading.match(/\bv(\d+\.\d+\.\d+)$/)?.[1];
+  if (headingVersion) assert.equal(headingVersion, V);
+  for (const t of readme.matchAll(/against `tools\/list` of [a-z-]+ (\d+\.\d+\.\d+)/g)) assert.equal(t[1], V);
 });
 
 test("the /docs/ Server line and the home JSON-LD softwareVersion state the same version", () => {

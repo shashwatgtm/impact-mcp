@@ -13,7 +13,7 @@
 +Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector. The IMPACT server requires no separate sign-in. Use the forms for the standalone tools at https://gtmhelix.com/tools/impact/. To use Build our message for this segment, connect IMPACT and ask for it in chat. See the setup steps for Claude, ChatGPT and other remote MCP clients at https://impact.gtmhelix.com/connect/.
 @@ -8 +11 @@
 -The npm package below is an older version (2.0.0 on npm on 27 September 2026) until the next npm release. Use it only if you need a local stdio server.
-+Use the npm package for a local stdio server. Compare its version with the one the hosted server reports if you need the same release.
++Use the npm package for a local stdio server. To match the hosted release, compare `serverInfo.version` in the hosted MCP `initialize` response with the npm version badge below.
 @@ -13,0 +17,2 @@
 +[![impact-mcp MCP server](https://glama.ai/mcp/servers/shashwatgtm/impact-mcp/badges/score.svg)](https://glama.ai/mcp/servers/shashwatgtm/impact-mcp)
 +[![IMPACT MCP connector](https://glama.ai/mcp/connectors/io.github.shashwatgtm/impact-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.shashwatgtm/impact-mcp)

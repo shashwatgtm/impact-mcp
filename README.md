@@ -8,7 +8,7 @@ IMPACT offers nine tools that help sellers of B2B software and IT services devel
 
 Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector. The IMPACT server requires no separate sign-in. Use the forms for the standalone tools at https://gtmhelix.com/tools/impact/. To use Build our message for this segment, connect IMPACT and ask for it in chat. See the setup steps for Claude, ChatGPT and other remote MCP clients at https://impact.gtmhelix.com/connect/.
 
-Use the npm package for a local stdio server. Compare its version with the one the hosted server reports if you need the same release.
+Use the npm package for a local stdio server. To match the hosted release, compare `serverInfo.version` in the hosted MCP `initialize` response with the npm version badge below.
 
 
 [![NPM Version](https://img.shields.io/npm/v/@shashwatgtmalpha/impact-mcp)](https://www.npmjs.com/package/@shashwatgtmalpha/impact-mcp)
