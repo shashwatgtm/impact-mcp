@@ -1,0 +1,29 @@
+--- a/README.md
++++ b/README.md
+@@ -1,2 +1,5 @@
+-# IMPACT MCP v2.2.28
+-**Hypothesis-Driven B2B Positioning Engine**: 8 tools implementing the IMPACT framework for strategic positioning and go-to-market messaging.
++# IMPACT MCP
++
++By Helix GTM Consulting (https://gtmhelix.com), built by Shashwat Ghosh, Co-Founder and Fractional CMO.
++
++IMPACT offers nine tools that help sellers of B2B software and IT services develop and test their positioning and messaging.
+@@ -6 +9 @@
+-Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector. It needs no sign-in and always runs the newest version (2.2.28). The same tools run as a free web app with a form per tool at https://impact.gtmhelix.com/, and the setup steps are at https://impact.gtmhelix.com/connect/.
++Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector. The IMPACT server requires no separate sign-in. Use the forms for the standalone tools at https://gtmhelix.com/tools/impact/. To use Build our message for this segment, connect IMPACT and ask for it in chat. See the setup steps for Claude, ChatGPT and other remote MCP clients at https://impact.gtmhelix.com/connect/.
+@@ -8 +11 @@
+-The npm package below is an older version (2.0.0 on npm on 27 September 2026) until the next npm release. Use it only if you need a local stdio server.
++Use the npm package for a local stdio server. To match the hosted release, compare `serverInfo.version` in the hosted MCP `initialize` response with the npm version badge below.
+@@ -13,0 +17,2 @@
++[![impact-mcp MCP server](https://glama.ai/mcp/servers/shashwatgtm/impact-mcp/badges/score.svg)](https://glama.ai/mcp/servers/shashwatgtm/impact-mcp)
++[![IMPACT MCP connector](https://glama.ai/mcp/connectors/io.github.shashwatgtm/impact-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.shashwatgtm/impact-mcp)
+@@ -56 +61 @@
+-Tool names and input formats were checked against `tools/list` of impact-mcp 2.2.28 on 17 November 2026. Query `tools/list` for current descriptions.
++The tool names match the hosted `tools/list` response on 1 December 2026. Query `tools/list` for current descriptions and input schemas.
+@@ -67,0 +73,3 @@
++| 9 | `impact_build_segment_message` | Build our message for this segment | Helps you develop a message for one segment. You share the product, target segment, champion problem, alternatives, outcome, capability and proof. The tool highlights gaps and maps champions and alternatives for you to review before drafting a message and proof plan. |
++
++### Inputs for the standalone tools
+@@ -69 +77 @@
+-### Inputs of each tool
++For Build our message for this segment, use the chat setup above or query `tools/list` for its input schema.
