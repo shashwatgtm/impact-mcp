@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { CHAIN_RESULTS_HTML } from '../dist/chain-results-html.js';
 import handler from '../netlify/functions/mcp.mjs';
+import { segmentToolName } from './helpers/segment-handoff-inventory.mjs';
 
 const brief = {
   product: 'Invoice review software',
@@ -20,14 +21,27 @@ const brief = {
   proof: { kind: 'none' },
 };
 
-async function call(args) {
+async function rpc(method, params) {
   const response = await handler(new Request('https://unit.invalid/mcp', {
     method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'impact_build_segment_message', arguments: args } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   }));
   const envelope = await response.json();
-  assert.ok(envelope.result && !envelope.result.isError, JSON.stringify(envelope));
+  assert.ok(envelope.result, JSON.stringify(envelope));
   return envelope.result;
+}
+
+const segmentCall = args => rpc('tools/call', { name: segmentToolName, arguments: args });
+
+async function call(args) {
+  const result = await segmentCall(args);
+  assert.ok(!result.isError, JSON.stringify(result));
+  return result;
+}
+
+async function publishedSegment() {
+  const { tools } = await rpc('tools/list', {});
+  return tools.find(tool => tool.name === segmentToolName);
 }
 
 function render(result, host) {
@@ -112,4 +126,65 @@ test('handoff approval displays the destination and every shared field before se
       assert.deepEqual(prompts(), expected.map(choice => `${choice} for Helix result ${ref}.`));
     }
   }
+});
+
+test('the seller confirms the three map choices and the message uses the same brief and receipt', async () => {
+  // Case: the finance lead is the seller's champion hypothesis. With the map receipt and all three choices confirmed,
+  // the given target goes to the value step and the existing spreadsheet goes to the message step.
+  const definition = await publishedSegment();
+  const { stage, choices: choicesSchema } = definition.inputSchema.properties;
+  assert.match(stage.description, /seller confirms the champion, target customer wording and alternative in chat/);
+  assert.match(choicesSchema.description, /confirmed by the seller/);
+  assert.match(choicesSchema.properties.champion.description, /seller chose.*hypothesis/i);
+  assert.match(choicesSchema.properties.champion_segment.description, /seller confirmed/);
+  assert.match(definition.description, /matching result_ref/);
+
+  const map = await call({ stage: 'map', brief });
+  const choices = {
+    confirmed: true,
+    champion: 'Finance lead',
+    champion_segment: 'finance leads at regional manufacturers',
+    alternative: 'the existing spreadsheet',
+  };
+  const message = await call({ stage: 'message', brief, review_receipt: map.structuredContent.review_receipt, choices });
+  assert.equal(message.structuredContent.steps[0].inputs.target_customer, choices.champion_segment);
+  assert.equal(message.structuredContent.steps[1].inputs.competitor, choices.alternative);
+});
+
+test('the seller can choose doing nothing while the buyer remains the source of the desired outcome', async () => {
+  // Variant: the provided list has two alternatives and no status quo entry named Doing nothing.
+  // The map adds Doing nothing. The seller can confirm it. The buyer's desired outcome remains in the value input.
+  const { brief: briefSchema, choices: choicesSchema } = (await publishedSegment()).inputSchema.properties;
+  assert.match(choicesSchema.properties.alternative.description, /seller chose from the map/);
+  assert.match(briefSchema.properties.desired_outcome.description, /outcome the buyer wants/);
+
+  const map = await call({ stage: 'map', brief });
+  assert.ok(map.structuredContent.alternative_choices.includes('Doing nothing'));
+  const choices = {
+    confirmed: true,
+    champion: 'Finance operations manager',
+    champion_segment: 'finance teams at regional manufacturers',
+    alternative: 'Doing nothing',
+  };
+  const message = await call({ stage: 'message', brief, review_receipt: map.structuredContent.review_receipt, choices });
+  assert.equal(message.structuredContent.steps[0].inputs.key_outcome, brief.desired_outcome);
+  assert.equal(message.structuredContent.message_pack.alternative, 'Doing nothing');
+});
+
+test('a suggested champion and matching receipt leave the handoff paused without seller confirmation', async () => {
+  // Edge: the brief and receipt both match and the three choices are valid. False confirmation means the seller
+  // still needs to decide. The response asks for that confirmation and offers no downstream handoff.
+  const { choices: choicesSchema } = (await publishedSegment()).inputSchema.properties;
+  assert.match(choicesSchema.properties.confirmed.description, /only after the seller confirms all three choices in chat/i);
+  const map = await call({ stage: 'map', brief });
+  const choices = {
+    confirmed: false,
+    champion: 'Finance lead',
+    champion_segment: 'finance leads at regional manufacturers',
+    alternative: 'manual invoice review',
+  };
+  const result = await segmentCall({ stage: 'message', brief, review_receipt: map.structuredContent.review_receipt, choices });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /Pause for your choices/);
+  assert.equal(result.structuredContent, undefined);
 });
