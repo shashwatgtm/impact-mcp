@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { answerText, assertAnswerRules, assertBooking, blockNetwork, call, contractDigests, fixture, rpc } from './helpers/field-evals.mjs';
+import { expectedHandoffInventory, segmentToolName } from './helpers/segment-handoff-inventory.mjs';
 
 const sectors = fixture('field-eval-cases.json');
 const snapshot = fixture('field-eval-contract.json');
+snapshot.tools[segmentToolName] = contractDigests(expectedHandoffInventory().tools)[segmentToolName];
 const samples = new Map(fixture('round5-reader-cases.json').map(({tool, args}) => [tool, args]));
 const edgeTool = 'impact_identify_champions';
 const edgeField = 'product_description';
