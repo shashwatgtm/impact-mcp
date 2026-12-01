@@ -82,7 +82,7 @@ test('the audit reads a seller description after a multiline customer quote ends
 test('the audit reads a seller exclusion after a single quoted customer story ends', async () => {
   const text = await answer({
     company_name: 'Example Security',
-    product_description: "Customer story: 'We're using the software. We are a cybersecurity provider.' The company is not a cybersecurity provider.",
+    product_description: "Customer story: 'We're using the software on our users' systems. We are a cybersecurity provider.' The company is not a cybersecurity provider.",
   });
   assert.match(text, /\*\*Sector conflict:\*\*.*explicitly excludes that sector/);
   assert.match(text, /Sentence read: "The company is not a cybersecurity provider\."/);

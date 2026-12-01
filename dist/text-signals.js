@@ -232,8 +232,9 @@ const STORY_QUOTE_START = /^(?:[\s:]*|[^.!?;\n]*?[\s:])(["“'‘])/;
 const STORY_QUOTE_END = {
     '"': /(?<!\\)"/,
     '“': /”/,
-    "'": /(?<!\\)'(?![\p{L}\p{N}])/u,
-    '‘': /’(?![\p{L}\p{N}])/u,
+    // Apostrophes inside contractions and possessive phrases belong to the quote.
+    "'": /(?<!\\)'(?=$|\s*[\r\n.,;:!?)\]]|\s+(?:\p{Lu}|(?:said|reported|added)\b))/u,
+    '‘': /’(?=$|\s*[\r\n.,;:!?)\]]|\s+(?:\p{Lu}|(?:said|reported|added)\b))/u,
 };
 const SELLER_INTRO = /^(?:we\s+(?:are|sell|offer|provide|build|make|operate|run)\b|(?:our|the)\s+(?:company|business|product|platform|service)\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b)/i;
 const SELLER_PREDICATE = /^\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b/i;
