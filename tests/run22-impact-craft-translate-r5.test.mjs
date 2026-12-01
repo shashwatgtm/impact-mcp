@@ -223,7 +223,7 @@ const rowOf = (a, company) => ({
   problem: a.customer_need, outcome: a.key_benefit, capability: a.key_benefit.split(/[;:]/)[0], differentiation: a.differentiation, competitors: [a.competitor],
 });
 const argsOfRow = (s) => ({ product_name: s.product, target_customer: s.targetCustomer, customer_need: s.problem, product_category: s.category, key_benefit: s.outcome, competitor: s.competitors[0], differentiation: s.differentiation });
-test("r5 E11: the style check gives no flag on invented rows with a bracket in the category, in the styles plain and para", { skip: !lib }, async () => {
+test("r5 E11: the style check gives no flag on invented rows with a bracket in the category, in the styles plain and para", { skip: !lib && "Private fixtures are unavailable. Set HELIX_WORK to the private evaluation folder." }, async () => {
   const bad = [];
   for (const [a, company] of [[DATAVAULT, "Datavault"], [MARKETLANE, "Marketlane"], [ROOMWISE, "Roomwise"], [{ ...DATAVAULT, product_name: "zenVault managed data services (Kafka, PostgreSQL)", product_category: "managed data infrastructure (zenVault Cloud, data platform)" }, "zenVault"]]) {
     const s = rowOf(a, company);
