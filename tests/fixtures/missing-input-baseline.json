@@ -1,0 +1,19 @@
+{
+  "definitions": "b4dc1959d075d4af9eb4f0ba5625662d1bf55e339bb0aac322a6a798d2ed10a1",
+  "serverInfo": {
+    "name": "impact-mcp",
+    "version": "2.2.28"
+  },
+  "answers": {
+    "impact_get_framework": "3e80f6d89a6e64710710843ff723f4bcf1aa8b82cb9c2e43abce86b3f21e1be6",
+    "impact_identify_champions": "eb3dca970c5021d203bccf418d1295e406130aa6f11c45007958196b108375f6",
+    "impact_map_alternatives": "ede9b27fb0e7a6e5c86fe1df8b44f100a2a4d5d534720c6ad1361904e25a584a",
+    "impact_pinpoint_value": "9ad62224280a188b811bb3f8ef8c75172cb1f096d87800ccca012d16a93538f6",
+    "impact_anchor_market": "abc826ed946f675309ef8784e096573efb8d02f7d78bca8becd714c609ca7c34",
+    "impact_craft_message": "764588debcf6e19dae68922292355cc93613620081c4fd4d50ad2b98cdd4b28a",
+    "impact_translate_execution": "9a62547b241b9beb4e5d0f8e1f1d24f614c6d3a3ce57e5dd82eb8ad981f95218",
+    "impact_full_audit": "ebebcc31a490eceebc8824e1a602ce2f509b81cffae2411a4a35fd15a6892d15",
+    "impact_build_segment_message": "41297b2a88aa654188348c04d1520a44589c337262435f51893d9533f9d8435c"
+  },
+  "noArgs": "485c54ea8a4120903b9d3efb06d7e435a7eb6d1fabd69eca67c501482480fd21"
+}
