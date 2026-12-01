@@ -120,7 +120,7 @@ test("map: two kinds of company in one vertical differ in status quo, questions 
 });
 
 const pool = await loadPool();
-test("map: the pool scenarios give clean, complete answers", { skip: !pool }, async () => {
+test("map: the pool scenarios give clean, complete answers", { skip: !pool && "Private fixtures are unavailable. Set HELIX_WORK to the private evaluation folder." }, async () => {
   const bad = [];
   for (const sc of pool.scenarios) {
     const args = await pool.build(TOOL, sc);

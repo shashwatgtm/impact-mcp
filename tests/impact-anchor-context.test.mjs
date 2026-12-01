@@ -1,11 +1,12 @@
-// Run 15 R15-15 (Codex C-IMP-03): impact_anchor_market shows current_customers and sales_cycle for context only. The answer says so
-// in one sentence, and the two input descriptions say "Shown in the output; not used in the scoring", as the ROI tool does.
+// Run 15 R15-15 (Codex C-IMP-03): current_customers and sales_cycle provide context without changing the default scores.
 // Metamorphic check: changing those two inputs changes no score, total, ranking or market size.
 // Tested in-process through netlify/functions/mcp.mjs (no network, no deploy). Run: node --test tests/impact-anchor-context.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 const { default: handler } = await import(new URL("../netlify/functions/mcp.mjs", import.meta.url));
+const liveTools = JSON.parse(readFileSync(new URL("../docs/live-tools-list-20261201.json", import.meta.url))).result.tools;
 const ACCEPT = "application/json, text/event-stream";
 let nextId = 1;
 const rpc = async (method, params) => {
@@ -37,10 +38,10 @@ test("C-IMP-03: changing current_customers and sales_cycle changes no score, ran
   assert.equal(scoring(a).replace(/ \(Example figure: replace with your own\)/g, ""), scoring(c).replace(/ \(Example figure: replace with your own\)/g, ""));
 });
 
-// Run 20 (ledger A17-O23): the leading "Optional: " is gone from every input hint (the form already says "(optional)"); the rest is unchanged.
 test("C-IMP-03 (updated for D94): the input descriptions say what is used", async () => {
   const t = (await rpc("tools/list", {})).tools.find((x) => x.name === "impact_anchor_market");
-  // Run 21c, D94: the customers hint now says when it ranks the segments (with customer_pain and average_deal_size); the sales cycle hint is unchanged.
-  assert.equal(t.inputSchema.properties.current_customers.description, "Description of your current/best customers. With customer pain and average deal size it ranks the segments (the answer says which method it used); without them it is shown only and the keyword presets score the segments");
-  assert.equal(t.inputSchema.properties.sales_cycle.description, "Typical sales cycle length. Shown in the output; not used in the scoring");
+  const expected = liveTools.find((x) => x.name === "impact_anchor_market").inputSchema.properties;
+  for (const field of ["current_customers", "sales_cycle"]) {
+    assert.equal(t.inputSchema.properties[field].description, expected[field].description);
+  }
 });

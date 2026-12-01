@@ -36,7 +36,7 @@ test("name: a typed brand with an inner capital, a digit or a dot followed by it
 // ---- the real E11 check over invented rows (needs the private project folder) ----------------------------------------------------------------
 let lib = null;
 try { lib = await import(pathToFileURL(`${process.env.HELIX_WORK || "/home/user/directory-submission-work/work"}/run21/eval/e11lib21.mjs`).href); } catch { /* the private folder is absent */ }
-test("name: the project E11 check gives no flag on invented rows in the styles plain and para, for both tools", { skip: !lib }, async () => {
+test("name: the project E11 check gives no flag on invented rows in the styles plain and para, for both tools", { skip: !lib && "Private fixtures are unavailable. Set HELIX_WORK to the private evaluation folder." }, async () => {
   const bad = [];
   for (const o of OPENERS) for (const named of [null, "Zentrix"]) {
     const s = row(o, named);

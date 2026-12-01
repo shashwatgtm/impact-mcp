@@ -82,7 +82,7 @@ test("r3 craft: a difference that holds a verb in the middle is not put after 'o
 // ---- the pool scenarios behind the judges' faults (skipped when the private folder is absent) -------------------------------------------------
 import { loadPool } from "./run22-impact-common.mjs";
 const pool = await loadPool();
-test("r3 craft: pool Q12 and Q16 keep the brand alone as the name and measure in their own figures", { skip: !pool }, async () => {
+test("r3 craft: pool Q12 and Q16 keep the brand alone as the name and measure in their own figures", { skip: !pool && "Private fixtures are unavailable. Set HELIX_WORK to the private evaluation folder." }, async () => {
   for (const id of ["Q12", "Q16"]) {
     const sc = pool.scenarios.find((s) => s.id === id);
     const args = await pool.build(TOOL, sc);

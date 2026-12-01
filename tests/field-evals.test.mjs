@@ -56,10 +56,10 @@ after(() => {
   verifyOffline();
 });
 
-test('listed names, descriptions and complete schemas match the base commit', async () => {
+test('listed names, descriptions and complete schemas match the saved live inventory', async () => {
   const {tools} = await rpc('tools/list');
   assert.equal(new Set(tools.map(tool => tool.name)).size, tools.length);
-  assert.deepEqual(contractDigests(tools), snapshot.tools, snapshot.base);
+  assert.deepEqual(contractDigests(tools), snapshot.tools, snapshot.tools_source);
   assert.deepEqual([...samples.keys()].sort(), tools.map(tool => tool.name).sort());
 });
 
