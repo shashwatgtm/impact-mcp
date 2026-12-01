@@ -36,7 +36,7 @@ const briefSchema = {
 };
 exports.segmentMessageDefinition = {
     name: exports.SEGMENT_MESSAGE_TOOL, title: 'Build our message for this segment',
-    description: "Helps you decide how to build a message for one segment when sellers do not use it or buyers keep their current approach. Needs the product, segment, champion problem, alternatives, outcome, capability and proof. Returns proof gaps and current approach questions, champion and alternatives maps for human choices, then a message and proof plan after a pause. Optional agreed workshop claim is the starting point. Without a real customer result, buyer lines are unproved hypotheses and the next step is discovery questions. Chat carries the brief between calls. Read-only for business data. It needs no sign-in and stores no inputs or outputs. Hosted usage metadata is recorded. Missing or invalid stage or brief fields return field-specific errors. The message stage requires the matching review receipt and confirmed choices. Missing real proof keeps buyer lines as unproved hypotheses. Use this instead of impact_craft_message when you need a staged segment workshop with confirmed champion and alternative choices.",
+    description: "Helps sellers build a message for one segment when sellers do not use it or buyers keep their current approach. Needs the product, segment, champion problem, alternatives, outcome, capability and proof. Returns proof gaps and current approach questions, maps for the seller to review, then a message and proof plan after a pause. Optional agreed workshop claim is the starting point. Without a real customer result, buyer lines are unproved hypotheses and the next step is discovery questions. When a choice or approval names a Helix result, use the matching result_ref in this chat. Carry the original brief and review receipt into the message call once the seller confirms the champion, target customer wording and alternative. Before calling another tool, show the seller the destination and the fields to share. Share only the approved fields and ask the seller for any other required input. Read-only for business data. It needs no sign-in and stores no inputs or outputs. Hosted usage metadata is recorded. Missing or invalid stage or brief fields return field-specific errors. Use this instead of impact_craft_message when you need a staged segment workshop with confirmed champion and alternative choices.",
     inputSchema: {
         type: 'object', additionalProperties: false, properties: {
             stage: { type: 'string', enum: ['map', 'message'], description: "Map first. After the buyer chooses, call message with the same brief, its review receipt and confirmed choices. Format is text using one of the listed labels. For example, \"map\"." },
@@ -130,12 +130,15 @@ async function runSegmentMessage(input, invoke) {
     const selected = sectorValues.includes(sectorText) ? sectorText : (0, verticals_ts_1.explainSector)({ seller: [b.sector] }).vertical?.id.replace(/-/g, '_');
     const sectorArgs = selected ? { your_sector: selected } : {};
     const proof = proofReview(b), statusQuo = questions(b), alternatives = alternativesFor(b), receipt = (0, exports.reviewReceipt)(b);
+    // The chat can resolve this opaque reference against the prior tool result.
+    const resultRef = (0, node_crypto_1.createHash)('sha256').update(JSON.stringify(['segment-result-v1', canonical(a)])).digest('hex');
+    const resultReference = `Helix result ${resultRef}`;
     const prefix = firstSections(proof.gaps, statusQuo);
     const warnings = [];
     if (/^(?:cannot|can.t|unable to|no\b|lack\b)/i.test(b.problem.trim()))
         warnings.push('Problem fragment: rewrite this as a complete sentence in the buyer\'s words.');
     const categoryQuestion = `Test the category word with buyers too: ${b.category}. What do they think it means?`;
-    const shared = { proof_gaps: proof.gaps, status_quo_questions: statusQuo, warnings, category_question: categoryQuestion };
+    const shared = { result_ref: resultRef, proof_gaps: proof.gaps, status_quo_questions: statusQuo, warnings, category_question: categoryQuestion };
     const rolePrompt = 'Translate the generic role title for this segment. What has this person taken to the economic buyer, and what happened?';
     const fail = (text) => ({ content: [{ type: 'text', text }], isError: true });
     if (a.stage === 'map') {
@@ -149,16 +152,15 @@ async function runSegmentMessage(input, invoke) {
             return fail(prefix + '\nThe map needs complete inputs.\n' + responseText(champion) + '\n' + responseText(alternative));
         const champion_map = responseText(champion), alternatives_map = responseText(alternative);
         const role = champion_map.match(/\*\*Most Likely Role\*\*:\s*([^\n]+)/)?.[1] || 'The person who owns this problem';
-        const choiceContext = `Carry this unchanged brief and review receipt to the next call only after I confirm the champion and alternative. Brief: ${JSON.stringify(b)}. Review receipt: ${receipt}.`;
         const actions = [
-            { label: `Use this champion: ${role}`, prompt: `My champion choice is ${role}. Ask me to translate the title and confirm the target customer wording and alternative. ${choiceContext}` },
-            ...alternatives.map(name => ({ label: `Use this alternative: ${name}`, prompt: `My alternative choice is ${name}. Confirm the champion and target customer wording with me before the message call. ${choiceContext}` })),
+            { kind: 'champion', label: `Choose ${role} as the champion` },
+            ...alternatives.map((name, index) => ({ kind: 'alternative', index: index + 1, label: `Choose ${name} as the alternative` })),
         ];
         const steps = [
             { tool: 'Champion identification, independent map', passed: `Product: ${b.product_description}\nProblem: ${b.problem}\nSegment: ${b.segments[0]}`, inputs: championArgs },
             { tool: 'Alternatives, independent map', passed: `Category: ${b.category}\nAlternatives: ${alternatives.join('; ')}\nCapability to test: ${b.capability}`, inputs: alternativeArgs },
         ];
-        const text = `${prefix}\n## Answer card\n\nStatus: Role hypothesis; champion unconfirmed.\n\n${rolePrompt}\n\n${b.agreed_claim ? `Workshop starting claim, supplied for review: ${b.agreed_claim}\n\n` : ''}## Champion map\n\n${champion_map}\n\n## Alternatives map\n\n${alternatives_map}\n\nLexical matches identify questions to test. They do not prove that a weakness is answered.\n\n${warnings.join('\n')}\n\n${categoryQuestion}\n\n## Steps and handoffs\n\n${steps.map(s => `### ${s.tool}\n\n${s.passed}`).join('\n\n')}\n\n## Pause for your choices\n\nConfirm the champion and target customer wording, and pick the alternative to aim at. Chat carries the unchanged brief and review receipt into the message call. No message is drafted in this call.\n\nReview receipt: ${receipt}`;
+        const text = `${prefix}\n## Answer card\n\nStatus: Role hypothesis; champion unconfirmed.\n\n${rolePrompt}\n\n${b.agreed_claim ? `Workshop starting claim, supplied for review: ${b.agreed_claim}\n\n` : ''}## Champion map\n\n${champion_map}\n\n## Alternatives map\n\n${alternatives_map}\n\nLexical matches identify questions to test. They do not prove that a weakness is answered.\n\n${warnings.join('\n')}\n\n${categoryQuestion}\n\n## Steps and handoffs\n\n${steps.map(s => `### ${s.tool}\n\n${s.passed}`).join('\n\n')}\n\n## Pause for your choices\n\nConfirm your champion, target customer wording and alternative in chat. Chat uses ${resultReference} to find your choices and carries the unchanged brief and review receipt into the message call.\n\nReview receipt: ${receipt}`;
         return { content: [{ type: 'text', text }], structuredContent: { tool: exports.SEGMENT_MESSAGE_TOOL, stage: 'map', status: 'awaiting_choices', answer: 'Status: Role hypothesis; champion unconfirmed.', role_questions: [rolePrompt], ...shared, champion_map, alternatives_map, champion_choices: [role], alternative_choices: alternatives, brief: b, review_receipt: receipt, steps, actions } };
     }
     const c = a.choices;
@@ -225,14 +227,25 @@ async function runSegmentMessage(input, invoke) {
     ];
     const pack = { product, target_customer: target, problem, alternative: alternativeName, buyer_lines, capability, proof_status: proof.real ? 'Customer result supplied, check relevance' : 'Unproved hypothesis' };
     const actions = [
-        ...(proof.real ? [{ label: 'Run the sales kit', prompt: `Ask CRAFT Content to run sales_enablement_content from this reviewed message pack. Keep each proof point with its source and test whether it answers the objection. ${JSON.stringify(pack)} Result: ${b.proof.result}. Source: ${b.proof.source}. Period: ${b.proof.period}.` }] : []),
-        { label: 'Draft discovery questions', prompt: `Ask Revenue Enablement to run competitive_trap_setter for discovery questions about the current approach, from this message pack. Treat the capabilities as hypotheses. ${JSON.stringify(pack)}` },
+        ...(proof.real ? [{
+                kind: 'sales', label: 'Draft the sales kit', destination: 'CRAFT Content / sales_enablement_content',
+                fields: { ...pack, proof_result: b.proof.result, proof_source: b.proof.source, proof_period: b.proof.period },
+            }] : []),
+        {
+            kind: 'discovery', label: 'Draft discovery questions', destination: 'Revenue Enablement / competitive_trap_setter',
+            fields: { product, target_customer: target, problem, alternative: alternativeName, capability },
+        },
     ];
     const steps = [
         { tool: 'Value, after human confirmation', passed: `Target customer: ${target}\nOutcome to test: ${outcome}\nCapability: ${capability}\nProof: ${proof.real ? b.proof.result : 'none given for the result yet'}`, inputs: valueArgs },
         { tool: 'Message, using the outcome and capability from the value brief', passed: `Target customer: ${target}\nAlternative: ${alternativeName}\nOutcome: ${outcome}\nCapability: ${capability}`, inputs: messageArgs },
     ];
-    const text = `${prefix}\n${held.length ? '## Lines held by the proof gate\n\n' + held.join('\n') + '\n\n' : ''}## Message: first draft\n\n${proof.real ? 'Customer result supplied; relevance still needs review.' : 'Unproved value hypothesis. No real customer result supports these lines yet.'}\n\n${buyer_lines.join('\n\n')}\n\n## Proof plan\n\n${proof_plan.join('\n\n')}\n\n${warnings.join('\n')}\n\n## Test with five buyers\n\n${buyer_test_questions.map(q => `- ${q}`).join('\n')}\n\n## Internal tool drafts\n\nRead these as internal hypotheses, not approved buyer copy. The gated buyer lines above are the only copy surface.\n\n${valueText}\n\n${messageText}\n\n## Steps and handoffs\n\n${steps.map(s => `### ${s.tool}\n\n${s.passed}`).join('\n\n')}\n\n## Continue in chat\n\n${actions.map(x => x.label).join('\n')}\n\nFor a second pair of eyes after the buyer test, book 45 minutes: https://calendly.com/shashwat-gtmhelix/45min`;
+    const handoffs = [
+        ...(proof.real ? ['Draft the sales kit in CRAFT Content. Keep the customer result with its source and measurement period.'] : []),
+        'Draft discovery questions in Revenue Enablement. Treat the capability as an idea to test.',
+        `Review the details to share before you approve. Chat uses ${resultReference} to find the details you approved.`,
+    ];
+    const text = `${prefix}\n${held.length ? '## Lines held by the proof gate\n\n' + held.join('\n') + '\n\n' : ''}## Message: first draft\n\n${proof.real ? 'Customer result supplied; relevance still needs review.' : 'Unproved value hypothesis. No real customer result supports these lines yet.'}\n\n${buyer_lines.join('\n\n')}\n\n## Proof plan\n\n${proof_plan.join('\n\n')}\n\n${warnings.join('\n')}\n\n## Test with five buyers\n\n${buyer_test_questions.map(q => `- ${q}`).join('\n')}\n\n## Internal tool drafts\n\nRead these as internal hypotheses, not approved buyer copy. The gated buyer lines above are the only copy surface.\n\n${valueText}\n\n${messageText}\n\n## Steps and handoffs\n\n${steps.map(s => `### ${s.tool}\n\n${s.passed}`).join('\n\n')}\n\n## Continue in chat\n\n${handoffs.join('\n\n')}\n\nFor a second pair of eyes after the buyer test, book 45 minutes: https://calendly.com/shashwat-gtmhelix/45min`;
     return { content: [{ type: 'text', text }], structuredContent: { tool: exports.SEGMENT_MESSAGE_TOOL, stage: 'message', status: 'first_draft', ...shared, proof_status: proof.real ? 'customer_result_supplied' : 'unproved_hypothesis', buyer_lines, held, proof_plan, buyer_test_questions, message_pack: pack, steps, actions } };
 }
 //# sourceMappingURL=segment-message.js.map
