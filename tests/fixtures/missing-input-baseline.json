@@ -1,5 +1,5 @@
 {
-  "definitions": "b4dc1959d075d4af9eb4f0ba5625662d1bf55e339bb0aac322a6a798d2ed10a1",
+  "definitions": "2ccf0adb1dc4945d8a5e628127b323471421749aa83bc0c2453e9b9397b21cf4",
   "serverInfo": {
     "name": "impact-mcp",
     "version": "2.2.28"
@@ -12,7 +12,7 @@
     "impact_anchor_market": "abc826ed946f675309ef8784e096573efb8d02f7d78bca8becd714c609ca7c34",
     "impact_craft_message": "764588debcf6e19dae68922292355cc93613620081c4fd4d50ad2b98cdd4b28a",
     "impact_translate_execution": "9a62547b241b9beb4e5d0f8e1f1d24f614c6d3a3ce57e5dd82eb8ad981f95218",
-    "impact_full_audit": "ebebcc31a490eceebc8824e1a602ce2f509b81cffae2411a4a35fd15a6892d15",
+    "impact_full_audit": "5e5af7d26f45a2f653ab28f42bdc8bc69422c891fbed773b18479c87f2ea6729",
     "impact_build_segment_message": "41297b2a88aa654188348c04d1520a44589c337262435f51893d9533f9d8435c"
   },
   "noArgs": "485c54ea8a4120903b9d3efb06d7e435a7eb6d1fabd69eca67c501482480fd21"
