@@ -179,14 +179,18 @@ export function sellerSectorLabel(text:string):{id:string|null,evidence:string,s
 }
 
 const STORY_INTRO = /^["“]?(?:(?:a|an|the|one|our|their|featured|published)\s+)*(?:customer stor(?:y|ies)|success stor(?:y|ies)|case stud(?:y|ies)|customer quotes?|testimonials?)\b(?=\s*(?:[:.!?]|$)|\s+(?:about|describ\w*|show\w*|report\w*|say\w*|note\w*|feature\w*)\b)/i;
-const SELLER_INTRO = /^(?:we\s+(?:are|sell|offer|provide|build|make|operate|run)\b|our\s+(?:company|business|product|platform|service)\s+(?:is|sells|offers|provides)\b)/i;
+const SELLER_INTRO = /^(?:we\s+(?:are|sell|offer|provide|build|make|operate|run)\b|(?:our|the)\s+(?:company|business|product|platform|service)\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b)/i;
+const SELLER_PREDICATE = /^\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b/i;
 
-function auditSellerDescription(text: string): string {
+function auditSellerDescription(text: string, companyName: unknown): string {
   const statements = text.split(/(?<=[.!?])\s+|[;\n]+/).map(statement => statement.trim());
   const storyStart = statements.findIndex(statement => STORY_INTRO.test(statement));
   if (storyStart < 0) return text;
   // Story details remain in the audit. Only the conflict check omits them.
-  const sellerStatements = statements.slice(storyStart + 1).filter(statement => SELLER_INTRO.test(statement));
+  const sellerName = typeof companyName === 'string' ? companyName.trim().toLowerCase() : '';
+  const sellerStatements = statements.slice(storyStart + 1).filter(statement =>
+    !STORY_INTRO.test(statement) && (SELLER_INTRO.test(statement)
+      || (sellerName && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(statement.slice(sellerName.length)))));
   return [...statements.slice(0, storyStart), ...sellerStatements].join(' ');
 }
 
@@ -195,7 +199,7 @@ export function sectorChoiceNotice(tool:string,args:Record<string,unknown>,infer
  const chosen=typeof args.your_sector==='string'?args.your_sector.replace(/_/g,'-'):GTM_INDUSTRY_TOOLS.includes(tool)&&typeof args.industry==='string'?args.industry.replace(/_/g,'-'):null;
  if(!chosen||!SECTOR_LABELS[chosen])return '';
  const texts=(fields[tool]||[]).map(f=>args[f]).filter((v):v is string=>typeof v==='string'&&!!v.trim())
-   .map(text => tool === 'impact_full_audit' ? auditSellerDescription(text) : text);
+   .map(text => tool === 'impact_full_audit' ? auditSellerDescription(text, args.company_name) : text);
  const evidence=(text:string):string=>text.length<200?`Sentence read: "${text}".`:`Description excerpt: "${text.slice(0,160).replace(/\s+\S*$/, '')}" (excerpt only; review the complete description and its qualifications).`;
  for(const text of texts)if(excludesSellerSector(text,chosen))return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description explicitly excludes that sector. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(text)}\n\n`;
  for(const text of texts){const label=sellerSectorLabel(text),r=infer(text);const id=label.id||(label.state!=='negated'&&r.source==='seller'?r.id:null);if(id&&id!==chosen)return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description reads as ${SECTOR_LABELS[id]||r.name||id}. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(text)}\n\n`;}

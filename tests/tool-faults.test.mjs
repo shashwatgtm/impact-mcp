@@ -37,3 +37,26 @@ test('the audit still flags an explicit seller exclusion', async () => {
   const text = await answer({ product_description: 'We are not a cybersecurity vendor.' });
   assert.match(text, /\*\*Sector conflict:\*\*.*explicitly excludes that sector/);
 });
+
+test('the audit reads a named seller description after a customer story', async () => {
+  const text = await answer({
+    company_name: 'Aster',
+    product_description: 'A customer story describes how a regional retailer cut manual review. Aster is a fintech payments processor.',
+  });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description reads as Fintech/);
+  assert.match(text, /Sentence read: "Aster is a fintech payments processor\."/);
+});
+
+test('the audit reads an explicit seller exclusion after a customer story', async () => {
+  const text = await answer({
+    product_description: 'A customer story describes how a regional retailer cut manual review. The company is not a cybersecurity provider.',
+  });
+  assert.match(text, /\*\*Sector conflict:\*\*.*explicitly excludes that sector/);
+});
+
+test('a description of the named customer after a story label stays out of the sector check', async () => {
+  const text = await answer({
+    product_description: 'CrowdStrike Falcon. Customer story: Alert triage at Aster. Aster is a fintech payments processor.',
+  });
+  assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+});
