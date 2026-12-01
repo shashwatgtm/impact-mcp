@@ -87,3 +87,23 @@ test('the audit reads a seller exclusion after a single quoted customer story en
   assert.match(text, /\*\*Sector conflict:\*\*.*explicitly excludes that sector/);
   assert.match(text, /Sentence read: "The company is not a cybersecurity provider\."/);
 });
+
+test('possessive apostrophes stay inside a customer story', async () => {
+  for (const product_description of [
+    "Customer story: 'Our users' IT systems improved. We are a fintech payments processor.'",
+    'Customer story: ‘Our users’ IT systems improved. We are a fintech payments processor.’',
+    "Customer story: 'Our users' reported timings improved. We are a fintech payments processor.'",
+  ]) {
+    const text = await answer({ company_name: 'Example Seller', product_description });
+    assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+  }
+});
+
+test('a closing single quote followed directly by the seller statement ends the story', async () => {
+  const text = await answer({
+    company_name: 'Example Pay',
+    product_description: "Customer story: 'Our users' IT systems improved' Example Pay is a fintech payments processor.",
+  });
+  assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description reads as Fintech/);
+  assert.match(text, /Sentence read: "Example Pay is a fintech payments processor\."/);
+});

@@ -181,18 +181,32 @@ export function sellerSectorLabel(text:string):{id:string|null,evidence:string,s
 const STORY_INTRO = /^(["“'‘])?(?:(?:a|an|the|one|our|their|featured|published)\s+)*(?:customer stor(?:y|ies)|success stor(?:y|ies)|case stud(?:y|ies)|customer quotes?|testimonials?)\b(?=\s*(?:[:.!?]|$)|\s+(?:about|describ\w*|show\w*|report\w*|say\w*|note\w*|feature\w*)\b)/i;
 const STORY_QUOTE_START = /^(?:[\s:]*|[^.!?;\n]*?[\s:])(["“'‘])/;
 const STORY_QUOTE_END: Readonly<Partial<Record<string, RegExp>>> = {
-  '"': /(?<!\\)"/,
-  '“': /”/,
-  // Apostrophes inside contractions and possessive phrases belong to the quote.
-  "'": /(?<!\\)'(?=$|\s*[\r\n.,;:!?)\]]|\s+(?:\p{Lu}|(?:said|reported|added)\b))/u,
-  '‘': /’(?=$|\s*[\r\n.,;:!?)\]]|\s+(?:\p{Lu}|(?:said|reported|added)\b))/u,
+  '"': /(?<!\\)"/g,
+  '“': /”/g,
+  "'": /(?<!\\)'(?![\p{L}\p{N}])/gu,
+  '‘': /’(?![\p{L}\p{N}])/gu,
 };
+const STORY_QUOTE_TAIL = /^(?:\s*$|\s*[.,;:!?)\]]|\s+(?:said|reported|added)\s+(?:a|the|our)\s+(?:customer|client|user|team)\b)/i;
 const SELLER_INTRO = /^(?:we\s+(?:are|sell|offer|provide|build|make|operate|run)\b|(?:our|the)\s+(?:company|business|product|platform|service)\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b)/i;
 const SELLER_PREDICATE = /^\s+(?:is|sells|offers|provides|builds|makes|operates|runs)\b/i;
+
+function afterStoryQuote(text: string, opening: string, closing: RegExp, isSellerStatement: (text: string) => boolean): string {
+  const singleQuote = opening === "'" || opening === '‘';
+  for (const { index } of text.matchAll(closing)) {
+    const tail = text.slice(index + 1);
+    const rest = tail.trimStart();
+    // An apostrophe can still be possessive before a proper name or an acronym.
+    if (!singleQuote || /[.!?]/.test(text.charAt(index - 1))
+      || STORY_QUOTE_TAIL.test(tail) || isSellerStatement(rest)) return rest;
+  }
+  return '';
+}
 
 function auditSellerDescription(text: string, companyName: unknown): string {
   // Story details remain in the audit. Only the conflict check omits them.
   const sellerName = typeof companyName === 'string' ? companyName.trim().toLowerCase() : '';
+  const isSellerStatement = (statement: string) => SELLER_INTRO.test(statement)
+    || (sellerName.length > 0 && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(statement.slice(sellerName.length)));
   const sellerStatements: string[] = [];
   let sawStory = false;
   for (let remaining = text.trim(); remaining;) {
@@ -203,16 +217,15 @@ function auditSellerDescription(text: string, companyName: unknown): string {
       sawStory = true;
       const afterLabel = remaining.slice(story[0].length);
       const opening = STORY_QUOTE_START.exec(afterLabel);
-      const closing = STORY_QUOTE_END[story[1] ?? opening?.[1] ?? ''];
+      const quote = story[1] ?? opening?.[1] ?? '';
+      const closing = STORY_QUOTE_END[quote];
       if (closing) {
         // A sentence or line break inside the quote does not switch the speaker.
         const quoted = afterLabel.slice(story[1] ? 0 : opening?.[0].length);
-        const end = quoted.search(closing);
-        remaining = end < 0 ? '' : quoted.slice(end + 1).trim();
+        remaining = afterStoryQuote(quoted, quote, closing, isSellerStatement);
         continue;
       }
-    } else if (!sawStory || SELLER_INTRO.test(statement)
-      || (sellerName && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(statement.slice(sellerName.length)))) {
+    } else if (!sawStory || isSellerStatement(statement)) {
       sellerStatements.push(statement);
     }
     remaining = boundary ? remaining.slice(boundary.index + boundary[0].length).trim() : '';
