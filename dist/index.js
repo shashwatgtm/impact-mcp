@@ -1212,12 +1212,12 @@ function parseCounts(s) {
         return [];
     const out = [];
     for (const raw of s.split(/\n|;/).map((x) => x.trim()).filter(Boolean)) {
-        const m = raw.match(/^(?:(.*?)\s*[:=]\s*)?(?:about |around |roughly |~)?(\d[\d,]*(?:\.\d+)?)\s*([km])?\b/i);
+        const m = raw.match(/^(?:(.*?)\s*[:=]\s*)?(\d{1,3}(?:,\d{3})+|\d+)(?:\s+(?:companies|firms|accounts|organisations|organizations))?[.]?$/i);
         if (!m)
             continue;
-        const n = parseFloat(m[2].replace(/,/g, '')) * (m[3] ? (m[3].toLowerCase() === 'k' ? 1e3 : 1e6) : 1);
-        if (Number.isFinite(n) && n > 0)
-            out.push({ name: (m[1] || '').trim(), count: Math.round(n) });
+        const count = Number(m[2].replace(/,/g, ''));
+        if (Number.isSafeInteger(count))
+            out.push({ name: (m[1] || '').trim(), count });
     }
     return out;
 }
@@ -2345,7 +2345,8 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                 const prodText0 = args.product_description.trim().length <= 400 ? args.product_description.trim() : (0, rw_impact_ts_1.clip)(args.product_description, 300);
                 const cc0 = (args.current_customers || '').trim();
                 const pain0 = (args.customer_pain || '').trim();
-                const acv0 = (args.average_deal_size || '').trim();
+                const amount0 = (args.average_deal_size || '').trim();
+                const acv0 = readAnnualDealSize(amount0) === null ? '' : amount0;
                 const cycle0 = (args.sales_cycle || '').trim();
                 const ctx0 = readContext(undefined, { core: [args.product_description], buyer: [] });
                 const sharpen0 = (0, rw_impact_ts_1.sharpenLine)([
@@ -2365,7 +2366,7 @@ ${(0, missing_input_ts_1.missingInput)('potential_segments', 'the two to four bu
 ## Market Context
 
 **Product**: ${prodText0}
-**Average Deal Size**: ${acv0 || 'not given'}
+**Average Deal Size**: ${acv0 || 'MISSING. Supply one observed amount in USD.'}
 **Sales Cycle**: ${cycle0 || 'not given'}
 **Segments**: not given, so nothing is scored or recommended.
 ${ctx0.line}
@@ -2390,7 +2391,8 @@ Name the segments, current customers, customer pain and average deal size to com
 TAM, SAM and SOM are calculated per segment, so none is calculated here. With segments named, company counts (one line per segment), average deal size, percent matching icp and year one share percent give the figures, using only the numbers you supply.
 ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             }
-            const rawSegments = args.potential_segments.filter((s) => s && s.trim());
+            const rawSegments = args.potential_segments
+                .map(s => s.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'en-US'));
             const seen = new Set();
             const segments = [];
             const dropped = [];
@@ -2410,16 +2412,40 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             const cycleGiven = (args.sales_cycle || '').trim();
             const ctx = readContext(undefined, { core: [args.product_description], buyer: segments });
             const v = ctx.v;
-            const evidenceText = (input) => {
-                const text = input?.trim() ?? '';
-                return /^(?:unknown|missing|none|n\/?a|tbd|not (?:known|available|provided|supplied|reported)|no (?:data|evidence|(?:current )?customers|pain reported)(?: yet)?)[.!]?$/i.test(text) ? '' : text;
+            const customerText = args.current_customers?.trim() ?? '';
+            const problemText = args.customer_pain?.trim() ?? '';
+            const evidenceLines = (text) => text.split(/[;!\n]|(?<=[.?])\s+/).map(line => line.trim()).filter(Boolean);
+            const exactSegment = (line, segment) => {
+                const name = segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+                return new RegExp(`(?<![\\p{L}\\p{N}])${name}(?![\\p{L}\\p{N}])`, 'iu').test(line);
             };
-            const ccText = evidenceText(args.current_customers);
-            const painText = evidenceText(args.customer_pain);
+            const customerFact = (line, segment) => {
+                const normalized = line.toLowerCase().replace(/\s+/g, ' ').replace(/[.]$/, '');
+                if (normalized === segment.toLowerCase())
+                    return true;
+                return /^(?:our (?:current |existing )?customers (?:are|include)|we (?:currently )?(?:serve|sell to|have sold to|have (?=\d))|\d[\d,]*\s)\s*/i.test(line)
+                    || /^(?:[^:]+:\s*)?\d[\d,]*\s+(?:paying |active |current )?(?:customers?|accounts?|contracts?)\.?$/i.test(line)
+                    || /\b(?:bought|renewed|signed|are paying|currently use)\b/i.test(line);
+            };
+            const painFact = (line) => {
+                const fact = line.includes(':') ? line.slice(line.indexOf(':') + 1).trim() : line;
+                return /\b(?:report|face|struggle|lose|loses|miss|misses|spend|spends|wait|waits|experience|experiences|need|needs|cannot)\s+\w/i.test(fact)
+                    || /^(?:[\w-]+\s+){0,5}(?:delays?|errors?|outages?|backlogs?|rework|downtime|losses?|bottlenecks?|duplication|manual [\w-]+)(?:\s+(?:in|during|from|with|across|due to)\s+[\w -]+)?[.]?$/i.test(fact);
+            };
+            const usableEvidence = (text, fact) => {
+                const lines = evidenceLines(text);
+                const byLine = lines.map(line => segments.filter(segment => exactSegment(line, segment) &&
+                    !/[?]|\b(?:not|no|none|never|might|may|would|could|if|whether|unknown|unsure|uncertain|unconfirmed|yet)\b/i.test(line) &&
+                    fact(line, segment)));
+                return byLine.every(matches => matches.length > 0) &&
+                    segments.every(segment => byLine.some(matches => matches.includes(segment))) ? text : '';
+            };
+            const ccText = usableEvidence(customerText, customerFact);
+            const painText = usableEvidence(problemText, painFact);
             const gaps = [
-                !ccText && (0, missing_input_ts_1.missingInput)('current_customers', 'who has bought this product and which segments they belong to'),
-                !painText && (0, missing_input_ts_1.missingInput)('customer_pain', 'the problem customers reported'),
-                acvNumber === null && (0, missing_input_ts_1.missingInput)('average_deal_size', 'the observed average deal size and currency'),
+                !ccText && (0, missing_input_ts_1.missingInput)('current_customers', 'who has bought this product, with current customer evidence for each named segment'),
+                !painText && (0, missing_input_ts_1.missingInput)('customer_pain', 'the problem customers reported in each named segment'),
+                acvNumber === null && (0, missing_input_ts_1.missingInput)('average_deal_size', 'one observed average deal size in USD, using the same basis for the compared segments'),
             ].filter(Boolean);
             const evidenceNotice = gaps.length ? gaps.join('\n\n') + '\n\n' : '';
             const ownMethod = gaps.length === 0;
@@ -2431,14 +2457,21 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             const counts = parseCounts(args.company_counts);
             const countKey = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
             const namedCounts = new Map();
+            const duplicateCounts = new Set();
             for (const { name, count } of counts) {
                 if (!name)
                     continue;
                 const exact = segments.find(segment => countKey(segment) === countKey(name));
                 const matches = exact ? [exact] : segments.filter(segment => sameName(segment, name));
-                if (matches.length === 1 && !namedCounts.has(matches[0]))
-                    namedCounts.set(matches[0], count);
+                if (matches.length !== 1)
+                    continue;
+                const [segment] = matches;
+                if (namedCounts.has(segment))
+                    duplicateCounts.add(segment);
+                namedCounts.set(segment, count);
             }
+            for (const segment of duplicateCounts)
+                namedCounts.delete(segment);
             const tamOf = (segment) => {
                 const count = namedCounts.get(segment);
                 return count !== undefined && acvNumber !== null ? count * acvNumber : null;
@@ -2454,15 +2487,16 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
                 return { name: segment, ...scoresOwn, total: scoresOwn.pain + scoresOwn.budget + scoresOwn.access + scoresOwn.reference + scoresOwn.competition,
                     ownPain: pn, ownRef: rc, ownTam: tm };
             }) : [];
-            // Sort by total score (stable: the first-listed segment stays first on a tie)
-            segmentScores.sort((a, b) => b.total - a.total);
+            segmentScores.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'en-US'));
             const comparedSegments = ownMethod ? segmentScores.map(segment => segment.name) : segments;
             const beachhead = segmentScores[0];
             // Only attach a bare count when it has an unambiguous segment.
-            const bareCountSegment = beachhead?.name ?? (segments.length === 1 ? segments[0] : null);
+            const uniqueLeader = beachhead && beachhead.total > (segmentScores[1]?.total ?? -1);
+            const bareCountSegment = uniqueLeader ? beachhead.name : segments.length === 1 ? segments[0] : null;
             const countText = (args.company_counts || '').trim();
-            const unreadable = countText ? countText.split(/\n|;/).map((x) => x.trim()).filter((x) => x && !/\d/.test(x)) : [];
-            const bareCount = counts.find(count => !count.name)?.count ?? null;
+            const unreadable = countText ? countText.split(/\n|;/).map((x) => x.trim()).filter((x) => x && parseCounts(x).length === 0) : [];
+            const bareCounts = counts.filter(count => !count.name);
+            const bareCount = bareCounts.length === 1 ? bareCounts[0].count : null;
             const countFor = (name) => namedCounts.get(name) ?? (name === bareCountSegment ? bareCount : null);
             const pct = typeof args.percent_matching_icp === 'number' ? args.percent_matching_icp : null;
             const share = typeof args.year_one_share_percent === 'number' ? args.year_one_share_percent : null;
@@ -2568,7 +2602,7 @@ TAM uses the company count and annual deal size. SAM applies the percentage matc
 | Segment | Company count | TAM | SAM | SOM | Year one customers |
 |---------|---------------|-----|-----|-----|--------------------|
 ${sizing}
-${bareCountSegment === null && counts.some(count => !count.name) ? '\nA company count without a segment name was not used. Label it with the segment it counts.\n' : ''}${unreadable.length ? `\nNot read as a count (no number in it): ${unreadable.map(u => q(u)).join('; ')}.\n` : ''}
+${bareCountSegment === null && counts.some(count => !count.name) ? '\nA company count without a segment name was not used. Label it with the segment it counts.\n' : ''}${unreadable.length ? `\nMISSING: one exact company count for ${unreadable.map(u => q(u)).join('; ')}.\n` : ''}
 ${missingSizing.join('\n\n')}
 ${software_policy_ts_1.SOFTWARE_REFERRAL}
 
@@ -2587,18 +2621,20 @@ ${(0, rw_impact_ts_1.sharpenLine)([
             const beachCount = countFor(beachhead.name);
             const { tam, sam, som, customers } = sizesFor(beachCount);
             const tied = segmentScores.filter(s => s.total === beachhead.total);
-            // A tie leaves the first segment visible but does not choose between all tied segments.
-            const allTied = tied.length === segmentScores.length && segmentScores.length > 1;
-            const tieLine = tied.length > 1
-                ? `\nTie: ${tied.length === 2 ? 'both segments have' : `${tied.length} segments have`} the same total score (${beachhead.total}/25), because no segment shares a word with your customers or your pain and no counts separate them. The scores cannot choose between them, and ${beachhead.name} is shown first only because you listed it first: choose using your own data.\n`
-                : '';
+            if (tied.length > 1) {
+                return `# Beachhead Market Selection
+
+${tied.map(segment => segment.name).join(', ')} tie for the top score (${beachhead.total}/25).
+
+Beachhead recommendation: MISSING. The evidence does not separate the tied segments.
+
+${howToDecide}`;
+            }
             const acvShown = `${acvGiven}${/\bACV\b/i.test(acvGiven) ? '' : ' ACV'}`;
             const topShares = beachhead.ownRef.length || beachhead.ownPain.length
                 ? `, because its name shares ${[beachhead.ownRef.length ? `"${real(beachhead.name, beachhead.ownRef).join('", "')}" with your customers` : '', beachhead.ownPain.length ? `"${real(beachhead.name, beachhead.ownPain).join('", "')}" with your pain` : ''].filter(Boolean).join(' and ')}`
                 : '';
-            const inShort = allTied
-                ? `None of your ${segmentScores.length} segment names shares a word with your customers or your pain, so the scores built from them tie and choose nothing for ${prodName}. Use the checks below to choose.`
-                : `${beachhead.name} comes first for ${prodName}${topShares}: your ${segmentScores.length} segments were ranked from your own customers, pain and deal size.${tied.length > 1 ? ` ${tied.map(t => t.name).join(' and ')} tie for the top score, and ${beachhead.name} is shown first only because you listed it first.` : ''} The match is by words, so ask three buyers in ${tied.length > 1 ? 'those segments' : beachhead.name} which problem they raise first before you commit.`;
+            const inShort = `${beachhead.name} comes first for ${prodName}${topShares}: your ${segmentScores.length} segments were ranked from your own customers, pain and deal size. The match is by words, so ask three buyers in ${beachhead.name} which problem they raise first before you commit.`;
             const sharpenItems = [];
             if (!cycleGiven)
                 sharpenItems.push({ give: 'sales_cycle', changes: 'the deal-fit checks, which cannot name how long a decision may take' });
@@ -2639,12 +2675,12 @@ ${howToDecide}## Segment Scoring Matrix
 These scores are built from your own inputs, not from keywords: Pain Intensity from the words each segment name shares with your customer pain (none 1, one word 3, two 4, three or more 5), Reference Value from the words it shares with your current customers (same scale), and Budget Availability from your company counts times your deal size when you gave counts for at least two segments (the largest market value 5, the others in proportion), otherwise the middle score 3. Accessibility and Competition are the middle score 3 for every segment, because your inputs say nothing about them. Your sales cycle is shown for context; it does not change the scores or the market sizes.
 | Segment | Pain | Budget | Access | Reference | Competition | **TOTAL** |
 |---------|------|--------|--------|-----------|-------------|-----------|
-${segmentScores.map((s, i) => `| ${i === 0 && !allTied ? '**' + s.name + '** (beachhead)' : s.name} | ${s.pain} | ${s.budget} | ${s.access} | ${s.reference} | ${s.competition} | **${s.total}** |`).join('\n')}
+${segmentScores.map((s, i) => `| ${i === 0 ? '**' + s.name + '** (beachhead)' : s.name} | ${s.pain} | ${s.budget} | ${s.access} | ${s.reference} | ${s.competition} | **${s.total}** |`).join('\n')}
 
 ---
 
-## ${allTied ? `No segment is chosen by the scores: ${tied.length} segments tie` : `Recommended Beachhead: ${beachhead.name}`}
-${tieLine}**What decided each score:** ${segmentScores.map((x) => `${x.name}: ${x.ownRef.length ? `shares "${real(x.name, x.ownRef).join('", "')}" with your customers` : 'shares no word with your customers'}; ${x.ownPain.length ? `shares "${real(x.name, x.ownPain).join('", "')}" with your pain` : 'shares no word with your pain'}; ${x.ownTam !== null && maxTam ? `market value ${usdFull(x.ownTam)} from your counts and deal size` : 'budget at the middle score (no counts for two segments)'}`).join('; ')}.
+## Recommended Beachhead: ${beachhead.name}
+**What decided each score:** ${segmentScores.map((x) => `${x.name}: ${x.ownRef.length ? `shares "${real(x.name, x.ownRef).join('", "')}" with your customers` : 'shares no word with your customers'}; ${x.ownPain.length ? `shares "${real(x.name, x.ownPain).join('", "')}" with your pain` : 'shares no word with your pain'}; ${x.ownTam !== null && maxTam ? `market value ${usdFull(x.ownTam)} from your counts and deal size` : 'budget at the middle score (no counts for two segments)'}`).join('; ')}.
 
 ${`### ${tied.length > 1 ? 'What would break the tie' : 'Before you trust this ranking'}
 
@@ -2673,7 +2709,7 @@ This tool adds no company count, ICP share, market share or deal size of its own
 | Average deal size | ${acvGiven || 'not supplied'} | ${acvGiven ? 'your average deal size' : 'not supplied'} |
 | % that match your ICP | ${pct !== null ? `${pctText(pct)}%` : 'not supplied'} | ${pct !== null ? 'your percent matching icp' : 'not supplied'} |
 | Year 1 share | ${share !== null ? `${pctText(share)}%` : 'not supplied'} | ${share !== null ? 'your year one share percent' : 'not supplied'} |
-${[pct, share].some((x) => x !== null && pctText(x) !== String(x)) ? '\n*Percentages are shown to one decimal; the sizing uses the exact figures you gave.*\n' : ''}${unreadable.length ? `\nNot read as a count (no number in it): ${unreadable.map((u) => `"${u}"`).join('; ')}.\n` : ''}
+${[pct, share].some((x) => x !== null && pctText(x) !== String(x)) ? '\n*Percentages are shown to one decimal; the sizing uses the exact figures you gave.*\n' : ''}${unreadable.length ? `\nMISSING: one exact company count for ${unreadable.map((u) => `"${u}"`).join('; ')}.\n` : ''}
 \`\`\`
 TAM = Total potential customers × ACV
 ${tam !== null ? `TAM = ${beachCount.toLocaleString('en-US')} companies × ${acvGiven}\nTAM = ${usdFull(tam)} (${usd(tam)})` : `TAM: cannot be calculated yet`}
@@ -2691,23 +2727,23 @@ ${counts.length > 1 && acvNumber ? `\n### TAM by segment (your counts × your de
 
 ## Beachhead Expansion Path
 
-### Year 1: ${allTied ? `Start with the segment you choose (shown here: ${beachhead.name}, the first you listed)` : `Focus on ${beachhead.name}`}
+### Year 1: Focus on ${beachhead.name}
 - Focus: your whole GTM effort on this segment
 - Goal: ${customers !== null ? customersText(customers) + ' (your counts and percentages)' : 'the customer target comes from the sizing above once company counts, percent matching icp and year one share percent are given'}
 - Revenue: ${som !== null ? `${usd(som)} (SOM, from your figures)` : 'comes from the same sizing'}
 
 ### Year 2: Adjacent Expansion
-- Add: ${allTied ? 'the segment you rank next after the first one is chosen and its results are in (the scores tie, so none is ahead)' : `${segmentScores[1]?.name || 'the next highest-scoring segment'}`}
+- Add: ${`${segmentScores[1]?.name || 'the next highest-scoring segment'}`}
 - Leverage: references from beachhead customers
 - Goal: set it after the first beachhead results are in
 
 ### Year 3: Market Leadership
 - Expand: full SAM coverage
-- Position: ${allTied ? 'set it once you have chosen a first segment and have its results' : `decide it from the Year 1 and Year 2 results in ${beachhead.name}`}
+- Position: ${`decide it from the Year 1 and Year 2 results in ${beachhead.name}`}
 
 ---
 
-## ICP Hypothesis for ${beachhead.name}${allTied ? ' (the first segment you listed; the scores tie)' : ''}
+## ICP Hypothesis for ${beachhead.name}${''}
 
 Based on the beachhead selection, your ICP likely includes:
 
@@ -4046,7 +4082,6 @@ function withMeta(tool) {
 }
 const NEGATIVE_AMOUNT = /\$\s*[-\u2212]\s*\d|(^|[\s(:=,;])[-\u2212](?:\$|usd|inr|eur|gbp|rs\.?|\u20b9|\u20ac|\u00a3)?\s?\d[\d,]*(?:\.\d+)?(?![\d,.]|\s*%)/i;
 const NEGATIVE_MONEY = /[-−]\s?[$₹€£]\s*\d|[$₹€£]\s*[-−]\s*\d|\b(?:mrr|arr|cac|ltv|acv)\b[:\s]*[-−]\s*\d/i;
-const AMOUNT_RANGE = /\d\s*[kmb]?\s*(?:-|\u2013|\u2014|to)\s*[$\u20b9\u20ac\u00a3]?\s*\d/i;
 function checkValue(schema, holder, key, path, problems) {
     const box = holder;
     const value = box[key];
@@ -4090,7 +4125,6 @@ function checkValue(schema, holder, key, path, problems) {
 }
 const MONEY_TEXT = { impact_anchor_market: ["average_deal_size"], impact_identify_champions: ["price_point"] };
 const METRIC_TEXT = {};
-const ONE_AMOUNT = { impact_anchor_market: ["average_deal_size"] };
 function checkRequiredInputs(name, args) {
     const tool = tools[name];
     if (!tool) {
@@ -4117,11 +4151,6 @@ function checkRequiredInputs(name, args) {
         const raw = args?.[key];
         if (typeof raw === "string" && NEGATIVE_MONEY.test(raw))
             problems.push(`${key} must not contain a negative amount of money`);
-    }
-    for (const key of ONE_AMOUNT[name] ?? []) {
-        const raw = args?.[key];
-        if (typeof raw === "string" && AMOUNT_RANGE.test(raw))
-            problems.push(`${key} must be one amount, not a range (for example $75,000)`);
     }
     if (problems.length > 0) {
         return `Invalid input for ${(0, text_signals_ts_1.readerLabel)(name)}: ${problems.map(text_signals_ts_1.readerIssue).join("; ")}.`;
@@ -4213,6 +4242,9 @@ function createServer() {
             // Text only (run 11, R11-06): a target customer that is a job title reads in lower case in running text
             // ("head of marketing"); names and acronyms in it keep their capitals. Any other target customer stays as typed.
             const callArgs = { ...(safeArgs || {}) };
+            if (toolName === 'impact_anchor_market' && Array.isArray(callArgs.potential_segments)) {
+                callArgs.potential_segments = [...callArgs.potential_segments].sort((a, b) => a.localeCompare(b, 'en-US'));
+            }
             if (typeof callArgs.target_customer === 'string' && isJobTitle(callArgs.target_customer))
                 callArgs.target_customer = (0, escape_inputs_ts_1.escapePiece)(lowerJobTitle(callArgs.target_customer));
             for (const f of FRAMED_FIELDS)
@@ -4274,22 +4306,21 @@ if (typeof module !== 'undefined' && typeof require !== 'undefined' && require.m
 }
 // A deal size field must supply one amount. Digits inside prose, line markers, or a second amount cannot establish an ACV.
 const ANNUAL_DEAL_SIZE = new RegExp([
-    String.raw `^(?:(?:annual contract value|average deal size|acv)(?:\s*[:=]\s*|\s+(?:of\s+)?))?`,
-    String.raw `(?:(?:about|around|roughly|approximately)\s+|~\s*)?`,
-    String.raw `(?:(?:US\$|\$|USD|INR|EUR|GBP|Rs\.?|₹|€|£)\s*)?`,
-    String.raw `(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?)`,
-    String.raw `\s*([kmb])?(?:\s+(?:USD|INR|EUR|GBP))?`,
-    String.raw `(?:\s+(?:annual(?:ly)?|acv|(?:a|per|each)\s+year|per\s+annum)|\s*/\s*year)?`,
-    String.raw `(?:\s+\([a-z][a-z -]*\))?$`,
+    String.raw `^(?:(?:annual contract value|average deal size|acv)\s*[:=]\s*)?`,
+    String.raw `(?:(?:US\$|USD\s*\$?|\$)\s*)?`,
+    String.raw `(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)`,
+    String.raw `\s*([kmb])?(?:\s+USD)?`,
+    String.raw `(?:\s+(?:annual(?:ly)?|acv|(?:a|per|each)\s+year|per\s+annum)|\s*/\s*year)?$`,
 ].join(''), 'i');
 function readAnnualDealSize(text) {
-    if (/[\r\n]/.test(text))
+    if (/[\r\n]/.test(text) || !/(?:\$|\bUSD\b)/i.test(text))
         return null;
     const amount = ANNUAL_DEAL_SIZE.exec(text);
     if (!amount)
         return null;
     const scale = { k: 1e3, m: 1e6, b: 1e9 };
     const multiplier = scale[(amount[2] || '').toLowerCase()] ?? 1;
-    return Math.round(Number(amount[1].replace(/,/g, '')) * multiplier);
+    const value = Number(amount[1].replace(/,/g, '')) * multiplier;
+    return Number.isFinite(value) && value > 0 ? value : null;
 }
 //# sourceMappingURL=index.js.map
