@@ -17,11 +17,18 @@ test("customer results with or without figures use the same layout", async () =>
   assert.equal(bullets(await mk("cut late drops 20% at one depot")), bullets(await mk("a happy fleet manager at one depot")));
 });
 
-test("the deal size read or not does not change the beachhead layout", async () => {
+test("deal sizes preserve layout when their evidence status is the same", async () => {
   const mk = (d) => call("impact_anchor_market", { product_description: "a route planner for fleets", potential_segments: ["regional carriers", "retail chains"], current_customers: "regional carriers", customer_pain: "late deliveries", average_deal_size: d });
-  const a = await mk("$50,000"), b = await mk("a fair price");
+  // Both valid formats give a single $50,000 deal size. Neither incomplete phrase establishes any deal size.
+  const a = await mk("$50,000"), b = await mk("USD 50K per year");
+  const c = await mk("a fair price"), d = await mk("price to review next year");
   assert.equal(bullets(a), bullets(b));
-  assert.ok(!/\n\*Read this as/.test(b));
+  assert.equal(bullets(c), bullets(d));
+  for (const report of [a, b]) assert.match(report, /Recommended Beachhead: regional carriers/);
+  for (const report of [c, d]) {
+    assert.match(report, /^MISSING: average deal size$/m);
+    assert.doesNotMatch(report, /Recommended Beachhead:|Beachhead Expansion Path/);
+  }
 });
 
 test("no unfilled bracket placeholder as a tagline when key_differentiation is left out, and a tagline is present (intent of run40s3 F1)", async () => {

@@ -2288,7 +2288,7 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
     // Tool 5: Anchor in Right Market
     // ---------------------------------------------------------------------------
     impact_anchor_market: {
-        description: "Helps you decide which market segment to win first. You give what your product does and the segments you are weighing, plus optional customers, pain, deal size and company counts. You get a beachhead choice: your segments ranked from your own customers, pain and deal size when you give all three (the answer says which method it used), otherwise scored on keywords in their names; a TAM, SAM and SOM calculation from only the figures you give; a three year expansion path and an ICP hypothesis for the chosen segment. It never chooses a segment you did not name. Read-only for business data. It needs no sign-in and stores no inputs or outputs. Hosted usage metadata is recorded. Missing required fields or invalid values return an error naming what to supply or correct. Use this instead of tam_sam_som_calculator when you need to choose among supplied market segments before sizing the chosen one.",
+        description: "Helps you decide which market segment to win first. You give what your product does and the segments you are weighing, plus optional customers, pain, deal size and company counts. You get a ranking and a beachhead recommendation when your current customers, customer pain and average deal size support a choice. If evidence is missing, the answer names it and gives checks for each segment. TAM, SAM and SOM use only the figures you give. A chosen segment gets a three year expansion path and an ICP hypothesis. It never chooses a segment you did not name. Read-only for business data. It needs no sign-in and stores no inputs or outputs. Hosted usage metadata is recorded. Missing required fields or invalid values return an error naming what to supply or correct. Use this instead of tam_sam_som_calculator when you need to choose among supplied market segments before sizing the chosen one.",
         inputSchema: {
             type: 'object',
             properties: {
@@ -2303,11 +2303,11 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                 },
                 current_customers: {
                     type: 'string',
-                    description: "Description of your current/best customers. With customer pain and average deal size it ranks the segments (the answer says which method it used); without them it is shown only and the keyword presets score the segments. Format is text. For example, \"manufacturers with 200 to 500 employees\"."
+                    description: "Description of your current/best customers. The comparison uses these customers alongside customer pain and average deal size. Supply all three to rank the segments. Format is text. For example, \"manufacturers with 200 to 500 employees\"."
                 },
                 customer_pain: {
                     type: 'string',
-                    description: "The problem your best customers describe, in their words. With current customers and average deal size it ranks the segments from your own inputs; without them the keyword presets are used. Format is text. For example, \"invoice exceptions delay month-end close\"."
+                    description: "The problem your best customers describe, in their words. The comparison uses this pain alongside current customers and average deal size. Supply all three to rank the segments. Format is text. For example, \"invoice exceptions delay month-end close\"."
                 },
                 average_deal_size: {
                     type: 'string',
@@ -2319,7 +2319,7 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                 },
                 company_counts: {
                     type: 'string',
-                    description: "How many companies you could sell to in each segment, one per line or separated by semicolons (for example \"Mid-market fintech: 3,200; Enterprise banks: 600\"). A single number is read as the count for the recommended segment. Needed for market sizing. Format is text."
+                    description: "How many companies you could sell to in each segment, one per line or separated by semicolons (for example \"Mid-market fintech: 3,200; Enterprise banks: 600\"). A single number counts the recommended segment, or the only segment you named. When multiple segments have no recommendation, label each count with its segment name. Needed for market sizing. Format is text."
                 },
                 percent_matching_icp: {
                     type: 'number',
@@ -2339,8 +2339,7 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
         execute: (args) => {
             // An empty list is treated like no list. A segment listed twice is scored once (backlog B15-L2).
             const segGiven = !!(args.potential_segments && args.potential_segments.filter((s) => s && s.trim()).length);
-            // 27 Oct 2026 (owner): with no segments the tool used to score three example segments and recommend one, for example
-            // "Mid-market SaaS (50-500 employees)" for a logistics product. It never chooses a segment or vertical it was not given:
+            // 27 Oct 2026 (owner): the tool requires named segments for a recommendation:
             // without segments it recommends nothing and explains how to find candidate segments from the user's own inputs.
             if (!segGiven) {
                 const prodText0 = args.product_description.trim().length <= 400 ? args.product_description.trim() : (0, rw_impact_ts_1.clip)(args.product_description, 300);
@@ -2350,7 +2349,7 @@ ${sharpen ? `---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                 const cycle0 = (args.sales_cycle || '').trim();
                 const ctx0 = readContext(undefined, { core: [args.product_description], buyer: [] });
                 const sharpen0 = (0, rw_impact_ts_1.sharpenLine)([
-                    { give: 'potential segments (two to four segments you are weighing, in your own words)', changes: 'the whole answer: your segments are scored and one is recommended' },
+                    { give: 'potential segments (two to four segments you are weighing, in your own words)', changes: 'the comparison once you provide current customers, customer pain and average deal size' },
                     ...(cc0 ? [] : [{ give: 'current_customers', changes: 'step 1 below, and with customer pain and average deal size the ranking of your segments' }]),
                     ...(pain0 ? [] : [{ give: 'customer_pain', changes: 'step 2 below, and the Pain Intensity score of your segments' }]),
                     ...(acv0 ? [] : [{ give: 'average_deal_size', changes: 'step 3 below, and the market sizing once segments are named' }]),
@@ -2384,7 +2383,7 @@ Write each candidate in your own words, naming its industry and company size, an
 
 ## How your segments will be scored
 
-Once you name them, each segment is scored 1 to 5 on Pain Intensity, Budget Availability, Accessibility, Reference Value and Competition, and the highest total is recommended. When you also give current customers, customer pain and average deal size, the scores come from your own inputs; otherwise from keywords in the segment names, and the answer says which method it used.
+Name the segments, current customers, customer pain and average deal size to compare them. The comparison considers Pain Intensity, Budget Availability, Accessibility, Reference Value and Competition.
 
 ## Market sizing
 
@@ -2404,187 +2403,123 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
                     segments.push(s);
                 }
             }
-            const acvGiven = (args.average_deal_size || '').trim();
+            const suppliedPrice = (args.average_deal_size || '').trim();
+            const price = readAnnualDealSize(suppliedPrice);
+            const acvNumber = price !== null && Number.isFinite(price) && price > 0 ? price : null;
+            const acvGiven = acvNumber === null ? '' : suppliedPrice;
             const cycleGiven = (args.sales_cycle || '').trim();
-            const acvNumber = acvGiven ? readAmount(acvGiven) : null;
             const ctx = readContext(undefined, { core: [args.product_description], buyer: segments });
             const v = ctx.v;
-            // Run 21c, owner decision D94: when the user gives all three of their own customers, the pain their customers describe and a deal size (and a list of segments),
-            // the segments are ranked from those; otherwise the keyword presets below are used exactly as before. The answer names the method.
-            const ccText0 = (args.current_customers || '').trim();
-            const painText = (args.customer_pain || '').trim();
+            const evidenceText = (input) => {
+                const text = input?.trim() ?? '';
+                return /^(?:unknown|missing|none|n\/?a|tbd|not (?:known|available|provided|supplied|reported)|no (?:data|evidence|(?:current )?customers|pain reported)(?: yet)?)[.!]?$/i.test(text) ? '' : text;
+            };
+            const ccText = evidenceText(args.current_customers);
+            const painText = evidenceText(args.customer_pain);
             const gaps = [
-                !ccText0 && (0, missing_input_ts_1.missingInput)('current_customers', 'who has bought this product and which segments they belong to'),
+                !ccText && (0, missing_input_ts_1.missingInput)('current_customers', 'who has bought this product and which segments they belong to'),
                 !painText && (0, missing_input_ts_1.missingInput)('customer_pain', 'the problem customers reported'),
                 acvNumber === null && (0, missing_input_ts_1.missingInput)('average_deal_size', 'the observed average deal size and currency'),
             ].filter(Boolean);
             const evidenceNotice = gaps.length ? gaps.join('\n\n') + '\n\n' : '';
-            const ownMethod = segGiven && !!ccText0 && !!painText && acvNumber !== null;
-            const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? 'average deal size' : ''].filter(Boolean);
+            const ownMethod = gaps.length === 0;
             const stemsOf = (t) => contentStems(t);
-            const ccStems0 = stemsOf(ccText0), painStems = stemsOf(painText);
+            const ccStems = stemsOf(ccText), painStems = stemsOf(painText);
             const shared = (seg, stems) => [...stemsOf(seg.replace(/\([^)]*\)/g, ''))].filter((x) => stems.has(x));
             const byShared = (n) => (n <= 0 ? 1 : n === 1 ? 3 : n === 2 ? 4 : 5);
             // Market value per segment from the user's own counts and deal size, for the budget criterion (needs counts for at least two segments).
-            const countsAll = parseCounts(args.company_counts);
-            const tamOf = (seg) => { const n = countsAll.find((c) => c.name && sameName(c.name, seg)); return n && acvNumber ? n.count * acvNumber : null; };
+            const counts = parseCounts(args.company_counts);
+            const countKey = (name) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+            const namedCounts = new Map();
+            for (const { name, count } of counts) {
+                if (!name)
+                    continue;
+                const exact = segments.find(segment => countKey(segment) === countKey(name));
+                const matches = exact ? [exact] : segments.filter(segment => sameName(segment, name));
+                if (matches.length === 1 && !namedCounts.has(matches[0]))
+                    namedCounts.set(matches[0], count);
+            }
+            const tamOf = (segment) => {
+                const count = namedCounts.get(segment);
+                return count !== undefined && acvNumber !== null ? count * acvNumber : null;
+            };
             const tamList = segments.map(tamOf).filter((x) => x !== null);
             const maxTam = tamList.length >= 2 ? Math.max(...tamList) : 0;
-            // Segment scores: keyword presets, unchanged (a segment with none of the keywords gets the middle score).
-            const segmentScores = segments.map((segment) => {
-                if (ownMethod) {
-                    const rc = shared(segment, ccStems0).filter(w => (0, text_signals_ts_3.hasSignal)(ccText0, new RegExp('\\b' + w + '\\w*', 'i'))), pn = shared(segment, painStems).filter(w => (0, text_signals_ts_3.hasSignal)(painText, new RegExp('\\b' + w + '\\w*', 'i'))), tm = tamOf(segment);
-                    const scoresOwn = {
-                        pain: byShared(pn.length), budget: maxTam && tm !== null ? Math.max(1, Math.min(5, Math.round(1 + 4 * tm / maxTam))) : 3,
-                        access: 3, reference: byShared(rc.length), competition: 3
-                    };
-                    return { name: segment, keyword: false, kw: '', ...scoresOwn, total: scoresOwn.pain + scoresOwn.budget + scoresOwn.access + scoresOwn.reference + scoresOwn.competition,
-                        ownPain: pn, ownRef: rc, ownTam: tm };
-                }
-                const segmentLower = segment.toLowerCase();
-                let scores = {
-                    pain: 3,
-                    budget: 3,
-                    access: 3,
-                    reference: 3,
-                    competition: 3
+            const segmentScores = ownMethod ? segments.map((segment) => {
+                const rc = shared(segment, ccStems).filter(w => (0, text_signals_ts_3.hasSignal)(ccText, new RegExp('\\b' + w + '\\w*', 'i'))), pn = shared(segment, painStems).filter(w => (0, text_signals_ts_3.hasSignal)(painText, new RegExp('\\b' + w + '\\w*', 'i'))), tm = tamOf(segment);
+                const scoresOwn = {
+                    pain: byShared(pn.length), budget: maxTam && tm !== null ? Math.max(1, Math.min(5, Math.round(1 + 4 * tm / maxTam))) : 3,
+                    access: 3, reference: byShared(rc.length), competition: 3
                 };
-                if ((0, text_signals_ts_3.signal)(segment, 'enterprise').state === 'affirmed') {
-                    scores = { pain: 4, budget: 5, access: 2, reference: 5, competition: 2 };
-                }
-                else if ((0, text_signals_ts_3.signal)(segment, 'midmarket').state === 'affirmed') {
-                    scores = { pain: 5, budget: 4, access: 4, reference: 4, competition: 3 };
-                }
-                else if ((0, text_signals_ts_3.signal)(segment, 'small').state === 'affirmed') {
-                    scores = { pain: 4, budget: 2, access: 5, reference: 2, competition: 4 };
-                }
-                else if ((0, text_signals_ts_3.hasSignal)(segment, /\b(?:saas|tech|technology|software vendors)\b/i)) {
-                    scores = { pain: 5, budget: 4, access: 4, reference: 5, competition: 3 };
-                }
-                else if ((0, text_signals_ts_3.signal)(segment, 'finance').state === 'affirmed') {
-                    scores = { pain: 4, budget: 5, access: 3, reference: 4, competition: 2 };
-                }
-                // Whether a keyword set the scores (a segment with none gets the middle score on every criterion).
-                const preset = ['enterprise', 'midmarket', 'small'].find(k => (0, text_signals_ts_3.signal)(segment, k).state === 'affirmed');
-                const kwMatch = preset ? [preset] : (0, text_signals_ts_3.hasSignal)(segment, /\b(?:saas|tech|technology|software vendors)\b/i) ? ['tech'] : (0, text_signals_ts_3.signal)(segment, 'finance').state === 'affirmed' ? ['finance'] : null;
-                const keyword = !!kwMatch;
-                return {
-                    name: segment,
-                    keyword,
-                    kw: kwMatch ? kwMatch[0] : 'fact was not clear; no preset fired',
-                    ...scores,
-                    total: scores.pain + scores.budget + scores.access + scores.reference + scores.competition,
-                    ownPain: [], ownRef: [], ownTam: null
-                };
-            });
+                return { name: segment, ...scoresOwn, total: scoresOwn.pain + scoresOwn.budget + scoresOwn.access + scoresOwn.reference + scoresOwn.competition,
+                    ownPain: pn, ownRef: rc, ownTam: tm };
+            }) : [];
             // Sort by total score (stable: the first-listed segment stays first on a tie)
             segmentScores.sort((a, b) => b.total - a.total);
+            const comparedSegments = ownMethod ? segmentScores.map(segment => segment.name) : segments;
             const beachhead = segmentScores[0];
-            // Market sizing uses only the user's own figures (problem 5 and 6 of the real-world test).
-            const counts = parseCounts(args.company_counts);
+            // Only attach a bare count when it has an unambiguous segment.
+            const bareCountSegment = beachhead?.name ?? (segments.length === 1 ? segments[0] : null);
             const countText = (args.company_counts || '').trim();
             const unreadable = countText ? countText.split(/\n|;/).map((x) => x.trim()).filter((x) => x && !/\d/.test(x)) : [];
-            const countFor = (name) => {
-                const named = counts.find((c) => c.name && sameName(c.name, name));
-                if (named)
-                    return named.count;
-                const bare = counts.find((c) => !c.name);
-                return bare && name === beachhead.name ? bare.count : null;
-            };
-            const beachCount = countFor(beachhead.name);
+            const bareCount = counts.find(count => !count.name)?.count ?? null;
+            const countFor = (name) => namedCounts.get(name) ?? (name === bareCountSegment ? bareCount : null);
             const pct = typeof args.percent_matching_icp === 'number' ? args.percent_matching_icp : null;
             const share = typeof args.year_one_share_percent === 'number' ? args.year_one_share_percent : null;
-            const tam = beachCount !== null && acvNumber ? beachCount * acvNumber : null;
-            const sam = tam !== null && pct !== null ? tam * pct / 100 : null;
-            const som = sam !== null && share !== null ? sam * share / 100 : null;
-            const customers = beachCount !== null && pct !== null && share !== null ? Math.round(beachCount * (pct / 100) * (share / 100) * 1e6) / 1e6 : null;
-            const customersText = (n) => Number.isInteger(n) ? `${n.toLocaleString('en-US')} customers` : n < 1 ? 'less than 1 customer' : `about ${n >= 10 ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 10) / 10)} customers`;
-            const needs = [];
-            if (beachCount === null)
-                needs.push(counts.length ? `company counts for ${beachhead.name} (you gave counts, but none for this segment: add "${beachhead.name}: <number>")` : `company counts (for example "${beachhead.name}: 3,200")`);
-            if (!acvNumber)
-                needs.push('average deal size (for example "$50,000")');
-            if (pct === null)
-                needs.push('percent matching icp (for example 25)');
-            if (share === null)
-                needs.push('year one share percent (for example 1)');
-            // Labels only: a segment the user did not supply is an example.
-            const segEx = segGiven ? '' : ` ${EXAMPLE}`;
-            // A tie at the top is said plainly; the first-listed segment stays first (stable sort), no score changes.
-            const tied = segmentScores.filter((s) => s.total === beachhead.total);
-            // Every segment has the same total: the scores choose nothing, and the answer says so instead of crowning the first-listed one.
-            const allTied = tied.length === segmentScores.length && segmentScores.length > 1;
-            const tieLine = tied.length > 1
-                ? `\nTie: ${tied.length === 2 ? 'both segments have' : `${tied.length} segments have`} the same total score (${beachhead.total}/25)${ownMethod ? ', because no segment shares a word with your customers or your pain and no counts separate them' : beachhead.keyword ? '' : ', the preset middle score, because no affirmative preset category was established'}. The scores cannot choose between them, and ${beachhead.name} is shown first only because you listed it first: choose using your own data.\n`
-                : '';
-            const segLine = segGiven ? '' : '\nExample segment: replace with your own.\n';
-            const acvShown = acvGiven ? `${acvGiven}${/\bACV\b/i.test(acvGiven) ? '' : ' ACV'}` : 'your price';
-            const c = v ? committeeParts(v) : null;
-            // Run 22 rewrite: from here down the answer is a finished analysis. The scores, the presets and the sizing arithmetic are unchanged (D80, D94); what is new is a plain
-            // verdict first, the user's own inputs used segment by segment, and one closing list of what is missing.
+            const sizesFor = (count) => {
+                const tam = count !== null && acvNumber !== null ? count * acvNumber : null;
+                const sam = tam !== null && pct !== null ? tam * pct / 100 : null;
+                const som = sam !== null && share !== null ? sam * share / 100 : null;
+                const customers = count !== null && pct !== null && share !== null ? Math.round(count * (pct / 100) * (share / 100) * 1e6) / 1e6 : null;
+                return { tam, sam, som, customers };
+            };
+            const customersText = (n) => Number.isInteger(n) ? `${n.toLocaleString('en-US')} ${n === 1 ? 'customer' : 'customers'}` : n < 1 ? 'less than 1 customer' : `about ${n >= 10 ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 10) / 10)} customers`;
             const prodName = (0, rw_impact_ts_1.brandName)(args.product_description, (0, rw_impact_ts_1.plainName)(args.product_description, runningName(args.product_description.replace(/\s*\([^)]*\)/g, '').trim()))) || 'Your product';
             const prodText = args.product_description.trim().length <= 400 ? args.product_description.trim() : (0, rw_impact_ts_1.clip)(args.product_description, 300);
-            const ccText = (args.current_customers || '').trim();
-            const ccStems = contentStems(ccText);
+            const duplicateNotice = dropped.length ? `**Segments listed twice**: ${dropped.map(d => `"${d}"`).join(', ')} was listed more than once and is shown once (duplicate dropped).\n` : '';
             const overlap = (seg) => [...contentStems(seg.replace(/\([^)]*\)/g, ''))].filter((x) => ccStems.has(x) && !['team', 'teams', 'compa', 'custo', 'buyer', 'firms'].includes(x) && (0, text_signals_ts_3.hasSignal)(ccText, new RegExp('\\b' + x + '\\w*', 'i')));
-            const prodStems = contentStems(args.product_description);
-            const prodShare = (seg) => [...contentStems(seg.replace(/\([^)]*\)/g, ''))].filter((x) => prodStems.has(x));
             // The words behind a shared stem, as the segment name spells them ("retai" is the stem of "retail").
             const real = (seg, stems) => [...new Set((seg.toLowerCase().match(/[a-z]{4,}/g) || []).filter((w) => stems.includes(w.slice(0, 5))))];
-            const matchedSegs = segmentScores.map((x) => ({ x, hit: overlap(x.name) })).filter((m) => m.hit.length).sort((a, b) => b.hit.length - a.hit.length);
+            const matchedSegs = comparedSegments.map(name => ({ name, hit: overlap(name) })).filter((m) => m.hit.length).sort((a, b) => b.hit.length - a.hit.length);
             const secondView = ccText
                 ? matchedSegs.length
-                    ? `**Second view (from your current customers; it is a reading of words and does not change the scores below).** These segments share words with the customers you described, strongest first: ${matchedSegs.map((m) => `${m.x.name} (shares "${real(m.x.name, m.hit).join('", "')}")`).join('; ')}. The segment where your customers already are is the strongest candidate for a first beachhead.`
-                    : `**Second view.** None of the segment names shares a word with the customers you described. Say which segment each of your customers belongs to, and the segment with the most customers is your strongest candidate.`
-                : 'No current customers were given, so no segment can be tied to where your customers already are, and the scores below are only a keyword match.';
-            const dealWord = acvGiven ? acvGiven : 'your price';
-            const nSeg = segmentScores.length;
-            const topShares = beachhead.ownRef.length || beachhead.ownPain.length
-                ? `, because its name shares ${[beachhead.ownRef.length ? `"${real(beachhead.name, beachhead.ownRef).join('", "')}" with your customers` : '', beachhead.ownPain.length ? `"${real(beachhead.name, beachhead.ownPain).join('", "')}" with your pain` : ''].filter(Boolean).join(' and ')}`
-                : '';
+                    ? `**Second view (from your current customers; it is a reading of words).** These segments share words with the customers you described: ${matchedSegs.map((m) => `${m.name} (shares "${real(m.name, m.hit).join('", "')}")`).join('; ')}. Check which segment each customer belongs to.`
+                    : `**Second view.** None of the segment names shares a word with the customers you described. Say which segment each of your customers belongs to.`
+                : 'Record which of the named segments has bought this product.';
             const nsw = (t) => (ctx.model === 'saas' || ctx.model === null ? t : (0, rw_impact_ts_1.noSeatWords)(t));
-            const oneFact = ` Two or three facts per segment, from the sector notes and your own deal size and cycle, would break it for this product; the one that helps most is which of these segments already buys from you (current customers)${painText ? '' : ', or where buyers raise your problem first (customer pain)'}.`;
-            const inShort = ownMethod
-                ? (allTied
-                    ? `None of your ${nSeg} segment names shares a word with your customers or your pain, so the scores built from them tie and choose nothing for ${prodName}. Use the checks below to choose.`
-                    : `${beachhead.name} comes first for ${prodName}${topShares}: your ${nSeg} segments were ranked from your own customers, pain and deal size.${tied.length > 1 ? ` ${tied.map((t) => t.name).join(' and ')} tie for the top score, and ${beachhead.name} is shown first only because you listed it first.` : ''} The match is by words, so ask three buyers in ${tied.length > 1 ? 'those segments' : beachhead.name} which problem they raise first before you commit.`)
-                : (tied.length > 1
-                    ? `The keyword presets cannot separate ${tied.length === nSeg ? `any of your ${nSeg} segments` : `the top ${tied.length} segments (${tied.map((t) => t.name).join(', ')})`}, so nothing here chooses a beachhead for ${prodName}; ${missingForOwn.join(' and ')} ${missingForOwn.length > 1 ? 'were' : 'was'} not given. Choose with the segment-by-segment facts below.${oneFact}`
-                    : `${capFirst(beachhead.name)} ${beachhead.keyword ? `comes first under the keyword presets because its description is read as the preset category "${beachhead.kw}"` : `has the middle score because no affirmative preset category was established from its description`}: the presets do not use your deal size${acvGiven ? ` of ${acvGiven}` : ''}${cycleGiven ? `, your sales cycle of ${cycleGiven}` : ''} or anything known about your market (${missingForOwn.join(' and ')} ${missingForOwn.length > 1 ? 'were' : 'was'} not given). Treat ${beachhead.name} as the segment to test first for ${prodName}.${oneFact}`);
-            const askQ = (i) => nsw(v && v.discovery.length ? v.discovery[i % v.discovery.length] : 'Which problem do you raise first, and what have you tried before?');
             const prodParts = (0, rw_impact_ts_1.productParts)(args.product_description);
             const named = prodParts.slice(1); // the parts named after the lead description (platforms, modules, products)
             const comm = v ? committeeParts(v) : null;
             const typeSeen = new Map();
             const usedObjections = new Set(), usedMeasures = new Set(), usedKinds = new Map();
-            const perSegment = segmentScores.map((s) => {
-                const cshare = overlap(s.name);
-                const fit = (0, rw_impact_ts_1.segmentFit)(s.name, prodParts);
-                const type = (0, rw_impact_ts_1.segmentType)(s.name);
+            const perSegment = comparedSegments.map((name, index) => {
+                const cshare = overlap(name);
+                const fit = (0, rw_impact_ts_1.segmentFit)(name, prodParts);
+                const type = (0, rw_impact_ts_1.segmentType)(name);
                 const order = typeSeen.get(type) || 0;
                 typeSeen.set(type, order + 1);
                 const facts = (0, rw_impact_ts_1.segmentFacts)({
-                    seg: s.name, deal: acvGiven.replace(/\s*\([^)]*\)\s*$/, ''), cycle: cycleGiven.replace(/\s*\([^)]*\)\s*$/, ''), signer: comm ? (0, rw_impact_ts_1.roleOk)(comm.signer) : '', motion: v ? nsw(v.salesMotion) : '',
+                    seg: name, deal: acvGiven.replace(/\s*\([^)]*\)\s*$/, ''), cycle: cycleGiven.replace(/\s*\([^)]*\)\s*$/, ''), signer: comm ? (0, rw_impact_ts_1.roleOk)(comm.signer) : '', motion: v ? nsw(v.salesMotion) : '',
                     objections: v ? v.objections.map((o) => ({ objection: nsw(o.objection), response: nsw(o.response) })) : [], metrics: v ? v.metrics : [], parts: named, fit, usedObjections, usedMeasures, usedKinds,
                 }, order);
-                return `**${s.name}** (${ownMethod ? `${s.total} of 25 from your own inputs` : s.keyword ? `${s.total} of 25 from the preset category "${s.kw}"` : `${s.total} of 25, no affirmative preset category`}).${cshare.length ? ` Your customers share "${real(s.name, cshare).join('", "')}" with it.` : ''} Find out ${facts.map((f, k) => `(${k + 1}) ${f}`).join('; ')}.`;
+                const score = segmentScores[index];
+                return `**${name}**${score ? ` (${score.total} of 25 from your own inputs)` : ''}.${cshare.length ? ` Your customers share "${real(name, cshare).join('", "')}" with it.` : ''} Find out ${facts.map((f, k) => `(${k + 1}) ${f}`).join('; ')}.`;
             }).join('\n\n');
             // The product fit: which segments the parts of the product text sit closest to (words only; it never changes a score).
-            const fitOrder = segmentScores.map((x) => ({ x, fit: (0, rw_impact_ts_1.segmentFit)(x.name, prodParts) })).filter((r) => r.fit.length).sort((a, b) => b.fit.length - a.fit.length);
+            const fitOrder = comparedSegments.map(name => ({ name, fit: (0, rw_impact_ts_1.segmentFit)(name, prodParts) })).filter((r) => r.fit.length).sort((a, b) => b.fit.length - a.fit.length);
             const fitTop = fitOrder.filter((r) => r.fit.length === (fitOrder[0] ? fitOrder[0].fit.length : 0)).slice(0, 3);
-            const presetFirst = tied.length === 1 ? beachhead.name : '';
             const productFit = fitTop.length
-                ? `**Product fit.** The parts of your product text sit closest to ${(0, rw_impact_ts_1.joinAnd)(fitTop.map((r) => `${r.x.name} (${(0, rw_impact_ts_1.joinAnd)(r.fit.map((p) => q((0, rw_impact_ts_1.partLabel)(p))))})`))}; this is a reading of words, not a score. ${presetFirst ? (fitTop.some((r) => r.x.name === presetFirst) ? `That agrees with the presets, which put ${presetFirst} first.` : `This differs from the presets, which put ${presetFirst} first, so weigh the presets less.`) : 'The presets give no order here, so start the checks with these segments.'}`
+                ? `**Product fit.** The parts of your product text sit closest to ${(0, rw_impact_ts_1.joinAnd)(fitTop.map((r) => `${r.name} (${(0, rw_impact_ts_1.joinAnd)(r.fit.map((p) => q((0, rw_impact_ts_1.partLabel)(p))))})`))}; use this word overlap to guide your questions.`
                 : `**Product fit.** No part of your product text sits close to a segment name by its words, so the facts below carry the decision.${named.filter(rw_impact_ts_1.isNamedPart).length >= 2 ? ` Your description names ${(0, rw_impact_ts_1.joinAnd)(named.filter(rw_impact_ts_1.isNamedPart).slice(0, 5).map((x) => q((0, rw_impact_ts_1.clip)(x, 70))))}; ask each segment which of them it wants first.` : ''}`;
-            const overlapNotes = (0, rw_impact_ts_1.segmentOverlap)(segmentScores.map((x) => x.name));
-            const howToDecideKeyword = `## ${ownMethod ? 'How the segments were ranked' : 'How to decide'}, from your own inputs
+            const overlapNotes = (0, rw_impact_ts_1.segmentOverlap)(comparedSegments);
+            const howToDecide = `## ${ownMethod ? 'How the segments were ranked' : 'How to decide'}, from your own inputs
 
-What you gave: deal size ${acvGiven || 'not given'}, sales cycle ${cycleGiven || 'not given'}, current customers ${ccText ? `(${q((0, rw_impact_ts_1.clip)(ccText, 200))})` : 'not given'}${ownMethod ? ` and customer pain (${q((0, rw_impact_ts_1.clip)(painText, 200))}). The scores below are built from your customers, your pain and your deal size (see "Method used" above), not from keywords in the segment names; check them with these:` : '. The keyword scores below do not use any of these, so use them first:'}
+What you gave: deal size ${acvGiven || 'not given'}, sales cycle ${cycleGiven || 'not given'}, current customers ${ccText ? `(${q((0, rw_impact_ts_1.clip)(ccText, 200))})` : 'not given'}${painText ? ` and customer pain (${q((0, rw_impact_ts_1.clip)(painText, 200))})` : ''}${ownMethod ? `. The scores below are built from your customers, your pain and your deal size (see "Method used" above), not from keywords in the segment names; check them with these:` : '. Collect the missing evidence while checking each segment:'}
 
 - ${secondView}
 - ${productFit}
 - **Deal size and cycle.** ${acvGiven || cycleGiven ? `A deal of ${acvGiven || 'your size'}${cycleGiven ? ` with a cycle of ${cycleGiven}` : ''} needs, in each segment, a buyer who can approve that amount and a team that can run a process of that length. Check that for each segment before you rank it.` : 'Each segment must have a buyer who can approve your price and a team that can run a process of your sales length. Check that for each segment before you rank it.'}
-- **Strongest pain.** ${painText ? `Your customers describe it as ${q((0, rw_impact_ts_1.clip)(painText, 200))}. Ask three buyers in each segment whether they raise that first; the segment where it is raised unprompted comes first.` : 'Ask three buyers in each segment which problem they raise first; the segment where it is raised unprompted comes first.'}${overlapNotes.length ? `\n- **Overlap.** ${overlapNotes.join(' ')}` : ''}
+- **Strongest pain.** ${painText ? `Your customers describe it as ${q((0, rw_impact_ts_1.clip)(painText, 200))}. Ask three buyers in each segment whether they raise that first; record the segments where it is raised unprompted.` : 'Ask three buyers in each segment which problem they raise first; record the segments where it is raised unprompted.'}${overlapNotes.length ? `\n- **Overlap.** ${overlapNotes.join(' ')}` : ''}
 
 ### Segment by segment
 
@@ -2593,20 +2528,82 @@ ${perSegment}
 ---
 
 `;
-            const howToDecide = howToDecideKeyword;
+            const sectorChecks = v ? `${nsw(sectorBlock(v, ['vocabulary', 'committee', 'metrics', 'proof', 'motion'], 'What to check in each segment (sector view)'))}
+
+Before you commit to a segment, check that the roles above exist in its companies, that they can reach your price, and that the sector's usual objections do not block the first sale.${ctx.model ? ` In a business like yours, buyers also weigh: ${/Business model: not stated/.test(ctx.line) ? MODEL_NOTES.unknown.commercial : MODEL_NOTES[ctx.model].commercial}.` : ''}
+` : '';
+            if (!ownMethod) {
+                const missingCounts = segments.some(segment => countFor(segment) === null);
+                const missingSizing = [
+                    missingCounts && (0, missing_input_ts_1.missingInput)('company_counts', 'the company count for each segment, with its name'),
+                    pct === null && (0, missing_input_ts_1.missingInput)('percent_matching_icp', 'the percentage of companies that match your ideal customer profile'),
+                    share === null && (0, missing_input_ts_1.missingInput)('year_one_share_percent', 'the percentage of those matching companies you expect to win in year one'),
+                ].filter(Boolean);
+                const sizing = segments.map(segment => {
+                    const count = countFor(segment);
+                    const { tam, sam, som, customers } = sizesFor(count);
+                    const money = (amount) => amount === null ? 'MISSING' : `${usdFull(amount)} (${usd(amount)})`;
+                    return `| ${segment} | ${count === null ? 'MISSING' : `${count.toLocaleString('en-US')} companies`} | ${money(tam)} | ${money(sam)} | ${money(som)} | ${customers === null ? 'MISSING' : customersText(customers)} |`;
+                }).join('\n');
+                return `# Beachhead Market Selection
+
+## In short
+
+No beachhead is recommended for ${prodName} until you supply the missing evidence. Collect two or three facts for each segment using the checks below.
+
+${evidenceNotice}## Market Context
+
+**Product**: ${prodText}
+**Average Deal Size**: ${acvGiven || 'MISSING'}
+**Sales Cycle**: ${cycleGiven || 'not given'}
+**Method used: comparison withheld.**
+${duplicateNotice}${ctx.line}
+
+---
+
+${howToDecide}${sectorChecks}## Market Sizing (your figures only)
+
+TAM uses the company count and annual deal size. SAM applies the percentage matching your ideal customer profile. SOM applies your year one share to SAM.
+
+| Segment | Company count | TAM | SAM | SOM | Year one customers |
+|---------|---------------|-----|-----|-----|--------------------|
+${sizing}
+${bareCountSegment === null && counts.some(count => !count.name) ? '\nA company count without a segment name was not used. Label it with the segment it counts.\n' : ''}${unreadable.length ? `\nNot read as a count (no number in it): ${unreadable.map(u => q(u)).join('; ')}.\n` : ''}
+${missingSizing.join('\n\n')}
+${software_policy_ts_1.SOFTWARE_REFERRAL}
+
+## To sharpen this
+
+${(0, rw_impact_ts_1.sharpenLine)([
+                    ...(!ccText ? [{ give: 'current_customers', changes: 'which segments have bought the product' }] : []),
+                    ...(!painText ? [{ give: 'customer_pain', changes: 'the comparison of customer problems' }] : []),
+                    ...(acvNumber === null ? [{ give: 'average_deal_size', changes: 'the deal fit checks and market sizing' }] : []),
+                    ...(missingCounts ? [{ give: 'company_counts', changes: 'TAM for each uncounted segment' }] : []),
+                    ...(pct === null ? [{ give: 'percent_matching_icp', changes: 'the SAM calculation' }] : []),
+                    ...(share === null ? [{ give: 'year_one_share_percent', changes: 'the SOM calculation and year one customer goal' }] : []),
+                ])}
+`;
+            }
+            const beachCount = countFor(beachhead.name);
+            const { tam, sam, som, customers } = sizesFor(beachCount);
+            const tied = segmentScores.filter(s => s.total === beachhead.total);
+            // A tie leaves the first segment visible but does not choose between all tied segments.
+            const allTied = tied.length === segmentScores.length && segmentScores.length > 1;
+            const tieLine = tied.length > 1
+                ? `\nTie: ${tied.length === 2 ? 'both segments have' : `${tied.length} segments have`} the same total score (${beachhead.total}/25), because no segment shares a word with your customers or your pain and no counts separate them. The scores cannot choose between them, and ${beachhead.name} is shown first only because you listed it first: choose using your own data.\n`
+                : '';
+            const acvShown = `${acvGiven}${/\bACV\b/i.test(acvGiven) ? '' : ' ACV'}`;
+            const topShares = beachhead.ownRef.length || beachhead.ownPain.length
+                ? `, because its name shares ${[beachhead.ownRef.length ? `"${real(beachhead.name, beachhead.ownRef).join('", "')}" with your customers` : '', beachhead.ownPain.length ? `"${real(beachhead.name, beachhead.ownPain).join('", "')}" with your pain` : ''].filter(Boolean).join(' and ')}`
+                : '';
+            const inShort = allTied
+                ? `None of your ${segmentScores.length} segment names shares a word with your customers or your pain, so the scores built from them tie and choose nothing for ${prodName}. Use the checks below to choose.`
+                : `${beachhead.name} comes first for ${prodName}${topShares}: your ${segmentScores.length} segments were ranked from your own customers, pain and deal size.${tied.length > 1 ? ` ${tied.map(t => t.name).join(' and ')} tie for the top score, and ${beachhead.name} is shown first only because you listed it first.` : ''} The match is by words, so ask three buyers in ${tied.length > 1 ? 'those segments' : beachhead.name} which problem they raise first before you commit.`;
             const sharpenItems = [];
-            if (!segGiven)
-                sharpenItems.push({ give: 'potential_segments', changes: 'the whole answer, which now scores three example segments' });
-            if (!ccText0)
-                sharpenItems.push({ give: 'current_customers', changes: 'the ranking, which would follow where your best customers already are' });
-            if (!painText)
-                sharpenItems.push({ give: 'customer_pain', changes: 'the ranking, which would follow the problem your customers describe; with current customers and average deal size it replaces the keyword presets' });
-            if (!acvNumber)
-                sharpenItems.push({ give: 'average_deal_size', changes: 'the deal-fit checks and the sizing, which now say "your price"' });
             if (!cycleGiven)
                 sharpenItems.push({ give: 'sales_cycle', changes: 'the deal-fit checks, which cannot name how long a decision may take' });
             if (beachCount === null)
-                sharpenItems.push({ give: counts.length ? `company counts for ${beachhead.name} (a line written as "${beachhead.name}: " followed by the number)` : 'company counts, one line per segment', changes: 'the sizing, which cannot yet count companies' + (ownMethod ? ' and the budget score' : '') });
+                sharpenItems.push({ give: counts.length ? `company counts for ${beachhead.name} (a line written as "${beachhead.name}: " followed by the number)` : 'company counts, one line per segment', changes: 'the sizing, which cannot yet count companies, and the budget score' });
             if (pct === null)
                 sharpenItems.push({ give: 'percent_matching_icp', changes: 'SAM, which cannot be calculated yet' });
             if (share === null)
@@ -2616,15 +2613,15 @@ ${perSegment}
 
 ## In short
 
-${inShort}${segGiven ? '' : ' You gave no segments, so the segments below are examples.'}
+${inShort}
 
 ## Market Context
 
 **Product**: ${prodText}
 **Average Deal Size**: ${acvGiven || 'not given'}
 **Sales Cycle**: ${cycleGiven || 'not given'}
-${evidenceNotice}**Method used: ${ownMethod ? 'ranked from your own customers, pain and deal size' : `keyword presets (not given: ${missingForOwn.join(', ')}; with potential segments, current customers, customer pain and average deal size the segments are ranked from your own inputs instead)`}.**
-${dropped.length ? `**Segments listed twice**: ${dropped.map((d) => `"${d}"`).join(', ')} was listed more than once and is scored once (duplicate dropped).\n` : ''}${ctx.line}
+**Method used: ranked from your own customers, pain and deal size.**
+${duplicateNotice}${ctx.line}
 
 ---
 
@@ -2639,8 +2636,7 @@ ${howToDecide}## Segment Scoring Matrix
 
 ### Segment Scores
 
-${ownMethod ? `These scores are built from your own inputs, not from keywords: Pain Intensity from the words each segment name shares with your customer pain (none 1, one word 3, two 4, three or more 5), Reference Value from the words it shares with your current customers (same scale), and Budget Availability from your company counts times your deal size when you gave counts for at least two segments (the largest market value 5, the others in proportion), otherwise the middle score 3. Accessibility and Competition are the middle score 3 for every segment, because your inputs say nothing about them. Your sales cycle is shown for context; it does not change the scores or the market sizes.` : `These scores are presets, not research on your market: each segment is scored from keywords in its name (enterprise, mid-market, SMB, small, SaaS, tech, finance), and a segment with none of these keywords gets the middle score on every criterion.${segGiven ? '' : ' You supplied no segments, so the segments are examples too.'} Your current customers and sales cycle are shown for context; they do not change the scores or the market sizes.`}
-${EXAMPLES}
+These scores are built from your own inputs, not from keywords: Pain Intensity from the words each segment name shares with your customer pain (none 1, one word 3, two 4, three or more 5), Reference Value from the words it shares with your current customers (same scale), and Budget Availability from your company counts times your deal size when you gave counts for at least two segments (the largest market value 5, the others in proportion), otherwise the middle score 3. Accessibility and Competition are the middle score 3 for every segment, because your inputs say nothing about them. Your sales cycle is shown for context; it does not change the scores or the market sizes.
 | Segment | Pain | Budget | Access | Reference | Competition | **TOTAL** |
 |---------|------|--------|--------|-----------|-------------|-----------|
 ${segmentScores.map((s, i) => `| ${i === 0 && !allTied ? '**' + s.name + '** (beachhead)' : s.name} | ${s.pain} | ${s.budget} | ${s.access} | ${s.reference} | ${s.competition} | **${s.total}** |`).join('\n')}
@@ -2648,12 +2644,11 @@ ${segmentScores.map((s, i) => `| ${i === 0 && !allTied ? '**' + s.name + '** (be
 ---
 
 ## ${allTied ? `No segment is chosen by the scores: ${tied.length} segments tie` : `Recommended Beachhead: ${beachhead.name}`}
-${tieLine}${!ownMethod && tied.length === 1 && beachhead.keyword ? `\nRead this as the highest keyword match only: ${beachhead.name} scores highest because its description is read as the preset category "${beachhead.kw}", not because of anything known about your market. Score each segment yourself with your own data before you commit.\n` : ''}
-**What decided each score:** ${segmentScores.map((x) => ownMethod ? `${x.name}: ${x.ownRef.length ? `shares "${real(x.name, x.ownRef).join('", "')}" with your customers` : 'shares no word with your customers'}; ${x.ownPain.length ? `shares "${real(x.name, x.ownPain).join('", "')}" with your pain` : 'shares no word with your pain'}; ${x.ownTam !== null && maxTam ? `market value ${usdFull(x.ownTam)} from your counts and deal size` : 'budget at the middle score (no counts for two segments)'}` : `${x.name}: ${x.keyword ? `preset category "${x.kw}", read from "${x.name}"` : 'no affirmative preset category, so the middle score'}`).join('; ')}.
+${tieLine}**What decided each score:** ${segmentScores.map((x) => `${x.name}: ${x.ownRef.length ? `shares "${real(x.name, x.ownRef).join('", "')}" with your customers` : 'shares no word with your customers'}; ${x.ownPain.length ? `shares "${real(x.name, x.ownPain).join('", "')}" with your pain` : 'shares no word with your pain'}; ${x.ownTam !== null && maxTam ? `market value ${usdFull(x.ownTam)} from your counts and deal size` : 'budget at the middle score (no counts for two segments)'}`).join('; ')}.
 
 ${`### ${tied.length > 1 ? 'What would break the tie' : 'Before you trust this ranking'}
 
-${ownMethod ? 'The ranking uses the words your segment names share with your customers and your pain, so name the segment in your own words where you can.' : 'The scores come from words in the segment names, so settle the ranking with these checks:'}
+The ranking uses the words your segment names share with your customers and your pain, so name the segment in your own words where you can.
 1. **Which segment already holds your own customers?** The segment where your customers already are is the strongest candidate for a first beachhead.
 2. **Where is the strongest pain?** In which segment do buyers raise this problem first, or lose most to it? Ask three buyers in each segment.
 3. **Which segment can pay ${acvGiven ? acvShown : 'your price'} and has a buyer you can reach?** The roles in the sector view below say who to look for.
@@ -2661,13 +2656,11 @@ ${ownMethod ? 'The ranking uses the words your segment names share with your cus
 
 `}### How This Segment Scored
 
-${EXAMPLES}
-**${tied.length > 1 ? 'Joint highest score' : 'Highest score'} (${beachhead.total}/25)**, ${ownMethod ? 'from your own inputs' : 'from the presets'}:
+**${tied.length > 1 ? 'Joint highest score' : 'Highest score'} (${beachhead.total}/25)**, from your own inputs:
 - Pain Intensity ${beachhead.pain}/5 | Budget ${beachhead.budget}/5 | Accessibility ${beachhead.access}/5 | Reference Value ${beachhead.reference}/5 | Competition (less contested is higher) ${beachhead.competition}/5
-${ownMethod ? `- Budget ${beachhead.budget}/5 comes from ${beachhead.ownTam !== null && maxTam ? 'your company counts times your deal size' : 'the middle score (company counts for at least two segments would score it from your own figures)'}; Accessibility and Competition are the middle score 3 because your inputs say nothing about them.` : beachhead.budget >= 4 ? `- Budget ${beachhead.budget}/5 is a preset for this keyword: check it against your own price${acvGiven ? ` (${acvShown})` : ''} before you rely on it.` : `- Budget ${beachhead.budget}/5 is a preset: ${acvGiven ? `check whether ${acvShown} fits what this segment can spend.` : 'check it against your own price.'}`}
-${!ownMethod && beachhead.access <= 2 ? `- Accessibility ${beachhead.access}/5 is low in the preset: plan how you will reach these buyers (a channel, a partner or a referral).` : ''}
+- Budget ${beachhead.budget}/5 comes from ${beachhead.ownTam !== null && maxTam ? 'your company counts times your deal size' : 'the middle score (company counts for at least two segments would score it from your own figures)'}; Accessibility and Competition are the middle score 3 because your inputs say nothing about them.
 
-${v ? `${ctx.model === 'saas' || ctx.model === null ? sectorBlock(v, ['vocabulary', 'committee', 'metrics', 'proof', 'motion'], 'What to check in each segment (sector view)') : (0, rw_impact_ts_1.noSeatWords)(sectorBlock(v, ['vocabulary', 'committee', 'metrics', 'proof', 'motion'], 'What to check in each segment (sector view)'))}\n\nBefore you commit to a segment, check that the roles above exist in its companies, that they can reach your price, and that the sector's usual objections do not block the first sale.${ctx.model ? ` In a business like yours, buyers also weigh: ${/Business model: not stated/.test(ctx.line) ? MODEL_NOTES.unknown.commercial : MODEL_NOTES[ctx.model].commercial}.` : ''}\n` : ''}
+${sectorChecks}
 ---
 
 ## Market Sizing (your figures only)
@@ -2704,13 +2697,13 @@ ${counts.length > 1 && acvNumber ? `\n### TAM by segment (your counts × your de
 - Revenue: ${som !== null ? `${usd(som)} (SOM, from your figures)` : 'comes from the same sizing'}
 
 ### Year 2: Adjacent Expansion
-- Add: ${allTied ? 'the segment you rank next after the first one is chosen and its results are in (the scores tie, so none is ahead)' : `${segmentScores[1]?.name || 'the next highest-scoring segment'}${segmentScores[1] ? segEx : ''}`}
+- Add: ${allTied ? 'the segment you rank next after the first one is chosen and its results are in (the scores tie, so none is ahead)' : `${segmentScores[1]?.name || 'the next highest-scoring segment'}`}
 - Leverage: references from beachhead customers
 - Goal: set it after the first beachhead results are in
 
 ### Year 3: Market Leadership
 - Expand: full SAM coverage
-- Position: ${allTied ? 'set it once you have chosen a first segment and have its results' : `decide it from the Year 1 and Year 2 results in ${beachhead.name}${segEx}`}
+- Position: ${allTied ? 'set it once you have chosen a first segment and have its results' : `decide it from the Year 1 and Year 2 results in ${beachhead.name}`}
 
 ---
 
@@ -2720,8 +2713,8 @@ Based on the beachhead selection, your ICP likely includes:
 
 **Company Characteristics**:
 - Industry: ${beachhead.name.split('(')[0].trim()}
-- Size: ${(() => { const br = beachhead.name.match(/\(([^)]+)\)/)?.[1]; return br && /\d|employees|revenue|small|large|mid/i.test(br) ? `${br}${!segGiven ? ` ${EXAMPLE}` : ''}` : 'not given, so no size is assumed'; })()}
-${c ? `\n**Buying Characteristics**:\n- Decision maker: ${(0, rw_impact_ts_1.roleOk)(c.signer) && (0, rw_impact_ts_1.roleOk)(c.champion) ? `${(0, rw_impact_ts_1.roleOk)(c.signer)} signs; ${(0, rw_impact_ts_1.roleOk)(c.champion)} is the likeliest champion (this sector's usual committee)` : (0, rw_impact_ts_1.roleOk)(c.signer) ? `${(0, rw_impact_ts_1.roleOk)(c.signer)} signs (this sector's usual committee; see the sector view above for the rest)` : "see the sector view above for the usual committee"}` : '\n**Buying Characteristics**:\n- Decision maker: no sector was read, so no committee is assumed'}
+- Size: ${(() => { const br = beachhead.name.match(/\(([^)]+)\)/)?.[1]; return br && /\d|employees|revenue|small|large|mid/i.test(br) ? `${br}` : 'not given, so no size is assumed'; })()}
+${comm ? `\n**Buying Characteristics**:\n- Decision maker: ${(0, rw_impact_ts_1.roleOk)(comm.signer) && (0, rw_impact_ts_1.roleOk)(comm.champion) ? `${(0, rw_impact_ts_1.roleOk)(comm.signer)} signs; ${(0, rw_impact_ts_1.roleOk)(comm.champion)} is the likeliest champion (this sector's usual committee)` : (0, rw_impact_ts_1.roleOk)(comm.signer) ? `${(0, rw_impact_ts_1.roleOk)(comm.signer)} signs (this sector's usual committee; see the sector view above for the rest)` : "see the sector view above for the usual committee"}` : '\n**Buying Characteristics**:\n- Decision maker: no sector was read, so no committee is assumed'}
 - Budget: ${acvGiven ? `your price is ${acvGiven}; confirm that this segment's budget holders can approve that amount` : 'no price was given, so no budget is assumed'}
 - Sales cycle: ${cycleGiven || 'not given'}
 - Buying trigger: ${v ? `ask your best customers what set off their purchase. In this sector: ${nsw(v.salesMotion)}` : 'ask your best customers what set off their purchase (an audit finding, a season or a competitive threat are common)'}
@@ -4279,12 +4272,24 @@ async function main() {
 if (typeof module !== 'undefined' && typeof require !== 'undefined' && require.main === module) {
     main().catch(console.error);
 }
-// Reads one amount from text: "$5,000", "$50K" and "$1.5M" give 5000, 50000 and 1500000 (run 7, T5).
-function readAmount(text) {
-    const m = text.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([kmb])?\b/i);
-    if (!m)
+// A deal size field must supply one amount. Digits inside prose, line markers, or a second amount cannot establish an ACV.
+const ANNUAL_DEAL_SIZE = new RegExp([
+    String.raw `^(?:(?:annual contract value|average deal size|acv)(?:\s*[:=]\s*|\s+(?:of\s+)?))?`,
+    String.raw `(?:(?:about|around|roughly|approximately)\s+|~\s*)?`,
+    String.raw `(?:(?:US\$|\$|USD|INR|EUR|GBP|Rs\.?|₹|€|£)\s*)?`,
+    String.raw `(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d+(?:\.\d+)?)`,
+    String.raw `\s*([kmb])?(?:\s+(?:USD|INR|EUR|GBP))?`,
+    String.raw `(?:\s+(?:annual(?:ly)?|acv|(?:a|per|each)\s+year|per\s+annum)|\s*/\s*year)?`,
+    String.raw `(?:\s+\([a-z][a-z -]*\))?$`,
+].join(''), 'i');
+function readAnnualDealSize(text) {
+    if (/[\r\n]/.test(text))
         return null;
-    const mult = { k: 1e3, m: 1e6, b: 1e9 };
-    return Math.round(parseFloat(m[1]) * (mult[(m[2] || '').toLowerCase()] ?? 1));
+    const amount = ANNUAL_DEAL_SIZE.exec(text);
+    if (!amount)
+        return null;
+    const scale = { k: 1e3, m: 1e6, b: 1e9 };
+    const multiplier = scale[(amount[2] || '').toLowerCase()] ?? 1;
+    return Math.round(Number(amount[1].replace(/,/g, '')) * multiplier);
 }
 //# sourceMappingURL=index.js.map

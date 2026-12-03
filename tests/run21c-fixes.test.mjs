@@ -23,8 +23,11 @@ test("a differentiation that starts with a verb ('combines ...') is not put afte
 });
 
 test("when every segment ties, the answer does not name a category leader or a three year path for the first-listed segment", async () => {
-  const t = await call("impact_anchor_market", { product_description: "Route planning software for delivery fleets", potential_segments: ["Automotive", "Retail", "Energy", "Chemicals"], average_deal_size: "$30,000" });
-  assert.match(t, /tie/i);
+  // The complete customer and pain inputs do not share words with any of the four segments. Each has 1 for pain and reference, and three equal criteria add 9, so all total 11.
+  const t = await call("impact_anchor_market", { product_description: "Route planning software for delivery fleets", potential_segments: ["Automotive", "Retail", "Energy", "Chemicals"], current_customers: "Courier fleets", customer_pain: "Late arrivals", average_deal_size: "$30,000" });
+  assert.match(t, /No segment is chosen by the scores: 4 segments tie/);
+  assert.match(t, /same total score \(11\/25\)/);
+  assert.doesNotMatch(t, /Recommended Beachhead:|Year 1: Focus on Automotive/);
   assert.doesNotMatch(t, /Category leader in/);
   assert.doesNotMatch(t, /Dominate Automotive/);
 });
