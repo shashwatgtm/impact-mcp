@@ -178,7 +178,8 @@ export function sellerSectorLabel(text:string):{id:string|null,evidence:string,s
  return candidates.length===1?{id:candidates[0].id,evidence:head,state:'affirmed'}:{id:null,evidence:head,state:hits.length&&hits.every(x=>x.r.state==='negated')?'negated':hits.some(x=>x.r.state!=='absent')?'unclear':'absent'};
 }
 
-const STORY_INTRO = /^(["“'‘])?(?:(?:a|an|the|one|our|their|featured|published)\s+)*(?:customer stor(?:y|ies)|success stor(?:y|ies)|case stud(?:y|ies)|customer quotes?|testimonials?)\b(?=\s*(?:[:.!?]|$)|\s+(?:about|describ\w*|show\w*|report\w*|say\w*|note\w*|feature\w*)\b)/i;
+const STORY_INTRO = /^(["“'‘])?(?:(?:a|an|the|one|our|their|featured|published)\s+)*(?:(?:customer|client|user|buyer)\s+(?:stor(?:y|ies)|quotes?|reviews?|feedback|testimonials?)|success stor(?:y|ies)|case stud(?:y|ies)|testimonials?)\b(?=\s*(?:[:,.!?]|$)|\s+(?:from|by|about|describ\w*|show\w*|report\w*|said|say\w*|note\w*|feature\w*)\b)/i;
+const CUSTOMER_SPEECH = /^(?:(?:a|an|the|one|our|their)\s+)?(?:(?:\w+\s+){0,3}(?:customer|client|user|buyer)s?|(?:customer|client|user|buyer)\s+(?:\w+\s+){0,3}team)\s+(?:said|says?|wrote|reported|noted|told\s+us)\b/i;
 const STORY_QUOTE_START = /^(?:[\s:]*|[^.!?;\n]*?[\s:])(["“'‘])/;
 const STORY_QUOTE_END: Readonly<Partial<Record<string, RegExp>>> = {
   '"': /(?<!\\)"/g,
@@ -188,11 +189,37 @@ const STORY_QUOTE_END: Readonly<Partial<Record<string, RegExp>>> = {
 };
 const STORY_QUOTE_TAIL = /^(?:\s*$|\s*[.,;:!?)\]]|\s+(?:said|reported|added)\s+(?:a|the|our)\s+(?:customer|client|user|team)\b)/i;
 const SELLER_FIRST_PERSON = /^we\s+(?:are|aren't|(?:(?:do\s+not|don't)\s+)?(?:sell|offer|provide|build|make|operate|run))\b/i;
-const SELLER_SUBJECT = /^(?:our|the)\s+(?:company|business|product|platform|service)\b/i;
+const SELLER_ENTITY = /^(?:company|business|firm|organi[sz]ation|practice|product|platform|service)\b/i;
+const DEFINITE_SELLER_ENTITY = /^(?:company|business|product|platform|service)\b/i;
 const SELLER_PREDICATE = /^\s+(?:is|isn't|sells|offers|provides|builds|makes|operates|runs|(?:does\s+not|doesn't)\s+(?:sell|offer|provide|build|make|operate|run))\b/i;
 
-function auditSectorWording(text: string): string {
-  return text.replace(/\bwe['‘’]re\b/gi, 'we are');
+function auditSellerSubject(statement: string, sellerName: string): string | undefined {
+  const generic = /^(our(?:\s+own)?|the)\s+/i.exec(statement);
+  if (generic) {
+    // Keep the existing definite subjects. A firm or organisation in a story needs a seller possessive.
+    const entityPattern = /^the$/i.test(generic[1]) ? DEFINITE_SELLER_ENTITY : SELLER_ENTITY;
+    const entity = entityPattern.exec(statement.slice(generic[0].length))?.[0];
+    if (entity) return generic[0] + entity;
+  }
+  if (!sellerName || !statement.toLowerCase().startsWith(sellerName)) return undefined;
+  const tail = statement.slice(sellerName.length);
+  const possessive = /^'s\s+/i.exec(tail)?.[0];
+  if (!possessive) return statement.slice(0, sellerName.length);
+  const entity = SELLER_ENTITY.exec(tail.slice(possessive.length))?.[0];
+  if (entity) return statement.slice(0, sellerName.length) + possessive + entity;
+}
+
+function auditSectorWording(text: string, sellerName: string): string {
+  const wording = normalized(text).replace(/\bwe're\b/gi, 'we are');
+  // Read an explicitly named seller with the same sector grammar as a first-person seller statement.
+  return wording.replace(/(?:^|(?<=[.!?;\n])\s+)[^.!?;\n]+/g, statement => {
+    const body = statement.trimStart();
+    const subject = auditSellerSubject(body, sellerName);
+    if (!subject) return statement;
+    const predicate = body.slice(subject.length);
+    const copula = /^\s+is(n't)?\b/i.exec(predicate);
+    return copula ? `${statement.slice(0, statement.length - body.length)}we are${copula[1] ? ' not' : ''}${predicate.slice(copula[0].length)}` : statement;
+  });
 }
 
 function afterStoryQuote(text: string, opening: string, closing: RegExp, isSellerStatement: (text: string) => boolean): string {
@@ -207,21 +234,19 @@ function afterStoryQuote(text: string, opening: string, closing: RegExp, isSelle
   return '';
 }
 
-function auditSellerDescription(text: string, companyName: unknown): string {
+function auditSellerDescription(text: string, sellerName: string): string {
   // Story details remain in the audit. Only the conflict check omits them.
-  const sellerName = typeof companyName === 'string' ? companyName.trim().toLowerCase() : '';
   const isSellerStatement = (statement: string) => {
-    const subject = SELLER_SUBJECT.exec(statement)?.[0];
-    return SELLER_FIRST_PERSON.test(normalized(auditSectorWording(statement)))
-      || (!!subject && SELLER_PREDICATE.test(normalized(statement.slice(subject.length))))
-      || (sellerName.length > 0 && statement.toLowerCase().startsWith(sellerName) && SELLER_PREDICATE.test(normalized(statement.slice(sellerName.length))));
+    const wording = normalized(statement).replace(/\bwe're\b/gi, 'we are');
+    const subject = auditSellerSubject(wording, sellerName);
+    return SELLER_FIRST_PERSON.test(wording) || (!!subject && SELLER_PREDICATE.test(wording.slice(subject.length)));
   };
   const sellerStatements: string[] = [];
   let sawStory = false;
   for (let remaining = text.trim(); remaining;) {
     const boundary = /(?<=[.!?])\s+|[;\n]+/.exec(remaining);
     const statement = remaining.slice(0, boundary?.index).trim();
-    const story = STORY_INTRO.exec(statement);
+    const story = STORY_INTRO.exec(statement) ?? CUSTOMER_SPEECH.exec(statement);
     if (story) {
       sawStory = true;
       const afterLabel = remaining.slice(story[0].length);
@@ -247,11 +272,12 @@ export function sectorChoiceNotice(tool:string,args:Record<string,unknown>,infer
  const chosen=typeof args.your_sector==='string'?args.your_sector.replace(/_/g,'-'):GTM_INDUSTRY_TOOLS.includes(tool)&&typeof args.industry==='string'?args.industry.replace(/_/g,'-'):null;
  if(!chosen||!SECTOR_LABELS[chosen])return '';
  const isAudit = tool === 'impact_full_audit';
+ const sellerName = isAudit && typeof args.company_name === 'string' ? normalized(args.company_name.trim()).toLowerCase() : '';
  const texts=(fields[tool]||[]).map(f=>args[f]).filter((v):v is string=>typeof v==='string'&&!!v.trim())
    .map(text => {
-     const original = isAudit ? auditSellerDescription(text, args.company_name) : text;
+     const original = isAudit ? auditSellerDescription(text, sellerName) : text;
      // Compare the expanded wording while quoting the seller's original sentence.
-     return { original, wording: isAudit ? auditSectorWording(original) : original };
+     return { original, wording: isAudit ? auditSectorWording(original, sellerName) : original };
    });
  const evidence=(text:string):string=>text.length<200?`Sentence read: "${text}".`:`Description excerpt: "${text.slice(0,160).replace(/\s+\S*$/, '')}" (excerpt only; review the complete description and its qualifications).`;
  for(const {wording,original} of texts)if(excludesSellerSector(wording,chosen))return `**Sector conflict:** You selected ${SECTOR_LABELS[chosen]}, but the description explicitly excludes that sector. The selected ${SECTOR_LABELS[chosen]} is used. ${evidence(original)}\n\n`;

@@ -156,3 +156,60 @@ test('a closing single quote followed directly by the seller statement ends the 
   assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description reads as Fintech/);
   assert.match(text, /Sentence read: "Example Pay is a fintech payments processor\."/);
 });
+
+for (const { story, seller, excludes } of [
+  // The first sentence is about a retailer. Our firm is the seller, so its denial excludes Cybersecurity.
+  { story: 'Success story: A retailer cut review time.', seller: 'Our firm isn’t a cybersecurity provider.', excludes: true },
+  // Our own organisation still refers to the seller. Its explicit denial excludes Cybersecurity.
+  { story: 'Client feedback: A finance team now reviews requests sooner.', seller: 'Our own organisation is not a cybersecurity company.', excludes: true },
+  // The same seller subject affirms the selected sector. The customer's result does not change it.
+  { story: 'Success story: A retailer cut review time.', seller: 'Our firm is a cybersecurity provider.', excludes: false },
+  // The firm can refer to the retailer in the story. The sentence does not name or possessively identify the seller.
+  { story: 'Success story: A retailer cut review time.', seller: 'The firm is fintech.', excludes: false },
+]) {
+  test(`attributes the firm statement after a story to the seller: ${seller}`, async () => {
+    const text = await answer({ product_description: `${story} ${seller}` });
+    if (excludes) {
+      assert.match(text, /\*\*Sector conflict:\*\* You selected Cybersecurity, but the description explicitly excludes that sector/);
+      assert.ok(text.includes(`Sentence read: "${seller}".`));
+    } else {
+      assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+    }
+  });
+}
+
+for (const { seller, name, conflict } of [
+  // The name in the seller field matches the possessive subject, so Fintech conflicts with Cybersecurity.
+  { seller: 'Example Seller’s business is fintech.', name: 'Example Seller', conflict: 'Fintech' },
+  // The straight apostrophe and firm noun still link the subject to the seller. Telecom conflicts.
+  { seller: "Example Seller's firm is a telecom provider.", name: 'Example Seller', conflict: 'Telecom' },
+  // A longer company name merely starts with the seller's name. That other firm's industry is not seller evidence.
+  { seller: 'Example Seller Labs’ business is fintech.', name: 'Example Seller', conflict: null },
+]) {
+  test(`checks ownership of the subject after a case study: ${seller}`, async () => {
+    const text = await answer({ company_name: name, product_description: `Case study: A regional retailer cut review time. ${seller}` });
+    if (conflict) {
+      assert.ok(text.includes(`the description reads as ${conflict}`));
+      assert.ok(text.includes(`Sentence read: "${seller}".`));
+    } else {
+      assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+    }
+  });
+}
+
+for (const { description, seller } of [
+  // Both sentences are spoken by the testimonial's operations team. Fintech belongs to the customer.
+  { description: 'Testimonial from an operations team: “We shortened reviews. We are a fintech payments processor.”' },
+  // Reported client speech remains customer evidence through the second sentence. The seller then says it is Telecom.
+  { description: "A regional client wrote: 'We shortened reviews. We are a fintech payments processor.'", seller: 'Our firm is a telecom provider.' },
+  // A line break inside a buyer review does not start seller speech, even when the next sentence begins with We.
+  { description: 'Buyer review by the operations team:\n“We shortened reviews.\nWe are a fintech payments processor.”' },
+]) {
+  test(`keeps industry inside attributed customer speech: ${description.split(':')[0]}`, async () => {
+    const text = await answer({ product_description: seller ? `${description} ${seller}` : description });
+    assert.match(text, /We are a fintech payments processor/);
+    assert.doesNotMatch(text, /the description reads as Fintech/);
+    if (seller) assert.ok(text.includes(`Sentence read: "${seller}".`));
+    else assert.doesNotMatch(text, /\*\*Sector conflict:\*\*/);
+  });
+}
