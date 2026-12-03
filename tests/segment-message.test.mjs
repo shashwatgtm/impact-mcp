@@ -31,7 +31,8 @@ test('gap 1: cannot skip the pause, reuse a changed brief, or omit human confirm
  assert.equal((await message(known,{...choices,champion_segment:'Security leads at insurers'})).isError,true);
 });
 test('gap 2: multiple segments are refused, including a composite segment',async()=>{
- for(const segments of [[],['banks','insurers'],['banks and insurers'],['banks; software firms']]){const r=await map({...known,segments});assert.equal(r.isError,true);assert.match(r.content[0].text,/One segment per run/);}
+ const empty=await map({...known,segments:[]});assert.equal(empty.isError,true);assert.match(empty.content[0].text,/^MISSING: brief segments$/m);
+ for(const segments of [['banks','insurers'],['banks and insurers'],['banks; software firms']]){const r=await map({...known,segments});assert.equal(r.isError,true);assert.match(r.content[0].text,/One segment per run/);}
 });
 test('gap 3: illustrative results never reach value inputs, message inputs or buyer lines, including spelled figures',async()=>{
  for(const result of ['Illustrative pilot: 12 days down to 1 day','Illustrative pilot: twelve days down to one day']){

@@ -1,0 +1,157 @@
+[
+  {
+    "tool": "impact_get_framework",
+    "args": {
+      "your_sector": "saas",
+      "sector": "B2B SaaS",
+      "focus_phase": "all"
+    },
+    "field": "focus_phase",
+    "label": "focus phase",
+    "blank": true
+  },
+  {
+    "tool": "impact_identify_champions",
+    "args": {
+      "company_name": "Beryl Folio",
+      "product_description": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+      "your_sector": "saas",
+      "target_company_type": "subscription vendors with 100 to 499 employees",
+      "problem_solved": "The revenue operations lead says renewal dates sit in three spreadsheets. In October, 12 of 40 reviewed exceptions were late, versus 20 of 40 in September. The pilot tracked exceptions, not cash savings. Reduce late exceptions without adding another reviewer.",
+      "price_point": "USD 36,000 per year"
+    },
+    "field": "problem_solved",
+    "label": "problem solved"
+  },
+  {
+    "tool": "impact_map_alternatives",
+    "args": {
+      "your_product": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+      "your_sector": "saas",
+      "category": "contract renewal tracker",
+      "your_strengths": "route renewal exceptions to the account owner",
+      "competitors": [
+        "shared workbook",
+        "internal team"
+      ]
+    },
+    "field": "your_product",
+    "label": "your product"
+  },
+  {
+    "tool": "impact_pinpoint_value",
+    "args": {
+      "product_name": "Beryl Folio",
+      "your_sector": "saas",
+      "category": "contract renewal tracker",
+      "target_customer": "subscription vendors with 100 to 499 employees",
+      "business_model": "saas",
+      "key_outcome": "Reduce late exceptions without adding another reviewer.",
+      "unique_capability": "route renewal exceptions to the account owner",
+      "customer_metrics": "In October, 12 of 40 reviewed exceptions were late, versus 20 of 40 in September. The pilot tracked exceptions, not cash savings."
+    },
+    "field": "unique_capability",
+    "label": "unique capability"
+  },
+  {
+    "tool": "impact_anchor_market",
+    "args": {
+      "product_description": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+      "your_sector": "saas",
+      "customer_pain": "The revenue operations lead says renewal dates sit in three spreadsheets. In October, 12 of 40 reviewed exceptions were late, versus 20 of 40 in September. The pilot tracked exceptions, not cash savings. Reduce late exceptions without adding another reviewer.",
+      "current_customers": "subscription vendors with 100 to 499 employees; 20 paying accounts",
+      "average_deal_size": "USD 36,000 per year",
+      "potential_segments": [
+        "subscription vendors with 100 to 499 employees",
+        "subscription vendors with 500 to 999 employees"
+      ],
+      "sales_cycle": "60 days",
+      "company_counts": "700 companies for subscription vendors with 100 to 499 employees",
+      "percent_matching_icp": 40,
+      "year_one_share_percent": 5
+    },
+    "field": "product_description",
+    "label": "product description"
+  },
+  {
+    "tool": "impact_craft_message",
+    "args": {
+      "product_name": "Beryl Folio",
+      "your_sector": "saas",
+      "product_category": "contract renewal tracker",
+      "target_customer": "subscription vendors with 100 to 499 employees",
+      "business_model": "saas",
+      "customer_need": "The revenue operations lead says renewal dates sit in three spreadsheets. In October, 12 of 40 reviewed exceptions were late, versus 20 of 40 in September. The pilot tracked exceptions, not cash savings. Reduce late exceptions without adding another reviewer.",
+      "key_benefit": "Reduce late exceptions without adding another reviewer.",
+      "differentiation": "route renewal exceptions to the account owner",
+      "competitor": "existing shared workbook"
+    },
+    "field": "differentiation",
+    "label": "differentiation"
+  },
+  {
+    "tool": "impact_translate_execution",
+    "args": {
+      "product_name": "Beryl Folio",
+      "your_sector": "saas",
+      "target_customer": "subscription vendors with 100 to 499 employees",
+      "business_model": "saas",
+      "key_benefit": "Reduce late exceptions without adding another reviewer.",
+      "positioning_statement": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+      "channels": [
+        "customer workshop",
+        "sales discovery"
+      ]
+    },
+    "field": "positioning_statement",
+    "label": "positioning statement"
+  },
+  {
+    "tool": "impact_full_audit",
+    "args": {
+      "company_name": "Beryl Folio",
+      "product_description": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+      "your_sector": "saas",
+      "target_customer": "subscription vendors with 100 to 499 employees",
+      "business_model": "saas",
+      "problem_solved": "The revenue operations lead says renewal dates sit in three spreadsheets. In October, 12 of 40 reviewed exceptions were late, versus 20 of 40 in September. The pilot tracked exceptions, not cash savings. Reduce late exceptions without adding another reviewer.",
+      "key_differentiation": "route renewal exceptions to the account owner",
+      "competitors": [
+        "shared workbook",
+        "internal team"
+      ],
+      "customer_feedback": "In October, 12 of 40 reviewed exceptions were late, versus 20 of 40 in September. The pilot tracked exceptions, not cash savings."
+    },
+    "field": "target_customer",
+    "label": "target customer"
+  },
+  {
+    "tool": "impact_build_segment_message",
+    "args": {
+      "stage": "map",
+      "brief": {
+        "product": "Beryl Folio",
+        "product_description": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+        "segments": [
+          "subscription vendors with 100 to 499 employees"
+        ],
+        "problem": "The revenue operations lead says renewal dates sit in three spreadsheets.",
+        "category": "contract renewal tracker",
+        "alternatives": [
+          "shared workbook",
+          "do nothing"
+        ],
+        "desired_outcome": "Reduce late exceptions without adding another reviewer.",
+        "capability": "route renewal exceptions to the account owner",
+        "trigger": "quarterly exception review",
+        "measure": "late exceptions divided by reviewed exceptions",
+        "sector": "B2B SaaS",
+        "proof": {
+          "kind": "none"
+        }
+      }
+    },
+    "field": "brief.capability",
+    "label": "brief capability"
+  }
+]

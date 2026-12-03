@@ -1,3 +1,4 @@
+import { missingInput, requiredInputMessages } from './missing-input.ts';
 import { createHash } from 'node:crypto';
 import { type Node, textField as t, validateChain, httpsUrl } from './chain-inputs.ts';
 import { softwareAdvice } from './software-policy.ts';
@@ -103,12 +104,16 @@ function firstSections(gaps: string[], statusQuo: string[]) {
 }
 export async function runSegmentMessage(input: unknown, invoke: Invoke) {
   const segments = (input as any)?.brief?.segments;
-  if (Array.isArray(segments) && segments.length !== 1) return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
+  if (Array.isArray(segments) && (segments.length > 1 || (segments.length === 1 && typeof segments[0] === 'string' && multipleSegments(segments[0])))) {
+    return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
+  }
+  const absent = requiredInputMessages(input, segmentMessageDefinition.inputSchema);
+  if (absent.length) return { content: [{ type: 'text', text: absent.join('\n\n') }], isError: true };
   const errors = validateChain(input, segmentMessageDefinition.inputSchema as Node);
   if (errors.length) return { content: [{ type: 'text', text: errors.join('\n') }], isError: true };
   const a = input as Input, b = a.brief;
   const missing = briefSchema.required!.filter(key => briefSchema.properties![key].type === 'string' && unknown((b as any)[key]));
-  if (missing.length) return { content: [{ type: 'text', text: `Supply ${missing.map(k => k.replace(/_/g, ' ')).join(', ')} in the conversation before mapping this segment.` }], isError: true };
+  if (missing.length) return { content: [{ type: 'text', text: missing.map(key => missingInput('brief.' + key)).join('\n\n') }], isError: true };
   if (b.segments.length !== 1 || multipleSegments(b.segments[0])) return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
   if (unknown(b.segments[0]) || b.alternatives.some(unknown)) return { content: [{ type: 'text', text: 'Name the segment and the real alternatives, including the current approach, before mapping.' }], isError: true };
   // Software questions follow the shared policy: GTM stack goes to the booking, other technology gets the plain decline (13 Nov 2026).
