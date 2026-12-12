@@ -1,2 +1,2 @@
 // Generated at build time.
-export const BUILD_PROFILE: { profile: "current" | "slice" | "wave"; payload: "meta" | "full"; domainEnabled: boolean; buildHash: string } = { profile: "slice", payload: "meta", domainEnabled: true, buildHash: "dd01f3595b58" };
+export const BUILD_PROFILE: { profile: "current" | "slice" | "wave"; payload: "meta" | "full"; domainEnabled: boolean; buildHash: string } = { profile: "slice", payload: "meta", domainEnabled: true, buildHash: "003c202df935" };
