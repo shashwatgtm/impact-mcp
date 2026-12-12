@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { answerText, assertAnswerRules, assertBooking, blockNetwork, call, contractDigests, fixture, rpc } from './helpers/field-evals.mjs';
-import { expectedHandoffInventory, segmentToolName } from './helpers/segment-handoff-inventory.mjs';
+import { expectedHandoffInventory } from './helpers/segment-handoff-inventory.mjs';
 
 const sectors = fixture('field-eval-cases.json');
 const snapshot = fixture('field-eval-contract.json');
-snapshot.tools[segmentToolName] = contractDigests(expectedHandoffInventory().tools)[segmentToolName];
 const samples = new Map(fixture('round5-reader-cases.json').map(({tool, args}) => [tool, args]));
 const edgeTool = 'impact_identify_champions';
 const edgeField = 'product_description';
@@ -58,10 +58,21 @@ after(() => {
   verifyOffline();
 });
 
+test('the private release gate still fails without its fixtures', () => {
+  const result = spawnSync(process.execPath, ['scripts/test-in-field.mjs'], {
+    cwd: new URL('../', import.meta.url),
+    env: {HELIX_WORK: '', HELIX_POOL_DIR: ''},
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Missing fixtures fail this release gate/);
+});
+
 test('listed names, descriptions and complete schemas match the base commit', async () => {
   const {tools} = await rpc('tools/list');
   assert.equal(new Set(tools.map(tool => tool.name)).size, tools.length);
-  assert.deepEqual(contractDigests(tools), snapshot.tools, snapshot.base);
+  assert.deepEqual(contractDigests(expectedHandoffInventory().tools), snapshot.tools, snapshot.tools_source);
+  assert.deepEqual(contractDigests(tools), snapshot.tools, snapshot.tools_source);
   assert.deepEqual([...samples.keys()].sort(), tools.map(tool => tool.name).sort());
 });
 
