@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IMPACT Docs: MCP and REST API | Helix GTM</title>
-<meta name="description" content="How to call the 8 IMPACT tools over MCP or REST: addresses, limits, errors and every input field, from the server&#x27;s own schemas. Free, with no sign in.">
+<meta name="description" content="Connect to IMPACT over MCP for all nine B2B positioning tools. Use the REST API for the eight form tools. Find input fields, examples, limits and errors.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="author" content="Shashwat Ghosh, Helix GTM Consulting">
 <link rel="canonical" href="https://impact.gtmhelix.com/docs/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="IMPACT by Helix GTM Consulting">
 <meta property="og:title" content="IMPACT Docs: MCP and REST API | Helix GTM">
-<meta property="og:description" content="How to call the 8 IMPACT tools over MCP or REST: addresses, limits, errors and every input field, from the server&#x27;s own schemas. Free, with no sign in.">
+<meta property="og:description" content="Connect to IMPACT over MCP for all nine B2B positioning tools. Use the REST API for the eight form tools. Find input fields, examples, limits and errors.">
 <meta property="og:url" content="https://impact.gtmhelix.com/docs/">
 <meta property="og:image" content="https://impact.gtmhelix.com/assets/share/docs.jpg">
 <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="IMPACT by Helix GTM Consulting">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="IMPACT Docs: MCP and REST API | Helix GTM">
-<meta name="twitter:description" content="How to call the 8 IMPACT tools over MCP or REST: addresses, limits, errors and every input field, from the server&#x27;s own schemas. Free, with no sign in.">
+<meta name="twitter:description" content="Connect to IMPACT over MCP for all nine B2B positioning tools. Use the REST API for the eight form tools. Find input fields, examples, limits and errors.">
 <meta name="twitter:image" content="https://impact.gtmhelix.com/assets/share/docs.jpg">
 <meta name="twitter:creator" content="@Shashwat_Ghosh">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -186,14 +186,14 @@
    "@id": "https://impact.gtmhelix.com/docs/#page",
    "url": "https://impact.gtmhelix.com/docs/",
    "name": "IMPACT Docs: MCP and REST API | Helix GTM",
-   "description": "How to call the 8 IMPACT tools over MCP or REST: addresses, limits, errors and every input field, from the server's own schemas. Free, with no sign in.",
+   "description": "Connect to IMPACT over MCP for all nine B2B positioning tools. Use the REST API for the eight form tools. Find input fields, examples, limits and errors.",
    "isPartOf": {
     "@id": "https://impact.gtmhelix.com/#site"
    },
    "about": {
     "@id": "https://impact.gtmhelix.com/#app"
    },
-   "dateModified": "2026-11-23",
+   "dateModified": "2026-12-12",
    "inLanguage": "en",
    "primaryImageOfPage": "https://impact.gtmhelix.com/og.png"
   },
@@ -236,7 +236,7 @@
      "name": "How do I call the IMPACT REST API?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Send POST https://impact.gtmhelix.com/api/tools/<tool name> with a JSON body {\"input\": {...}}. The answer is JSON: {\"ok\": true, \"tool\": \"...\", \"title\": \"...\", \"text\": \"...\"}, where text is the same Markdown the MCP tool returns."
+      "text": "Send POST https://impact.gtmhelix.com/api/tools/{tool_name} with a JSON body {\"input\": {...}}. The answer is JSON: {\"ok\": true, \"tool\": \"...\", \"title\": \"...\", \"text\": \"...\"}, where text is the same Markdown the MCP tool returns."
      }
     },
     {
@@ -289,11 +289,11 @@
   <div class="wrap">
     <p class="eyebrow"><span class="tag">For developers</span></p>
     <div class="crop"><span class="cm tl" aria-hidden="true"></span><span class="cm tr" aria-hidden="true"></span><span class="cm bl" aria-hidden="true"></span><span class="cm br" aria-hidden="true"></span><h1 id="h1">IMPACT docs</h1></div>
-    <p class="hx-for"><b>For</b> developers and marketing operations teams. <b>The decision:</b> how to call IMPACT from your own code or assistant.</p>
+    <p class="hx-for">Connect your assistant to <code>https://impact.gtmhelix.com/mcp</code> to use all nine positioning tools without signing in. From your own code, send a JSON request to the REST API for any of the eight form tools.</p>
     <div class="ctas"><a class="btn" href="https://gtmhelix.com/tools/impact/#tools">Pick a tool</a></div>
     <div class="hx-hero-text"><div class="hx10-split-text">
-      <p class="sub">This page covers the MCP address, the REST API behind the web forms and every input field of the 8 form tools. Build our message for this segment runs in chat, so its fields are listed by the MCP server.</p>
-      <p class="hx-byline">By <a href="https://gtmhelix.com/about/" rel="author">Shashwat Ghosh</a>, Co-Founder and Fractional CMO, Helix&nbsp;GTM&nbsp;Consulting · Last updated <time datetime="2026-11-23">23 November 2026</time></p>
+      <p class="sub">The REST API powers the web forms. The <a href="#ref-h">tool reference</a> lists their input fields. <a href="https://gtmhelix.com/tools/impact/build-segment-message/">Build our message for this segment</a> runs in chat. Request <code>tools/list</code> from the MCP server for its fields.</p>
+      <p class="hx-byline">By <a href="https://gtmhelix.com/about/" rel="author">Shashwat Ghosh</a>, Co-Founder and Fractional CMO, Helix&nbsp;GTM&nbsp;Consulting · Last updated <time datetime="2026-12-12">12 December 2026</time></p>
     </div></div>
   </div>
 </section>
@@ -313,7 +313,7 @@
 
 <section class="hx-section hx-wash" aria-labelledby="rest-h">
   <h2 id="rest-h">REST API (used by the web forms)</h2>
-  <p class="hx-prose">Send <code>POST https://impact.gtmhelix.com/api/tools/&lt;tool name&gt;</code> with a JSON body <code>{"input": {...}}</code>. The answer is JSON: <code>{"ok": true, "tool": "...", "title": "...", "text": "..."}</code>, where <code>text</code> is the same Markdown the MCP tool returns. The endpoint calls the same server code as the MCP address.</p>
+  <p class="hx-prose">Send <code>POST https://impact.gtmhelix.com/api/tools/{tool_name}</code> with a JSON body <code>{"input": {...}}</code>. The answer is JSON: <code>{"ok": true, "tool": "...", "title": "...", "text": "..."}</code>, where <code>text</code> is the same Markdown the MCP tool returns. The endpoint calls the same server code as the MCP address.</p>
   <div class="win "><div class="win-bar"><span class="t">Terminal</span><span class="wb" aria-hidden="true"><i></i><i></i></span></div><div class="win-body"><pre class="hx-code-block hx11-in-win">curl -s -X POST https://impact.gtmhelix.com/api/tools/impact_get_framework \
   -H "Content-Type: application/json" \
   -d '{&quot;input&quot;: {&quot;focus_phase&quot;: &quot;all&quot;}}'</pre></div></div>
@@ -476,7 +476,7 @@
 <section class="hx-section hx-app-section" aria-labelledby="helix-apps-heading"><h2 id="helix-apps-heading">Choose your app</h2><p>Run a Helix tool in your browser, then take the result to ChatGPT, Claude or Gemini. Connectors work with supported plans in Claude, ChatGPT, Cursor, VS Code and Windsurf. The Helix GTM Suite skills package supports Claude Code, Gemini CLI, Antigravity, Cursor and VS Code, and is available through skills.sh. Each plugin has its own installation steps, below or on its own page.</p><p><a href="https://gtmhelix.com/tools/connectors/">Connector setup guides</a> · <a href="https://github.com/shashwatgtm/helix-gtm-suite">Skills package setup guide</a> · <a href="https://skills.sh/shashwatgtm/helix-gtm-suite">Find the skills on skills.sh</a></p></section>
 <section class="hx-section" id="tool-faq" aria-labelledby="tool-faq-h">
 <h2 id="tool-faq-h">Questions and answers</h2>
-<h3>How do I call the IMPACT REST API?</h3><p class="hx-prose">Send POST https://impact.gtmhelix.com/api/tools/&lt;tool name&gt; with a JSON body {"input": {...}}. The answer is JSON: {"ok": true, "tool": "...", "title": "...", "text": "..."}, where text is the same Markdown the MCP tool returns.</p>
+<h3>How do I call the IMPACT REST API?</h3><p class="hx-prose">Send POST https://impact.gtmhelix.com/api/tools/{tool_name} with a JSON body {"input": {...}}. The answer is JSON: {"ok": true, "tool": "...", "title": "...", "text": "..."}, where text is the same Markdown the MCP tool returns.</p>
 <h3>What is the IMPACT MCP server address, and does it need authentication?</h3><p class="hx-prose">Address: https://impact.gtmhelix.com/mcp (Streamable HTTP, stateless, JSON responses). Authentication: none.</p>
 <h3>What are the IMPACT MCP server's rate and size limits?</h3><p class="hx-prose">Rate limit: 300 requests per minute per IP address. Limits: up to 262,144 bytes per call, text fields of up to 4,000 characters and one call per request (no batches). A call over a limit is refused before the tool runs.</p>
 <h3>What errors can the IMPACT REST API return?</h3><p class="hx-prose">Errors: 400 with errors (missing or invalid fields), 404 for an unknown tool, 405 for methods other than POST, 413 above 32,000 bytes, 422 when the tool itself refuses the input (ok is false and error holds the tool's message), 429 when the rate limit is reached, 500 if the tool fails.</p>
