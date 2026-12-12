@@ -2,7 +2,7 @@
 // Surfaces: package-lock.json, manifest.json and server.json (when present), SERVER_VERSION in src, the serverInfo that /mcp
 // initialize returns, README.md line 1 and its "newest version" sentence, the /docs/ "Server: ... version" line, and
 // softwareVersion in the home page JSON-LD. Release-history rows are exempt (they list every version on purpose).
-// The same file is in all 5 connector repos. Run: node --test (npm test).
+// Run: node --test (npm test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
@@ -48,12 +48,35 @@ test("/mcp initialize returns serverInfo.version equal to package.json", async (
 });
 
 test("README.md line 1 and its newest-version sentence state the same version", () => {
-  const lines = read("README.md").split(/\r?\n/);
-  assert.match(lines[0], new RegExp(`v${V.replace(/\./g, "\\.")}$`));
-  const m = read("README.md").match(/always runs the newest version \(([^)]+)\)/);
+  const readme = read("README.md");
+  assert.equal(readme.split(/\r?\n/, 1)[0], `# IMPACT MCP v${V}`);
+  const m = readme.match(/To check whether this release \(([^)]+)\) is still the newest version, ([^\n]+)/);
   assert.ok(m, "newest-version sentence present");
   assert.equal(m[1], V);
-  for (const t of read("README.md").matchAll(/against `tools\/list` of [a-z-]+ (\d+\.\d+\.\d+)/g)) assert.equal(t[1], V);
+  assert.match(m[2], /`serverInfo.version` in the hosted MCP `initialize` response/);
+  assert.match(m[2], /npm version badge/);
+  assert.ok(readme.includes(`https://img.shields.io/npm/v/${pkg.name})`));
+  assert.doesNotMatch(readme, /always runs the newest version|the npm package below is an older version/i);
+  for (const t of readme.matchAll(/against `tools\/list` of [a-z-]+ (\d+\.\d+\.\d+)/g)) assert.equal(t[1], V);
+});
+
+test("the registry and README lead to the tool pages and list all nine tools", async () => {
+  const { default: handler } = await import(new URL("netlify/functions/mcp.mjs", root));
+  const response = await handler(new Request("https://local.invalid/mcp", {
+    method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+  }));
+  const { result } = await response.json();
+  const readme = read("README.md");
+  const names = Array.from(readme.matchAll(/^\| \d+ \| `(impact_\w+)` \|/gm), match => match[1]);
+  assert.equal(names.length, 9);
+  assert.deepEqual(names.sort(), result.tools.map(tool => tool.name).sort());
+  assert.match(readme, /nine tools to help sellers of B2B software and IT services/);
+  assert.match(readme, /eight standalone tools\. To use the ninth tool, ask in chat/);
+  const { websiteUrl } = JSON.parse(read("server.json"));
+  assert.equal(websiteUrl, "https://gtmhelix.com/tools/impact/");
+  assert.ok(readme.includes(`[web forms](${websiteUrl})`));
+  assert.ok(read("public/sitemap.xml").includes(`<loc>${websiteUrl}</loc>`));
 });
 
 test("the /docs/ Server line and the home JSON-LD softwareVersion state the same version", () => {

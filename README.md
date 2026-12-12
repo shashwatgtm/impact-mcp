@@ -2,13 +2,13 @@
 
 By Helix GTM Consulting (https://gtmhelix.com), built by Shashwat Ghosh, Co-Founder and Fractional CMO.
 
-**Hypothesis-Driven B2B Positioning Engine**: 8 tools implementing the IMPACT framework for strategic positioning and go-to-market messaging.
+IMPACT offers nine tools to help sellers of B2B software and IT services develop and test their positioning and messaging.
 
 ## Use it hosted (no install)
 
-Add `https://impact.gtmhelix.com/mcp` to Claude or ChatGPT as a custom connector, or to Codex or Gemini CLI as an MCP server. It needs no sign-in and always runs the newest version (2.2.28). The same tools run as a free web app with a form per tool at https://impact.gtmhelix.com/, and the setup steps are at https://impact.gtmhelix.com/connect/.
+Add `https://impact.gtmhelix.com/mcp` to your MCP client. No separate login is required. See the [setup instructions](https://impact.gtmhelix.com/connect/). Use the [web forms](https://gtmhelix.com/tools/impact/) for the eight standalone tools. To use the ninth tool, ask in chat to build a message for one segment.
 
-The npm package below can lag behind the hosted server between releases; compare its version with the one the hosted server reports. Use it only if you need a local stdio server.
+Use the npm package for a local stdio server. To check whether this release (2.2.28) is still the newest version, compare `serverInfo.version` in the hosted MCP `initialize` response with the npm version badge below.
 
 
 [![NPM Version](https://img.shields.io/npm/v/@shashwatgtmalpha/impact-mcp)](https://www.npmjs.com/package/@shashwatgtmalpha/impact-mcp)
@@ -58,7 +58,7 @@ Add to your `claude_desktop_config.json`:
 
 ## Tools and inputs
 
-Tool names and input formats were checked against `tools/list` of impact-mcp 2.2.28 on 17 November 2026. Query `tools/list` for current descriptions.
+Ask the connected server for `tools/list` to see current descriptions and input schemas.
 
 | # | Tool | Title | What it does |
 |---|---|---|---|
@@ -70,8 +70,11 @@ Tool names and input formats were checked against `tools/list` of impact-mcp 2.2
 | 6 | `impact_craft_message` | Craft Message | Helps you decide what your core message is, and how to test it. You give your target customer, the key benefit and what sets you apart, plus optional product name, customer need, category, main competitor and business model. You get a positioning statement (full and one sentence), a message hierarchy from tagline to three supporting pillars, versions for different audiences, objection handling and ways to test the message. It writes from your own words, in whole sentences. |
 | 7 | `impact_translate_execution` | Translate Execution | Helps you decide how your positioning should read in each channel. You give a positioning statement, your target customer and the key benefit, plus optional channels, product name and business model. You get copy to edit: a website hero, a LinkedIn tagline and post drafts, a three email cold sequence, a sales deck outline and a 15 minute demo script, with calls to action that fit your business model and the order to work the channels in. |
 | 8 | `impact_full_audit` | IMPACT Full Audit | Helps you decide whether your positioning is working and what to fix first. You give what your product does, your target customer and the problem you solve, plus optional company name, differentiation, competitors, current positioning, customer feedback and business model. You get a positioning audit: an input completeness score for each IMPACT step, the proof you already have, your current positioning checked in words, a recommended positioning with tagline options, a 30 day action plan and the measures to track. The score measures how complete your inputs are, not how strong your positioning is. |
+| 9 | `impact_build_segment_message` | Build our message for this segment | Share the product, segment, champion problem, alternatives, outcome, capability and proof. Review the evidence gaps and maps in chat. Confirm the champion, target customer wording and alternative before the tool drafts a message and proof plan. |
 
-### Inputs of each tool
+### Inputs for the standalone tools
+
+For the segment tool, see [Build our message for this segment](#build-our-message-for-this-segment) or query `tools/list` for its input schema.
 
 #### 1. IMPACT Framework Guide (`impact_get_framework`)
 
