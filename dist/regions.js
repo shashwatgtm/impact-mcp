@@ -34,7 +34,7 @@ exports.REGION_DATA = [
         "region_name": "India",
         "review_status": "draft",
         "updated_at": "2026-11-03",
-        "scope_note": "Draft for owner review. India only. Each rule is conditional on entity, activity and commencement. IFSC financial activities require their own scope check. Questions are discovery prompts, not claims about all Indian buyers. No payment term, language preference or purchasing habit is assumed.",
+        "scope_note": "India only. Each rule is conditional on entity, activity and commencement. IFSC financial activities require their own scope check. Questions are discovery prompts, not claims about all Indian buyers. No payment term, language preference or purchasing habit is assumed.",
         "reader_hints": {
             "aliases": [
                 "India"
@@ -2002,7 +2002,7 @@ exports.REGION_DATA = [
         "region_name": "Southeast Asia",
         "review_status": "draft",
         "updated_at": "2026-11-03",
-        "scope_note": "Draft for owner review. This draft covers Singapore, Indonesia, Malaysia and the Philippines. Every listed country has at least one sourced topic, but legal and industry coverage is incomplete. Other Southeast Asian countries are outside the current owner scope and are not covered. A broad regional request needs a country before country law can be selected. Questions do not assert local buying habits.",
+        "scope_note": "Sourced notes cover Singapore, Indonesia, Malaysia and the Philippines. Thailand and Vietnam are recognised but have no sourced notes yet. Legal and industry coverage is incomplete. Other Southeast Asian countries are outside coverage. A broad regional request needs a country before country law can be selected. Questions do not assert local buying habits.",
         "reader_hints": {
             "aliases": [
                 "Southeast Asia",
@@ -4678,7 +4678,7 @@ exports.REGION_DATA = [
         "region_name": "Middle East and Africa",
         "review_status": "draft",
         "updated_at": "2026-12-04",
-        "scope_note": "Draft for owner review. Owner scope, 4 December 2026: the Middle East plus North Africa, Nigeria and Kenya; no other African country. Country scoped notes cover the UAE, Saudi Arabia, Qatar, Bahrain, Oman and Kuwait, and Egypt, Morocco, Nigeria and Kenya, with activity specific gaps still marked. Tunisia and Algeria are in scope but have no sourced notes yet. No Gulf wide or Africa wide regulatory or buying habit claim is made. UAE federal, DIFC and ADGM scopes, and Qatar QCB and QFC scopes, must be distinguished. A city alone does not select a special financial regime. Jurisdictions without notes must never inherit a neighbouring country's law.",
+        "scope_note": "Coverage includes the Middle East, North Africa, Nigeria and Kenya. Country scoped notes cover the UAE, Saudi Arabia, Qatar, Bahrain, Oman and Kuwait, and Egypt, Morocco, Nigeria and Kenya, with activity specific gaps still marked. Tunisia and Algeria are in scope but have no sourced notes yet. No Gulf wide or Africa wide regulatory or buying habit claim is made. UAE federal, DIFC and ADGM scopes, and Qatar QCB and QFC scopes, must be distinguished. A city alone does not select a special financial regime. Jurisdictions without notes must never inherit a neighbouring country's law.",
         "reader_hints": {
             "aliases": [
                 "Middle East",
@@ -7383,7 +7383,7 @@ exports.REGION_DATA = [
         "region_name": "UK",
         "review_status": "draft",
         "updated_at": "2026-11-03",
-        "scope_note": "United Kingdom only. Check the relevant UK nation for devolved procurement and transport rules. Country selection does not establish that a buyer or product is regulated. Draft for owner review. Final owner scope permits remaining subtypes to inherit. Specific means a sourced addition for the named country and activity, not complete country coverage. Pending topics retain narrower research gaps.",
+        "scope_note": "United Kingdom only. Check the relevant UK nation for devolved procurement and transport rules. Country selection does not establish that a buyer or product is regulated. Specific means a sourced addition for the named country and activity, not complete country coverage. Pending topics retain narrower research gaps.",
         "reader_hints": {
             "aliases": [
                 "UK",
@@ -9284,7 +9284,7 @@ exports.REGION_DATA = [
         "region_name": "Western Europe",
         "review_status": "draft",
         "updated_at": "2026-11-03",
-        "scope_note": "This draft covers Austria, Belgium, France, Germany, Luxembourg, the Netherlands, Switzerland, Spain, Italy, Portugal, Greece, Finland, Sweden and Norway. The UK has its own file. This is a declared country scope, not a claim that all European markets are covered. EU provisions are attached only to the listed EU countries when that territorial scope is sourced. Norway is in the EEA, not the EU: an EU rule applies there only once it is incorporated into the EEA Agreement, so EU notes are not attached to Norway unless that is sourced. Switzerland and Norway receive separately sourced notes. No country is a regional default. Draft for owner review. Final owner scope permits remaining subtypes to inherit. Specific means a sourced addition for the named country and activity, not complete country coverage. Pending topics retain narrower research gaps.",
+        "scope_note": "Sourced notes cover Austria, Belgium, France, Germany, Luxembourg, the Netherlands, Switzerland, Spain, Italy, Portugal, Greece, Finland, Sweden and Norway. Denmark, Ireland and Iceland are recognised but have no sourced notes yet. The UK has its own notes. This is a declared country scope, not a claim that all European markets are covered. EU provisions are attached only to the listed EU countries when that territorial scope is sourced. Norway is in the EEA, not the EU: an EU rule applies there only once it is incorporated into the EEA Agreement, so EU notes are not attached to Norway unless that is sourced. Switzerland and Norway receive separately sourced notes. No country is a regional default. Specific means a sourced addition for the named country and activity, not complete country coverage. Pending topics retain narrower research gaps.",
         "reader_hints": {
             "aliases": [
                 "Western Europe"
@@ -13144,7 +13144,7 @@ exports.REGION_DATA = [
         "region_name": "United States",
         "review_status": "draft",
         "updated_at": "2026-12-04",
-        "scope_note": "This draft covers the United States only. Owner scope, 4 December 2026: Canada and Mexico are outside the six regions. It is not one legal market. State, buyer type and activity must be established where relevant. No US state rule is presented as national. Draft for owner review. Final owner scope permits remaining subtypes to inherit. Specific means a sourced addition for the named activity, not complete country coverage. Pending topics retain narrower research gaps.",
+        "scope_note": "Coverage includes only the United States. Canada and Mexico are outside coverage. State, buyer type and activity must be established where relevant. No US state rule is presented as national. Specific means a sourced addition for the named activity, not complete country coverage. Pending topics retain narrower research gaps.",
         "reader_hints": {
             "aliases": [
                 "North America",
@@ -13333,7 +13333,7 @@ exports.REGION_DATA = [
                     "procurement_payment": [],
                     "data_privacy": [
                         {
-                            "text": "California: the CCPA regulations (section 7051, March 2023 text) require the business's contract with a service provider to prohibit selling or sharing the personal information, name the specific business purposes, bar use outside the direct business relationship and require the same level of privacy protection. Expect California buyers to ask for these terms in the vendor contract; newer regulations effective 1 January 2026 were not read.",
+                            "text": "California: the March 2023 text of section 7051 of the CCPA regulations required the business's contract with a service provider to prohibit selling or sharing the personal information, name the specific business purposes, bar use outside the direct business relationship and require the same level of privacy protection. Confirm the current requirements with the privacy reviewer before agreeing to contract terms.",
                             "kind": "legal",
                             "source_ids": [
                                 "HX:US-CA-CPPA-7051"
@@ -19341,7 +19341,7 @@ exports.REGION_TAXONOMY = {
 };
 exports.REGION_GENERATION = {
     "schema_version": "1.0.0",
-    "data_sha256": "7a6199096fa395a7eacf1f5fc541eaba91d0c858e3015d7f7c4407628c799f28",
+    "data_sha256": "1ca603fe5740d205c061921de50566e0701c684b0ddd0a01a726fb3f68c08834",
     "missing_regions": [],
     "complete": false,
     "coverage": {
