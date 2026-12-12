@@ -75,7 +75,7 @@ test('destination wins over seller headquarters',()=>assert.deepEqual(ids(seller
 test('market field wins over product location',()=>assert.deepEqual(ids({product_description:'Payment software in India',target_market:'UK'}),['uk']));
 test('London market reads as UK',()=>assert.deepEqual(ids(seller('Payment software selling to London banks')),['uk']));
 test('two countries in one region remain separate',()=>assert.deepEqual(readRegionContext(seller('Payment software selling in Singapore and Indonesia')).regions.map(r=>r.countries),[['SG'],['ID']]));
-const {REGION_DATA}=await import(pathToFileURL(modulePath('regions')));
+const {REGION_DATA,REGION_SOURCES}=await import(pathToFileURL(modulePath('regions')));
 const fields=['decision_approvers','sector_regulator','procurement_payment','data_privacy','buyer_language','proof','objections','sales_motion'];
 function withScopeFixture(fn){
  const empty=()=>Object.fromEntries(fields.map(f=>[f,[]]));
@@ -276,13 +276,13 @@ for(const [text,expected] of [
  if(expected.length)assert.equal(result.regions[0].subtype_id,'lending');
  assert.deepEqual(readRegionContext(args),result);assert.deepEqual(readRegionContext(args),result);
 });
-// Owner scope 5 Nov 2026: Mexico, Thailand, Viet Nam, Brunei, Cambodia, Laos, Myanmar, Timor Leste,
+// Mexico, Brunei, Cambodia, Laos, Myanmar, Timor Leste,
 // Monaco and Liechtenstein are out of scope. They never select a region, but they still parse as places.
 for(const [text,expected] of [
  ['We sell lending software in Mexico.',[]],
  ['We sell lending software in Mexico City.',[]],
- ['We sell lending software in Thailand and Singapore.',['SG']],
- ['We sell lending software in Vietnam.',[]],
+ ['We sell lending software in Thailand and Singapore.',['SG','TH']],
+ ['We sell lending software in Vietnam.',['VN']],
  ['We sell lending software in Monaco and France.',['FR']],
  ['We sell lending software in Liechtenstein.',[]],
  ['We sell lending software in Myanmar, Cambodia and Malaysia.',['MY']],
@@ -321,19 +321,78 @@ test('Sweden is outside the euro area banking union: no SSM licence note',()=>{
  assert.ok(out.includes('DORA'),out);
 });// Owner approved wording (5 Nov 2026) for a named country outside the six regions.
 const OUTSIDE_LINE=name=>`${name} is outside the regions we cover today; the advice below is general, not country specific.`;
-for(const [text,names,regionHeading] of [
+for(const [text,names,regionHeading,recognised] of [
  ['We sell lending software in Mexico.',['Mexico'],null],
  ['We sell lending software in Japan.',['Japan'],null],
  ['We sell lending software in Monaco.',['Monaco'],null],
- ['We sell lending software in Thailand and Singapore.',['Thailand'],'### Southeast Asia · Singapore'],
- ['We sell lending software in Vietnam.',['Vietnam'],null],
+ ['We sell lending software in Thailand and Singapore.',['Thailand'],'### Southeast Asia · Singapore',true],
+ ['We sell lending software in Vietnam.',['Vietnam'],null,true],
+ ['We sell lending software in Laos and Singapore.',['Laos'],'### Southeast Asia · Singapore'],
+ ['We sell lending software in Cambodia.',['Cambodia'],null],
 ])test('Outside the covered regions: '+text,()=>{
  const out=regionNotes(seller(text));
  assert.notEqual(out,NO_REGION_SUFFIX);
- for(const name of names){assert.ok(out.includes('### '+name),out);assert.ok(out.includes(OUTSIDE_LINE(name)),out);}
+ // Thailand and Vietnam are now recognised. They still lack sourced country guidance.
+ for(const name of names){
+  const heading=recognised?'### Southeast Asia · '+name:'### '+name;
+  assert.ok(out.includes(heading),out);
+  const section=out.split(heading)[1].split('### ')[0];
+  if(recognised){
+   assert.match(section,/No sourced note is available/);
+   assert.ok(!out.includes(OUTSIDE_LINE(name)));
+  }else assert.ok(section.includes(OUTSIDE_LINE(name)),out);
+  assert.doesNotMatch(section,/Source:|Same source as above/,'general advice carries no country source');
+ }
  if(regionHeading)assert.ok(out.includes(regionHeading),out);
- assert.ok(!/Source:/.test(out.split(OUTSIDE_LINE(names[0]))[1].split('Next action')[0]),'general advice carries no country source');
  assert.equal(regionNotes(seller(text)),out);
 });
 for(const text of ['We do not sell lending software in Mexico.','We used to sell lending software in Japan.','Payment reconciliation software. Our competitor is based in Australia.'])
  test('Outside country not affirmed keeps the fixed region question: '+text,()=>assert.equal(regionNotes(seller(text)),NO_REGION_SUFFIX));
+// The reader and the scorer agree on geography. The reader still needs local
+// sources before it can attach legal or industry guidance.
+for(const [country,code,region,label] of [
+ ['Tunisia','TN','middle-east','Middle East and Africa'],
+ ['Algeria','DZ','middle-east','Middle East and Africa'],
+ ['Vietnam','VN','southeast-asia','Southeast Asia'],
+ ['Thailand','TH','southeast-asia','Southeast Asia'],
+ ['Ireland','IE','western-europe','Western Europe'],
+ ['Denmark','DK','western-europe','Western Europe'],
+ ['Iceland','IS','western-europe','Western Europe'],
+])test(country+' is recognised without borrowing country rules',()=>{
+ const args=seller(`We sell lending software in ${country}.`);
+ assert.deepEqual(ids(args),[region]);
+ assert.deepEqual(jurisdictionIds(args),[code]);
+ const out=regionNotes(args);
+ assert.ok(out.includes(`### ${label} · ${country}`));
+ assert.match(out,/No sourced note is available/);
+ assert.doesNotMatch(out,/Source:|DORA|outside the regions|Draft for owner review/);
+ assert.deepEqual(ids(seller(`We do not sell in ${country}.`)),[]);
+});
+test('Regional names and nearby places keep their own scope',()=>{
+ for(const market of ['Africa','East Africa','West Africa'])assert.deepEqual(ids({market}),['middle-east']);
+ assert.deepEqual(ids({market:'South Africa'}),[]);
+ assert.deepEqual(ids({market:'Nordics'}),['western-europe']);
+ assert.deepEqual(jurisdictionIds({market:'Northern Ireland'}),['GB']);
+ assert.deepEqual(jurisdictionIds({market:'Tunis and Algiers'}),['DZ','TN']);
+ assert.deepEqual(jurisdictionIds({market:'Bangkok and Hanoi'}),['TH','VN']);
+ const out=regionNotes({market:'Tunisia and Egypt'});
+ assert.match(out,/Egypt: MCIT/);
+ assert.doesNotMatch(out.split('### Middle East and Africa · Tunisia')[1].split('###')[0],/Source:|Egypt:/);
+});
+test('North America asks which country before giving any US advice',()=>{
+ for(const market of ['North America','North American market']){
+  const out=regionNotes({market});
+  assert.match(out,/cover only the United States/);
+  assert.match(out,/Canada and Mexico are outside coverage/);
+  assert.match(out,/Which buyer country applies/);
+  assert.doesNotMatch(out,/Source:|Which state/);
+ }
+ assert.doesNotMatch(regionNotes({market:'California'}),/Which buyer country applies/);
+});
+test('California quotes the dated text and keeps the internal caveat in the source',()=>{
+ const out=regionNotes({market:'California',your_sector:'vertical_saas'});
+ assert.match(out,/March 2023 text of section 7051/);
+ assert.match(out,/Confirm the current requirements/);
+ assert.doesNotMatch(out,/were not read|was not read/);
+ assert.match(REGION_SOURCES['HX:US-CA-CPPA-7051'].limitations,/1 January 2026/);
+});
