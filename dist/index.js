@@ -743,7 +743,7 @@ function weClauseRaw(diff) {
 }
 function shortClause(...a) { return (0, piece_wrap_ts_1.pieceOf)(shortClauseRaw(...a)); }
 // The words of a phrase up to a clause boundary, when the phrase is longer than max words; null when no short form is possible.
-function shortClauseRaw(phrase, max) {
+function shortClauseRaw(phrase, max, pinpoint = false) {
     const t = clean(phrase);
     if (t.split(/\s+/).length <= max)
         return t;
@@ -751,8 +751,12 @@ function shortClauseRaw(phrase, max) {
     const re = /,|;|\s+(?:by|in|within|from|while|so that|each|every|across|when|after|before|until|because|with|without|at|for|per)\s/gi;
     let m;
     while ((m = re.exec(t))) {
+        if (pinpoint && /^\s+(?:each|every)\s$/i.test(m[0]))
+            continue;
         const left = t.slice(0, m.index).trim();
         const n = left.split(/\s+/).length;
+        if (pinpoint && DANGLING_PREPOSITION.test(left))
+            continue;
         // a comma inside a list ("define, design, develop, ...") is not a clause boundary: the item after it is one or two words
         if (m[0] === ',' && (t.slice(m.index + 1).split(/,|;|\sand\s|\sor\s/)[0] || '').trim().split(/\s+/).length <= 2)
             continue;
@@ -764,6 +768,52 @@ function shortClauseRaw(phrase, max) {
             break;
     }
     return null;
+}
+const DANGLING_PREPOSITION = /\b(?:into|onto|to|at|on|in|of|about|through|over|under|towards?|across|around|via|for|with|from|by)$/i;
+// PH-3: keep these extra grammar rules local to Pinpoint's draft templates.
+function pinpointOutcome(item) {
+    const words = item.trim().split(/\s+/);
+    for (let i = 1; i <= 3 && i < words.length; i++) {
+        const subject = words.slice(0, i);
+        if (!subject.every(w => /^[a-z-]+$/i.test(w)) || !/s$/i.test(subject[i - 1]) || /(?:ss|us|is)$/i.test(subject[i - 1]))
+            continue;
+        if (BASE_VERBS.has(words[i].toLowerCase()) || /^(?:walk|step|look|run)$/i.test(words[i])) {
+            return `${subject.join(' ').replace(/^./, c => c.toLowerCase())} to ${words.slice(i).join(' ')}`;
+        }
+    }
+    return item;
+}
+function pinpointThirdCapability(text) {
+    const word = clean(text).split(/\s+/)[0].toLowerCase();
+    return /s$/.test(word) && [word.slice(0, -1), word.replace(/es$/, '')].some(base => BASE_VERBS.has(base) || /^(?:score|write|match)$/.test(base));
+}
+function pinpointWholeHero(item) {
+    const text = clean(item);
+    if (text.split(/\s+/).length <= 24)
+        return text;
+    let cut = '';
+    for (const m of text.matchAll(/,|\s+and\s+/gi)) {
+        const left = text.slice(0, m.index).trim();
+        const words = left.split(/\s+/);
+        if (words.length > 24)
+            break;
+        if (words.length >= 3 && !DANGLING_PREPOSITION.test(left) && !JOINING_WORD.test(words[words.length - 1]))
+            cut = left;
+    }
+    // No grammatical boundary: report the missing short outcome rather than paste
+    // an unbounded input again or invent a dangling fragment.
+    return cut || null;
+}
+function genericProductName(name) {
+    const words = name.split(/\s+/);
+    return /^(?:the|our|this|my)$/i.test(words[0]) && words.length > 1 && words.slice(1).every(w => w === w.toLowerCase())
+        ? [words[0].toLowerCase(), ...words.slice(1)].join(' ') : name;
+}
+function productMidSentence(sentence, product) {
+    const start = capFirst(product);
+    const mid = genericProductName(product);
+    const generic = /^(?:the|our|this|my)\s/.test(mid) && mid === mid.toLowerCase();
+    return generic && sentence.startsWith(start + ' ') ? mid + sentence.slice(start.length) : sentence;
 }
 // Backlog B15-L1 (a very long input pasted whole into sentences): where an input repeats inside the tool's own sentences it is
 // shortened at a word boundary after 200 characters; the full text is printed once, in the inputs list.
@@ -2105,8 +2155,8 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const outLeadItems = (0, rw_impact_ts_1.leadItems)(oc.items, 260, 2).map((x) => (0, rw_impact_ts_1.clip)(x, 260));
             // the source label of the outcome stays beside a figure; a claim with no figure carries it in the matrix only (no "(page words)" tag inside a draft line)
             const lab = oc.label && /\d/.test(outLeadItems.join(' ')) ? ` ${oc.label}` : '';
-            const outLead = (0, rw_impact_ts_1.outcomeClause)(outLeadItems, RW_KIT) ?? `achieve this: ${q((0, rw_impact_ts_1.clip)(clean(args.key_outcome), FRAME_AT))}`;
-            const outFirst = (0, rw_impact_ts_1.outcomeClause)(outLeadItems.slice(0, 1), RW_KIT) ?? outLead;
+            const outLead = (0, rw_impact_ts_1.outcomeClause)(outLeadItems.map(pinpointOutcome), RW_KIT) ?? `achieve this: ${q((0, rw_impact_ts_1.clip)(clean(args.key_outcome), FRAME_AT))}`;
+            const outFirst = (0, rw_impact_ts_1.outcomeClause)(outLeadItems.slice(0, 1).map(pinpointOutcome), RW_KIT) ?? outLead;
             // The capability: a short text stands whole; a long list gives its first items and "and more" (the evaluator part lists all of it).
             const capText = clean(args.unique_capability);
             const capItems = (0, rw_impact_ts_1.topLevel)(capText);
@@ -2114,9 +2164,9 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const capLeadList = capLong ? (0, rw_impact_ts_1.leadItems)(capItems, 150, 4) : capItems;
             const capLead = capLong ? `${capLeadList.join(capLeadList.some((x) => /,/.test(x)) ? '; ' : ', ')}${capLeadList.length < capItems.length ? ' and more' : ''}` : (capText.length > 220 ? (0, rw_impact_ts_1.clip)(capText, 200) : capText);
             const capShown = capLong ? capLeadList : [capText.length > 220 ? (0, rw_impact_ts_1.clip)(capText, 200) : capText];
-            const capSentence = diffSentence(P, capLead);
+            const capSentence = pinpointThirdCapability(capLead) ? `${P} ${lowerFirst(capLead)}` : diffSentence(P, capLead);
             const onlyWith = (d) => { const k = kindOf(d); const t = lowerFirst(clean(d)); if (isNamedClause(clean(d)))
-                return `where ${clean(d)}`; return k === 'third' ? `that ${t}` : k === 'base' ? `that can ${t}` : `with ${t}`; };
+                return `where ${clean(d)}`; return k === 'third' || pinpointThirdCapability(d) ? `that ${t}` : k === 'base' ? `that can ${t}` : `with ${t}`; };
             // The supplied results, placed by what each one is.
             const metricItems = splitItems(args.customer_metrics || '').filter((text) => !statesAbsence(text) || /\d/.test(text));
             const given = metricItems.map((text) => ({ text, ...(0, rw_impact_ts_1.classifyProof)(text) }));
@@ -2153,14 +2203,16 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const hero = (() => {
                 let text = '';
                 for (const it of oc.items) {
-                    const sc = shortClause(clean(it), 11);
-                    if (sc && sc.split(/\s+/).length >= 3) {
+                    const sc = shortClause(clean(it), 11, true);
+                    if (sc && sc.split(/\s+/).length >= 3 && !DANGLING_PREPOSITION.test(sc)) {
                         text = sc;
                         break;
                     }
                 }
-                if (!text)
-                    text = firstWords(clean(oc.items[0] || args.key_outcome), 8);
+                if (!text) {
+                    const whole = pinpointWholeHero(oc.items[0] || args.key_outcome);
+                    return whole ? `${capFirst(whole)}. Built for ${sa}.` : `MISSING: no safe clause break within 24 words. Add a complete outcome of 24 words or fewer.`;
+                }
                 const k = kindOf(text);
                 return k === 'base' || /\bfor\b/i.test(text) ? `${capFirst(text)}. Built for ${sa}.` : `${capFirst(text)} for ${sa}.`;
             })();
@@ -2772,7 +2824,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const fresh = (0, rw_impact2_ts_1.makeFresh)();
             const named = (args.product_name || '').trim();
             const brand = (0, rw_impact2_ts_1.brandOnly)(named);
-            const P = (brand && !isCommonWord(brand) ? brand : '') || (0, rw_impact_ts_1.plainName)(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product';
+            const P = genericProductName((brand && !isCommonWord(brand) ? brand : '') || (0, rw_impact_ts_1.plainName)(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product');
             const PC = capFirst(P);
             const ctx = readContext(args.business_model, { core: [args.product_category], later: [args.differentiation], names: [args.product_name], context: [args.key_benefit, args.customer_need], buyer: [args.target_customer] });
             const v = ctx.v;
@@ -2985,7 +3037,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             if (detail)
                 stmt.push(detail);
             if (alt && startsWithP(diffMain))
-                stmt.push(`Unlike ${alt.label}, ${plain(diffMain)}`);
+                stmt.push(`Unlike ${alt.label}, ${productMidSentence(plain(diffMain), P)}`);
             else {
                 if (alt)
                     stmt.push(`The alternative buyers weigh today is ${alt.label}.`);
@@ -3073,7 +3125,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                 const needIf = needShape === 'verb' ? `you ${needBare}` : needShape === 'gerund' || needShape === 'noun' ? `you struggle with ${needLc}` : '';
                 if (!needIf || needLc.split(/\s+/).length > 22)
                     return null;
-                const pred = plain(diffLead || diffMain).replace(/\.$/, '');
+                const pred = productMidSentence(plain(diffLead || diffMain), P).replace(/\.$/, '');
                 return fresh(`If ${needIf}, ${pred}, so you can ${clauseLead}.`);
             })();
             const optBTail = diffLead || (startsWithP(diffMain) ? diffMain : '');
@@ -3233,7 +3285,7 @@ ${rows.join('\n')}
             const kit = RW_KIT2;
             const fresh = (0, rw_impact2_ts_1.makeFresh)();
             const named = (args.product_name || '').trim();
-            const P = (0, rw_impact_ts_1.plainName)(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product';
+            const P = genericProductName((0, rw_impact_ts_1.plainName)(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product');
             const PC = capFirst(P);
             const statement = args.positioning_statement;
             const nameList = [P === 'the product' ? '' : P, named.replace(/\s*\([^)]*\)/g, '').trim(), named, (named.split(/[\s,]+/)[0] || '')].filter((x, i, a) => x && x.length >= 2 && a.indexOf(x) === i);
@@ -3425,8 +3477,8 @@ ${rows.join('\n')}
             };
             const weRest = (sent) => { const t = plain(sent); return t.startsWith(`${PC} `) ? t.slice(PC.length + 1).replace(/^(?:offers|is|can)\s+/, '') : t; };
             const diffForms = dMain ? [
-                alt && startsWithP(dMain) ? `Unlike ${alt.label}, ${plain(dMain)}` : `${alt ? `${capFirst(clean(alt.label))} is what ${aud} use today. ` : ''}${dMain}`,
-                ...(dLead ? [alt && startsWithP(dLead) ? `Unlike ${alt.label}, ${plain(dLead)}` : plain(dLead)] : []),
+                alt && startsWithP(dMain) ? `Unlike ${alt.label}, ${productMidSentence(plain(dMain), P)}` : `${alt ? `${capFirst(clean(alt.label))} is what ${aud} use today. ` : ''}${dMain}`,
+                ...(dLead ? [alt && startsWithP(dLead) ? `Unlike ${alt.label}, ${productMidSentence(plain(dLead), P)}` : plain(dLead)] : []),
                 `What sets it apart: ${plain(dLead || dMain)}`, `The difference: ${plain(dMain)}`, `In one line, the difference: ${plain(dLead || dMain)}`, `Put simply: ${plain(dLead || dMain)}`,
             ] : [];
             const nextDiff = () => (diffForms.length ? fresh(...diffForms) : '');
