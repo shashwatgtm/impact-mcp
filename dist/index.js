@@ -804,9 +804,10 @@ function pinpointWholeHero(item) {
     let cut = '';
     for (const m of text.matchAll(/,|\s+and\s+/gi)) {
         const left = text.slice(0, m.index).trim();
-        if (left.split(/\s+/).length >= 24)
+        const words = left.split(/\s+/);
+        if (words.length > 24)
             break;
-        if (left && !DANGLING_PREPOSITION.test(left) && !JOINING_WORD.test(left.split(/\s+/).pop()))
+        if (words.length >= 3 && !DANGLING_PREPOSITION.test(left) && !JOINING_WORD.test(words[words.length - 1]))
             cut = left;
     }
     // No grammatical boundary: report the missing short outcome rather than paste
@@ -2221,7 +2222,7 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                 }
                 if (!text) {
                     const whole = pinpointWholeHero(oc.items[0] || args.key_outcome);
-                    return whole ? `${capFirst(whole)}. Built for ${sa}.` : `MISSING: no safe clause break within 24 words. Add a complete outcome of 24 words or fewer. Built for ${sa}.`;
+                    return whole ? `${capFirst(whole)}. Built for ${sa}.` : `MISSING: no safe clause break within 24 words. Add a complete outcome of 24 words or fewer.`;
                 }
                 return `${capFirst(text)}. Built for ${sa}.`;
             })();
