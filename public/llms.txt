@@ -12,7 +12,7 @@
 - Terms of use: https://impact.gtmhelix.com/terms/
 - Local npm package: @shashwatgtmalpha/impact-mcp
 - Source code: https://github.com/shashwatgtm/impact-mcp
-- Built by: Shashwat Ghosh, Helix GTM Consulting (https://www.gtmexpert.com)
+- Built by: Shashwat Ghosh, Helix GTM Consulting (https://gtmexpert.com/)
 - All connectors and Helix skills packages: https://gtmhelix.com/tools/
 
 ## Tools
