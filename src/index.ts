@@ -6,6 +6,7 @@ import { pinpointEvidenceReview, readsAsProductType } from './value-evidence.ts'
 import {regionNotes} from './region-reader.ts';
 import {applyEcho} from './echo-layer.ts';
 import { pricingLines } from './pricing-lines.ts';
+import { allocateCounts, readAcv } from './anchor-sizing.ts';
 import { withReadingGuide } from './reader-actions.ts';
 import { billingLine } from './verticals.ts';
 import { softwareAdvice, SOFTWARE_REFERRAL } from './software-policy.ts';
@@ -646,15 +647,17 @@ function weClauseRaw(diff: string): string {
 }
 function shortClause(...a: Parameters<typeof shortClauseRaw>): ReturnType<typeof shortClauseRaw> { return pieceOf(shortClauseRaw(...a)); }
 // The words of a phrase up to a clause boundary, when the phrase is longer than max words; null when no short form is possible.
-function shortClauseRaw(phrase: string, max: number): string | null {
+function shortClauseRaw(phrase: string, max: number, pinpoint = false): string | null {
   const t = clean(phrase);
   if (t.split(/\s+/).length <= max) return t;
   // the first clause boundary that leaves 3 to max words before it
   const re = /,|;|\s+(?:by|in|within|from|while|so that|each|every|across|when|after|before|until|because|with|without|at|for|per)\s/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(t))) {
+    if (pinpoint && /^\s+(?:each|every)\s$/i.test(m[0])) continue;
     const left = t.slice(0, m.index).trim();
     const n = left.split(/\s+/).length;
+    if (pinpoint && DANGLING_PREPOSITION.test(left)) continue;
     // a comma inside a list ("define, design, develop, ...") is not a clause boundary: the item after it is one or two words
     if (m[0] === ',' && (t.slice(m.index + 1).split(/,|;|\sand\s|\sor\s/)[0] || '').trim().split(/\s+/).length <= 2) continue;
     if (/^\s+(?:by|in|within|from|at|for|per)\s$/i.test(m[0]) && /^\s*(?:\d|[$₹€£]|a\s+minute|an\s+hour|seconds?|minutes?|hours?|days?|weeks?|months?)/i.test(t.slice(m.index + m[0].length))) continue;
@@ -662,6 +665,55 @@ function shortClauseRaw(phrase: string, max: number): string | null {
     if (n > max) break;
   }
   return null;
+}
+const DANGLING_PREPOSITION = /\b(?:into|onto|to|at|on|in|of|about|through|over|under|towards?|across|around|via|for|with|from|by)$/i;
+
+// PH-3: keep these extra grammar rules local to Pinpoint's draft templates.
+function pinpointOutcomeKind(item: string): Kind {
+  // "answer" is an action with a call/question object, but not in "answer rate".
+  // Keep this extra outcome verb out of the shared grammar used by other tools.
+  if (/^answer\s+(?:(?:borrower|customer|incoming|support|phone|inbound)\s+)?(?:calls?|questions?|queries|messages?|tickets?)\b/i.test(item.trim())) return 'base';
+  return kindOf(item);
+}
+function pinpointOutcome(item: string): string {
+  if (pinpointOutcomeKind(item) === 'base') return item;
+  const words = item.trim().split(/\s+/);
+  for (let i = 1; i <= 3 && i < words.length; i++) {
+    const subject = words.slice(0, i);
+    if (!subject.every(w => /^[a-z-]+$/i.test(w)) || !/s$/i.test(subject[i - 1]) || /(?:ss|us|is)$/i.test(subject[i - 1])) continue;
+    if (BASE_VERBS.has(words[i].toLowerCase()) || /^(?:walk|step|look|run)$/i.test(words[i])) {
+      return `${subject.join(' ').replace(/^./, c => c.toLowerCase())} to ${words.slice(i).join(' ')}`;
+    }
+  }
+  return item;
+}
+function pinpointThirdCapability(text: string): boolean {
+  const word = clean(text).split(/\s+/)[0].toLowerCase();
+  return /s$/.test(word) && [word.slice(0, -1), word.replace(/es$/, '')].some(base => BASE_VERBS.has(base) || /^(?:score|write|match)$/.test(base));
+}
+function pinpointWholeHero(item: string): string | null {
+  const text = clean(item);
+  if (text.split(/\s+/).length <= 24) return text;
+  let cut = '';
+  for (const m of text.matchAll(/,|\s+and\s+/gi)) {
+    const left = text.slice(0, m.index).trim();
+    if (left.split(/\s+/).length >= 24) break;
+    if (left && !DANGLING_PREPOSITION.test(left) && !JOINING_WORD.test(left.split(/\s+/).pop()!)) cut = left;
+  }
+  // No grammatical boundary: report the missing short outcome rather than paste
+  // an unbounded input again or invent a dangling fragment.
+  return cut || null;
+}
+function genericProductName(name: string): string {
+  const words = name.split(/\s+/);
+  return /^(?:the|our|this|my)$/i.test(words[0]) && words.length > 1 && words.slice(1).every(w => w === w.toLowerCase())
+    ? [words[0].toLowerCase(), ...words.slice(1)].join(' ') : name;
+}
+function productMidSentence(sentence: string, product: string): string {
+  const start = capFirst(product);
+  const mid = genericProductName(product);
+  const generic = /^(?:the|our|this|my)\s/.test(mid) && mid === mid.toLowerCase();
+  return generic && sentence.startsWith(start + ' ') ? mid + sentence.slice(start.length) : sentence;
 }
 // Backlog B15-L1 (a very long input pasted whole into sentences): where an input repeats inside the tool's own sentences it is
 // shortened at a word boundary after 200 characters; the full text is printed once, in the inputs list.
@@ -1921,8 +1973,9 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const outLeadItems = leadItems(oc.items, 260, 2).map((x) => clip(x, 260));
       // the source label of the outcome stays beside a figure; a claim with no figure carries it in the matrix only (no "(page words)" tag inside a draft line)
       const lab = oc.label && /\d/.test(outLeadItems.join(' ')) ? ` ${oc.label}` : '';
-      const outLead = outcomeClause(outLeadItems, RW_KIT) ?? `achieve this: ${q(clip(clean(args.key_outcome), FRAME_AT))}`;
-      const outFirst = outcomeClause(outLeadItems.slice(0, 1), RW_KIT) ?? outLead;
+      const outcomeKit = { ...RW_KIT, kindOf: pinpointOutcomeKind };
+      const outLead = outcomeClause(outLeadItems.map(pinpointOutcome), outcomeKit) ?? `achieve this: ${q(clip(clean(args.key_outcome), FRAME_AT))}`;
+      const outFirst = outcomeClause(outLeadItems.slice(0, 1).map(pinpointOutcome), outcomeKit) ?? outLead;
 
       // The capability: a short text stands whole; a long list gives its first items and "and more" (the evaluator part lists all of it).
       const capText = clean(args.unique_capability);
@@ -1931,8 +1984,8 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const capLeadList = capLong ? leadItems(capItems, 150, 4) : capItems;
       const capLead = capLong ? `${capLeadList.join(capLeadList.some((x) => /,/.test(x)) ? '; ' : ', ')}${capLeadList.length < capItems.length ? ' and more' : ''}` : (capText.length > 220 ? clip(capText, 200) : capText);
       const capShown = capLong ? capLeadList : [capText.length > 220 ? clip(capText, 200) : capText];
-      const capSentence = diffSentence(P, capLead);
-      const onlyWith = (d: string) => { const k = kindOf(d); const t = lowerFirst(clean(d)); if (isNamedClause(clean(d))) return `where ${clean(d)}`; return k === 'third' ? `that ${t}` : k === 'base' ? `that can ${t}` : `with ${t}`; };
+      const capSentence = pinpointThirdCapability(capLead) ? `${P} ${lowerFirst(capLead)}` : diffSentence(P, capLead);
+      const onlyWith = (d: string) => { const k = kindOf(d); const t = lowerFirst(clean(d)); if (isNamedClause(clean(d))) return `where ${clean(d)}`; return k === 'third' || pinpointThirdCapability(d) ? `that ${t}` : k === 'base' ? `that can ${t}` : `with ${t}`; };
 
       // The supplied results, placed by what each one is.
       const metricItems = splitItems(args.customer_metrics || '').filter((text) => !statesAbsence(text) || /\d/.test(text));
@@ -1967,10 +2020,12 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
 
       const hero = (() => {
         let text = '';
-        for (const it of oc.items) { const sc = shortClause(clean(it), 11); if (sc && sc.split(/\s+/).length >= 3) { text = sc; break; } }
-        if (!text) text = firstWords(clean(oc.items[0] || args.key_outcome), 8);
-        const k = kindOf(text);
-        return k === 'base' || /\bfor\b/i.test(text) ? `${capFirst(text)}. Built for ${sa}.` : `${capFirst(text)} for ${sa}.`;
+        for (const it of oc.items) { const sc = shortClause(clean(it), 11, true); if (sc && sc.split(/\s+/).length >= 3 && !DANGLING_PREPOSITION.test(sc)) { text = sc; break; } }
+        if (!text) {
+          const whole = pinpointWholeHero(oc.items[0] || args.key_outcome);
+          return whole ? `${capFirst(whole)}. Built for ${sa}.` : `MISSING: no safe clause break within 24 words. Add a complete outcome of 24 words or fewer. Built for ${sa}.`;
+        }
+        return `${capFirst(text)}. Built for ${sa}.`;
       })();
       const heroLabel = oc.label && /\d/.test(hero) ? ` ${oc.label}` : '';
       const cta = ctaNoun(callsToAction(v, ctx.model)[0]);
@@ -2217,7 +2272,9 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
       }
       const acvGiven = (args.average_deal_size || '').trim();
       const cycleGiven = (args.sales_cycle || '').trim();
-      const acvNumber = acvGiven ? readAmount(acvGiven) : null;
+      // Buyer fault fix (25 Nov 2026): one annual US dollar amount only; any other deal size is named as not used (src/anchor-sizing.ts).
+      const acvRead = readAcv(acvGiven);
+      const acvNumber = acvRead.value;
       const ctx = readContext(undefined, { core: [args.product_description], buyer: segments });
       const v = ctx.v;
 
@@ -2226,14 +2283,15 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
       const ccText0 = (args.current_customers || '').trim();
       const painText = (args.customer_pain || '').trim();
       const ownMethod = segGiven && !!ccText0 && !!painText && !!acvNumber;
-      const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? 'average deal size' : ''].filter(Boolean);
+      const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? (acvGiven ? 'an average deal size in US dollars a year' : 'average deal size') : ''].filter(Boolean);
       const stemsOf = (t: string) => contentStems(t);
       const ccStems0 = stemsOf(ccText0), painStems = stemsOf(painText);
       const shared = (seg: string, stems: Set<string>): string[] => [...stemsOf(seg.replace(/\([^)]*\)/g, ''))].filter((x) => stems.has(x));
       const byShared = (n: number): number => (n <= 0 ? 1 : n === 1 ? 3 : n === 2 ? 4 : 5);
       // Market value per segment from the user's own counts and deal size, for the budget criterion (needs counts for at least two segments).
-      const countsAll = parseCounts(args.company_counts);
-      const tamOf = (seg: string): number | null => { const n = countsAll.find((c) => c.name && sameName(c.name, seg)); return n && acvNumber ? n.count * acvNumber : null; };
+      // Buyer fault fix (25 Nov 2026): counts reach a segment only from the buyer's own words (src/anchor-sizing.ts); a total is never one segment's count.
+      const allocation = allocateCounts(args.company_counts, segments);
+      const tamOf = (seg: string): number | null => { const n = allocation.named.get(seg); return n !== undefined && acvNumber ? n * acvNumber : null; };
       const tamList = segments.map(tamOf).filter((x): x is number => x !== null);
       const maxTam = tamList.length >= 2 ? Math.max(...tamList) : 0;
       // Segment scores: keyword presets, unchanged (a segment with none of the keywords gets the middle score).
@@ -2287,15 +2345,9 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
       const beachhead = segmentScores[0];
 
       // Market sizing uses only the user's own figures (problem 5 and 6 of the real-world test).
-      const counts = parseCounts(args.company_counts);
       const countText = (args.company_counts || '').trim();
       const unreadable = countText ? countText.split(/\n|;/).map((x) => x.trim()).filter((x) => x && !/\d/.test(x)) : [];
-      const countFor = (name: string): number | null => {
-        const named = counts.find((c) => c.name && sameName(c.name, name));
-        if (named) return named.count;
-        const bare = counts.find((c) => !c.name);
-        return bare && name === beachhead.name ? bare.count : null;
-      };
+      const countFor = (name: string): number | null => allocation.named.get(name) ?? (name === beachhead.name ? allocation.recommendedOnly : null);
       const beachCount = countFor(beachhead.name);
       const pct = typeof args.percent_matching_icp === 'number' ? args.percent_matching_icp : null;
       const share = typeof args.year_one_share_percent === 'number' ? args.year_one_share_percent : null;
@@ -2305,8 +2357,8 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
       const customers = beachCount !== null && pct !== null && share !== null ? Math.round(beachCount * (pct / 100) * (share / 100) * 1e6) / 1e6 : null;
       const customersText = (n: number) => Number.isInteger(n) ? `${n.toLocaleString('en-US')} customers` : n < 1 ? 'less than 1 customer' : `about ${n >= 10 ? Math.round(n).toLocaleString('en-US') : (Math.round(n * 10) / 10)} customers`;
       const needs: string[] = [];
-      if (beachCount === null) needs.push(counts.length ? `company counts for ${beachhead.name} (you gave counts, but none for this segment: add "${beachhead.name}: <number>")` : `company counts (for example "${beachhead.name}: 3,200")`);
-      if (!acvNumber) needs.push('average deal size (for example "$50,000")');
+      if (beachCount === null) needs.push(allocation.named.size ? `company counts for ${beachhead.name} (you gave counts, but none for this segment: add "${beachhead.name}: <number>")` : `company counts (for example "${beachhead.name}: 3,200")`);
+      if (!acvNumber) needs.push(acvGiven ? 'an average deal size as one annual amount in US dollars (for example "$50,000")' : 'average deal size (for example "$50,000")');
       if (pct === null) needs.push('percent matching icp (for example 25)');
       if (share === null) needs.push('year one share percent (for example 1)');
 
@@ -2402,9 +2454,9 @@ ${perSegment}
       if (!segGiven) sharpenItems.push({ give: 'potential_segments', changes: 'the whole answer, which now scores three example segments' });
       if (!ccText0) sharpenItems.push({ give: 'current_customers', changes: 'the ranking, which would follow where your best customers already are' });
       if (!painText) sharpenItems.push({ give: 'customer_pain', changes: 'the ranking, which would follow the problem your customers describe; with current customers and average deal size it replaces the keyword presets' });
-      if (!acvNumber) sharpenItems.push({ give: 'average_deal_size', changes: 'the deal-fit checks and the sizing, which now say "your price"' });
+      if (!acvNumber) sharpenItems.push({ give: acvGiven ? 'average_deal_size as one annual amount in US dollars' : 'average_deal_size', changes: 'the deal-fit checks and the sizing, which now say "your price"' });
       if (!cycleGiven) sharpenItems.push({ give: 'sales_cycle', changes: 'the deal-fit checks, which cannot name how long a decision may take' });
-      if (beachCount === null) sharpenItems.push({ give: counts.length ? `company counts for ${beachhead.name} (a line written as "${beachhead.name}: " followed by the number)` : 'company counts, one line per segment', changes: 'the sizing, which cannot yet count companies' + (ownMethod ? ' and the budget score' : '') });
+      if (beachCount === null) sharpenItems.push({ give: allocation.named.size ? `company counts for ${beachhead.name} (a line written as "${beachhead.name}: " followed by the number)` : 'company counts, one line per segment', changes: 'the sizing, which cannot yet count companies' + (ownMethod ? ' and the budget score' : '') });
       if (pct === null) sharpenItems.push({ give: 'percent_matching_icp', changes: 'SAM, which cannot be calculated yet' });
       if (share === null) sharpenItems.push({ give: 'year_one_share_percent', changes: 'SOM and the Year 1 customer goal' });
       const sharpen = sharpenLine(sharpenItems);
@@ -2477,7 +2529,7 @@ This tool adds no company count, ICP share, market share or deal size of its own
 | Average deal size | ${acvGiven || 'not supplied'} | ${acvGiven ? 'your average deal size' : 'not supplied'} |
 | % that match your ICP | ${pct !== null ? `${pctText(pct)}%` : 'not supplied'} | ${pct !== null ? 'your percent matching icp' : 'not supplied'} |
 | Year 1 share | ${share !== null ? `${pctText(share)}%` : 'not supplied'} | ${share !== null ? 'your year one share percent' : 'not supplied'} |
-${[pct, share].some((x) => x !== null && pctText(x) !== String(x)) ? '\n*Percentages are shown to one decimal; the sizing uses the exact figures you gave.*\n' : ''}${unreadable.length ? `\nNot read as a count (no number in it): ${unreadable.map((u) => `"${u}"`).join('; ')}.\n` : ''}
+${[pct, share].some((x) => x !== null && pctText(x) !== String(x)) ? '\n*Percentages are shown to one decimal; the sizing uses the exact figures you gave.*\n' : ''}${unreadable.length ? `\nNot read as a count (no number in it): ${unreadable.map((u) => `"${u}"`).join('; ')}.\n` : ''}${allocation.note ? `\n${allocation.note}\n` : ''}${acvRead.issue ? `\n${acvRead.issue}\n` : ''}
 \`\`\`
 TAM = Total potential customers × ACV
 ${tam !== null ? `TAM = ${beachCount!.toLocaleString('en-US')} companies × ${acvGiven}\nTAM = ${usdFull(tam)} (${usd(tam)})` : `TAM: cannot be calculated yet`}
@@ -2488,7 +2540,7 @@ ${sam !== null ? `SAM = ${usd(tam!)} × ${pctText(pct!)}%\nSAM = ${usdFull(sam)}
 SOM = SAM × expected market share (Year 1)
 ${som !== null ? `SOM = ${usd(sam!)} × ${pctText(share!)}%\nSOM = ${usdFull(som)} (${usd(som)})` : `SOM: cannot be calculated yet`}
 \`\`\`
-${counts.length > 1 && acvNumber ? `\n### TAM by segment (your counts × your deal size)\n| Segment | Companies | TAM |\n|---------|-----------|-----|\n${segmentScores.map((s) => { const n = countFor(s.name); return n === null ? null : `| ${s.name} | ${n.toLocaleString('en-US')} | ${usd(n * acvNumber)} |`; }).filter(Boolean).join('\n')}\n` : ''}
+${allocation.named.size > 1 && acvNumber ? `\n### TAM by segment (your counts × your deal size)\n| Segment | Companies | TAM |\n|---------|-----------|-----|\n${segmentScores.map((s) => { const n = countFor(s.name); return n === null ? null : `| ${s.name} | ${n.toLocaleString('en-US')} | ${usd(n * acvNumber)} |`; }).filter(Boolean).join('\n')}\n` : ''}
 **Validation Required**: Check your counts against dated records you can inspect and customer interviews on how the segment sees the problem.\n\n${SOFTWARE_REFERRAL}
 
 ---
@@ -2588,7 +2640,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const fresh = makeFresh();
       const named = (args.product_name || '').trim();
       const brand = brandOnly(named);
-      const P = (brand && !isCommonWord(brand) ? brand : '') || plainName(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product';
+      const P = genericProductName((brand && !isCommonWord(brand) ? brand : '') || plainName(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product');
       const PC = capFirst(P);
       const ctx = readContext(args.business_model, { core: [args.product_category], later: [args.differentiation], names: [args.product_name], context: [args.key_benefit, args.customer_need], buyer: [args.target_customer] });
       const v = ctx.v;
@@ -2781,7 +2833,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       if (needFirst) stmt.push(needSentence(needFirst, kit));
       if (resultOwn) stmt.push(resultOwn);
       if (detail) stmt.push(detail);
-      if (alt && startsWithP(diffMain)) stmt.push(`Unlike ${alt.label}, ${plain(diffMain)}`);
+      if (alt && startsWithP(diffMain)) stmt.push(`Unlike ${alt.label}, ${productMidSentence(plain(diffMain), P)}`);
       else { if (alt) stmt.push(`The alternative buyers weigh today is ${alt.label}.`); stmt.push(diffMain); }
       for (const s of stmt) fresh(s);
       const audFullShown = A.aud && audienceShort(A.aud, kit) !== kit.mid(A.aud.trim()) && A.aud.length < 500;
@@ -2854,7 +2906,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
         if (!needPcs.length || !clauseLead || !(startsWithP(diffMain) || startsWithP(diffLead)) || /^\[/.test(diffMain)) return null;
         const needIf = needShape === 'verb' ? `you ${needBare}` : needShape === 'gerund' || needShape === 'noun' ? `you struggle with ${needLc}` : '';
         if (!needIf || needLc.split(/\s+/).length > 22) return null;
-        const pred = plain(diffLead || diffMain).replace(/\.$/, '');
+        const pred = productMidSentence(plain(diffLead || diffMain), P).replace(/\.$/, '');
         return fresh(`If ${needIf}, ${pred}, so you can ${clauseLead}.`);
       })();
       const optBTail = diffLead || (startsWithP(diffMain) ? diffMain : '');
@@ -3015,7 +3067,7 @@ ${rows.join('\n')}
       const kit = RW_KIT2;
       const fresh = makeFresh();
       const named = (args.product_name || '').trim();
-      const P = plainName(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product';
+      const P = genericProductName(plainName(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product');
       const PC = capFirst(P);
       const statement = args.positioning_statement;
       const nameList = [P === 'the product' ? '' : P, named.replace(/\s*\([^)]*\)/g, '').trim(), named, (named.split(/[\s,]+/)[0] || '')].filter((x, i, a) => x && x.length >= 2 && a.indexOf(x) === i);
@@ -3192,8 +3244,8 @@ ${rows.join('\n')}
       };
       const weRest = (sent: string): string => { const t = plain(sent); return t.startsWith(`${PC} `) ? t.slice(PC.length + 1).replace(/^(?:offers|is|can)\s+/, '') : t; };
       const diffForms = dMain ? [
-        alt && startsWithP(dMain) ? `Unlike ${alt.label}, ${plain(dMain)}` : `${alt ? `${capFirst(clean(alt.label))} is what ${aud} use today. ` : ''}${dMain}`,
-        ...(dLead ? [alt && startsWithP(dLead) ? `Unlike ${alt.label}, ${plain(dLead)}` : plain(dLead)] : []),
+        alt && startsWithP(dMain) ? `Unlike ${alt.label}, ${productMidSentence(plain(dMain), P)}` : `${alt ? `${capFirst(clean(alt.label))} is what ${aud} use today. ` : ''}${dMain}`,
+        ...(dLead ? [alt && startsWithP(dLead) ? `Unlike ${alt.label}, ${productMidSentence(plain(dLead), P)}` : plain(dLead)] : []),
         `What sets it apart: ${plain(dLead || dMain)}`, `The difference: ${plain(dMain)}`, `In one line, the difference: ${plain(dLead || dMain)}`, `Put simply: ${plain(dLead || dMain)}`,
       ] : [];
       const nextDiff = (): string => (diffForms.length ? fresh(...diffForms) : '');

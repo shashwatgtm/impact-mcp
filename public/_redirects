@@ -1,3 +1,50 @@
+# Subfolder move 30 Nov 2026 (https://gtmhelix.com/tools/impact/): only the indexable pages move. /mcp, /api, connect, FAQ, privacy and terms stay.
+# These rules sit at the top because Netlify applies the first match.
+https://impact.gtmhelix.com/  https://gtmhelix.com/tools/impact/  301!
+https://impact.gtmhelix.com/tools/impact-get-framework/  https://gtmhelix.com/tools/impact/impact-get-framework/  301!
+https://impact.gtmhelix.com/tools/impact-get-framework/index.html  https://gtmhelix.com/tools/impact/impact-get-framework/  301!
+https://impact.gtmhelix.com/tools/impact-identify-champions/  https://gtmhelix.com/tools/impact/impact-identify-champions/  301!
+https://impact.gtmhelix.com/tools/impact-identify-champions/index.html  https://gtmhelix.com/tools/impact/impact-identify-champions/  301!
+https://impact.gtmhelix.com/tools/impact-map-alternatives/  https://gtmhelix.com/tools/impact/impact-map-alternatives/  301!
+https://impact.gtmhelix.com/tools/impact-map-alternatives/index.html  https://gtmhelix.com/tools/impact/impact-map-alternatives/  301!
+https://impact.gtmhelix.com/tools/impact-pinpoint-value/  https://gtmhelix.com/tools/impact/impact-pinpoint-value/  301!
+https://impact.gtmhelix.com/tools/impact-pinpoint-value/index.html  https://gtmhelix.com/tools/impact/impact-pinpoint-value/  301!
+https://impact.gtmhelix.com/tools/impact-anchor-market/  https://gtmhelix.com/tools/impact/impact-anchor-market/  301!
+https://impact.gtmhelix.com/tools/impact-anchor-market/index.html  https://gtmhelix.com/tools/impact/impact-anchor-market/  301!
+https://impact.gtmhelix.com/tools/impact-craft-message/  https://gtmhelix.com/tools/impact/impact-craft-message/  301!
+https://impact.gtmhelix.com/tools/impact-craft-message/index.html  https://gtmhelix.com/tools/impact/impact-craft-message/  301!
+https://impact.gtmhelix.com/tools/impact-translate-execution/  https://gtmhelix.com/tools/impact/impact-translate-execution/  301!
+https://impact.gtmhelix.com/tools/impact-translate-execution/index.html  https://gtmhelix.com/tools/impact/impact-translate-execution/  301!
+https://impact.gtmhelix.com/tools/impact-full-audit/  https://gtmhelix.com/tools/impact/impact-full-audit/  301!
+https://impact.gtmhelix.com/tools/impact-full-audit/index.html  https://gtmhelix.com/tools/impact/impact-full-audit/  301!
+https://impact.gtmhelix.com/tools/build-segment-message/  https://gtmhelix.com/tools/impact/build-segment-message/  301!
+https://impact.gtmhelix.com/tools/build-segment-message/index.html  https://gtmhelix.com/tools/impact/build-segment-message/  301!
+https://impact.gtmhelix.com/docs/  https://gtmhelix.com/tools/impact/docs/  301!
+https://impact.gtmhelix.com/docs/index.html  https://gtmhelix.com/tools/impact/docs/  301!
+https://impact.gtmhelix.com/index.html  https://gtmhelix.com/tools/impact/  301!
+https://impact-mcp.netlify.app/  https://gtmhelix.com/tools/impact/  301!
+https://impact-mcp.netlify.app/tools/impact-get-framework/  https://gtmhelix.com/tools/impact/impact-get-framework/  301!
+https://impact-mcp.netlify.app/tools/impact-get-framework/index.html  https://gtmhelix.com/tools/impact/impact-get-framework/  301!
+https://impact-mcp.netlify.app/tools/impact-identify-champions/  https://gtmhelix.com/tools/impact/impact-identify-champions/  301!
+https://impact-mcp.netlify.app/tools/impact-identify-champions/index.html  https://gtmhelix.com/tools/impact/impact-identify-champions/  301!
+https://impact-mcp.netlify.app/tools/impact-map-alternatives/  https://gtmhelix.com/tools/impact/impact-map-alternatives/  301!
+https://impact-mcp.netlify.app/tools/impact-map-alternatives/index.html  https://gtmhelix.com/tools/impact/impact-map-alternatives/  301!
+https://impact-mcp.netlify.app/tools/impact-pinpoint-value/  https://gtmhelix.com/tools/impact/impact-pinpoint-value/  301!
+https://impact-mcp.netlify.app/tools/impact-pinpoint-value/index.html  https://gtmhelix.com/tools/impact/impact-pinpoint-value/  301!
+https://impact-mcp.netlify.app/tools/impact-anchor-market/  https://gtmhelix.com/tools/impact/impact-anchor-market/  301!
+https://impact-mcp.netlify.app/tools/impact-anchor-market/index.html  https://gtmhelix.com/tools/impact/impact-anchor-market/  301!
+https://impact-mcp.netlify.app/tools/impact-craft-message/  https://gtmhelix.com/tools/impact/impact-craft-message/  301!
+https://impact-mcp.netlify.app/tools/impact-craft-message/index.html  https://gtmhelix.com/tools/impact/impact-craft-message/  301!
+https://impact-mcp.netlify.app/tools/impact-translate-execution/  https://gtmhelix.com/tools/impact/impact-translate-execution/  301!
+https://impact-mcp.netlify.app/tools/impact-translate-execution/index.html  https://gtmhelix.com/tools/impact/impact-translate-execution/  301!
+https://impact-mcp.netlify.app/tools/impact-full-audit/  https://gtmhelix.com/tools/impact/impact-full-audit/  301!
+https://impact-mcp.netlify.app/tools/impact-full-audit/index.html  https://gtmhelix.com/tools/impact/impact-full-audit/  301!
+https://impact-mcp.netlify.app/tools/build-segment-message/  https://gtmhelix.com/tools/impact/build-segment-message/  301!
+https://impact-mcp.netlify.app/tools/build-segment-message/index.html  https://gtmhelix.com/tools/impact/build-segment-message/  301!
+https://impact-mcp.netlify.app/docs/  https://gtmhelix.com/tools/impact/docs/  301!
+https://impact-mcp.netlify.app/docs/index.html  https://gtmhelix.com/tools/impact/docs/  301!
+https://impact-mcp.netlify.app/index.html  https://gtmhelix.com/tools/impact/  301!
+
 # Old address: pages redirect to the gtmhelix.com address. /mcp and /api/* are NOT listed, so they keep answering directly.
 # These rules sit at the top because Netlify applies the first match.
 https://impact-mcp.netlify.app/  https://impact.gtmhelix.com/  301!
