@@ -1,7 +1,7 @@
 import {REGION_CHOICES,REGION_DATA,REGION_SOURCES,REGION_TAXONOMY,type RegionId,type RegionNote,type RegionContext,type ContextField} from './regions.ts';
 import {explainSector} from './verticals.ts';
 
-export const NO_REGION_SUFFIX='\n\nRegion context: Which region applies: India, Southeast Asia, Middle East, UK, Western Europe or North America? Add it to your description and rerun.';
+export const NO_REGION_SUFFIX='\n\nRegion context: Which region applies: India, Southeast Asia, Middle East and Africa, UK, Western Europe or the United States? Add it to your description and rerun.';
 export interface RegionMatch {region_id:RegionId;countries:string[];jurisdictions:string[];evidence:string[];vertical_id:string|null;subtype_id:string|null}
 export interface RegionReading {regions:RegionMatch[];unresolved_hints:string[]}
 interface Clue {region:RegionId|'outside';country?:string;jurisdiction?:string;value:string;kind:'region'|'country'|'city'|'currency'|'regulator'|'state'}
@@ -45,15 +45,20 @@ const COUNTRY_SEEDS:[RegionId,string,string[]][]=[
  ['india','IN',['India','Indian market']],
  ['southeast-asia','SG',['Singapore']],['southeast-asia','ID',['Indonesia']],['southeast-asia','MY',['Malaysia']],['southeast-asia','PH',['Philippines']],
  ['middle-east','AE',['United Arab Emirates','UAE']],['middle-east','SA',['Saudi Arabia']],['middle-east','QA',['Qatar']],['middle-east','BH',['Bahrain']],['middle-east','OM',['Oman']],['middle-east','KW',['Kuwait']],
+ ['middle-east','EG',['Egypt']],['middle-east','MA',['Morocco']],['middle-east','NG',['Nigeria']],['middle-east','KE',['Kenya']],
+ // Geography follows the GTM Alpha scorer. These seeds do not imply sourced coverage.
+ ['middle-east','TN',['Tunisia']],['middle-east','DZ',['Algeria']],
+ ['southeast-asia','TH',['Thailand']],['southeast-asia','VN',['Vietnam','Viet Nam']],
+ ['western-europe','IE',['Ireland']],['western-europe','DK',['Denmark']],['western-europe','IS',['Iceland']],
  ['uk','GB',['United Kingdom','UK','Britain']],
  ['western-europe','DE',['Germany','German market']],['western-europe','FR',['France']],['western-europe','NL',['Netherlands']],['western-europe','BE',['Belgium']],['western-europe','AT',['Austria']],['western-europe','CH',['Switzerland']],['western-europe','LU',['Luxembourg']],
- ['north-america','US',['United States','USA']],['north-america','CA',['Canada']]
+ ['north-america','US',['United States','USA']]
 ];
-// Owner scope 5 Nov 2026: these countries are outside the six regions. They stay recognisable as
+// Owner scope 5 Nov 2026 (Canada added 4 Dec 2026): these countries are outside the six regions. They stay recognisable as
 // places so lists, denials and past markets parse as before, but they never select a region or notes.
 const OUT_OF_SCOPE:[RegionId,string,string[],string[]][]=[
+ ['north-america','CA',['Canada'],['Toronto']],
  ['north-america','MX',['Mexico','México'],['Mexico City','Ciudad de México','Monterrey','Guadalajara']],
- ['southeast-asia','TH',['Thailand'],['Bangkok']],['southeast-asia','VN',['Vietnam','Viet Nam'],['Hanoi','Ho Chi Minh City']],
  ['southeast-asia','BN',['Brunei','Brunei Darussalam'],['Bandar Seri Begawan']],['southeast-asia','KH',['Cambodia'],['Phnom Penh']],
  ['southeast-asia','LA',['Laos','Lao PDR'],['Vientiane']],['southeast-asia','MM',['Myanmar'],['Yangon','Naypyidaw']],
  ['southeast-asia','TL',['Timor Leste','Timor-Leste','East Timor'],['Dili']],
@@ -62,9 +67,9 @@ const OUT_OF_SCOPE:[RegionId,string,string[],string[]][]=[
 // Other countries a seller commonly names. Only unambiguous names are listed; they never select a region.
 const OUTSIDE:[string,string[]][]=[
  ['JP',['Japan']],['KR',['South Korea']],['AU',['Australia']],['NZ',['New Zealand']],['BR',['Brazil']],['AR',['Argentina']],['CO',['Colombia']],
- ['ZA',['South Africa']],['NG',['Nigeria']],['KE',['Kenya']],['EG',['Egypt']],['IL',['Israel']],['IE',['Ireland']],['DK',['Denmark']],['PL',['Poland']],
- ['CZ',['Czechia','Czech Republic']],['HU',['Hungary']],['RO',['Romania']],['IS',['Iceland']],['EE',['Estonia']],['LV',['Latvia']],['LT',['Lithuania']],
- ['PK',['Pakistan']],['BD',['Bangladesh']],['LK',['Sri Lanka']],['NP',['Nepal']],['HK',['Hong Kong']],['TW',['Taiwan']],['UA',['Ukraine']],['MA',['Morocco']]
+ ['ZA',['South Africa']],['IL',['Israel']],['PL',['Poland']],
+ ['CZ',['Czechia','Czech Republic']],['HU',['Hungary']],['RO',['Romania']],['EE',['Estonia']],['LV',['Latvia']],['LT',['Lithuania']],
+ ['PK',['Pakistan']],['BD',['Bangladesh']],['LK',['Sri Lanka']],['NP',['Nepal']],['HK',['Hong Kong']],['TW',['Taiwan']],['UA',['Ukraine']]
 ];
 const OUT_OF_SCOPE_CODES=new Set([...OUT_OF_SCOPE.map(x=>x[1]),...OUTSIDE.map(x=>x[0])]);
 const OUTSIDE_NAME=new Map<string,string>([...OUT_OF_SCOPE.map(x=>[x[1],x[2][0]] as [string,string]),...OUTSIDE.map(x=>[x[0],x[1][0]] as [string,string])]);
@@ -75,15 +80,17 @@ const GENERAL_ADVICE=['Who decides and approves:','Which country, legal entity a
 const EXTRA_SEEDS:[RegionId,string,string,Clue['kind']][]=[
  ['india','IN','Bengaluru','city'],['india','IN','Bangalore','city'],['india','IN','Mumbai','city'],['india','IN','New Delhi','city'],['india','IN','INR','currency'],['india','IN','Indian rupee','currency'],['india','IN','Reserve Bank of India','regulator'],['india','IN','RBI','regulator'],
  ['southeast-asia','SG','SGD','currency'],['southeast-asia','SG','Singapore dollar','currency'],['southeast-asia','SG','Monetary Authority of Singapore','regulator'],['southeast-asia','SG','MAS','regulator'],['southeast-asia','ID','Jakarta','city'],
+ ['southeast-asia','TH','Bangkok','city'],['southeast-asia','VN','Hanoi','city'],['southeast-asia','VN','Ho Chi Minh City','city'],
+ ['middle-east','TN','Tunis','city'],['middle-east','DZ','Algiers','city'],
  ['middle-east','AE','Dubai','city'],['middle-east','AE','Abu Dhabi','city'],['middle-east','AE','AED','currency'],['middle-east','SA','Riyadh','city'],['middle-east','SA','SAR','currency'],['middle-east','SA','Saudi Central Bank','regulator'],
  ['uk','GB','London','city'],['uk','GB','GBP','currency'],['uk','GB','pound sterling','currency'],['uk','GB','Financial Conduct Authority','regulator'],['uk','GB','FCA','regulator'],
  ['western-europe','DE','Berlin','city'],['western-europe','DE','Munich','city'],['western-europe','DE','BaFin','regulator'],['western-europe','NL','Amsterdam','city'],
- ['north-america','CA','CAD','currency'],['north-america','CA','Canadian dollar','currency'],['north-america','CA','Toronto','city'],['north-america','US','New York','city'],['north-america','US','San Francisco','city']
+ ['north-america','US','New York','city'],['north-america','US','San Francisco','city']
 ];
 const AMBIGUOUS=/\b(?:USD|EUR|euro|euros|dollars?|Paris|Birmingham|Cambridge|Manchester|Georgia|SEC|APAC|EMEA|Europe|European Union)\b|[$€]/i;
 function clues():Clue[]{
  const all:Clue[]=REGION_CHOICES.map(r=>({region:r.id,value:r.name,kind:'region'}));
- for(const [region,value] of [['southeast-asia','South East Asia'],['southeast-asia','South-East Asia'],['middle-east','Middle Eastern market'],['western-europe','Western European market'],['north-america','North American market']] as [RegionId,string][])all.push({region,value,kind:'region'});
+ for(const [region,value] of [['southeast-asia','South East Asia'],['southeast-asia','South-East Asia'],['middle-east','Middle Eastern market'],['middle-east','Africa'],['middle-east','East Africa'],['middle-east','West Africa'],['western-europe','Nordics'],['western-europe','Western European market'],['north-america','North American market']] as [RegionId,string][])all.push({region,value,kind:'region'});
  for(const [region,country,names]of COUNTRY_SEEDS)for(const value of names)all.push({region,country,value,kind:'country'});
  for(const [region,country,value,kind]of EXTRA_SEEDS)all.push({region,country,value,kind});
  for(const [region,country,names,cities]of OUT_OF_SCOPE){for(const value of names)all.push({region,country,value,kind:'country'});for(const value of cities)all.push({region,country,value,kind:'city'});}
@@ -329,6 +336,7 @@ function outsideMarkets(args:unknown):string[] {
  const yes=mentions.filter(m=>m.state==='yes'&&!mentions.some(n=>n.clue.country===m.clue.country&&n.state!=='yes'&&!distinctOfferings(m.offeringPrefix,n.offeringPrefix)));
  return[...new Set(yes.map(m=>OUTSIDE_NAME.get(m.clue.country!)!))];
 }
+const NO_SOURCED_NOTE='No sourced note is available for this market and industry combination. No other country has been substituted.';
 const LABELS:Record<ContextField,string>={decision_approvers:'Who decides and approves',sector_regulator:'Sector rules to check',procurement_payment:'Procurement and payment',data_privacy:'Data and privacy',buyer_language:'Buyer language',proof:'Proof to prepare',objections:'Objections to test',sales_motion:'Sales motion'};
 const EU_COUNTRIES=new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE']);
 function applies(n:RegionNote,match:RegionMatch):boolean{return !n.jurisdictions.length||n.jurisdictions.some(j=>match.jurisdictions.includes(j)||(j==='EU'&&match.countries.some(c=>EU_COUNTRIES.has(c))));}
@@ -344,7 +352,7 @@ function renderNote(n:RegionNote,countries:string[]):string {
 export function regionNotes(args:unknown):string {
  printedSources=new Set<string>();printedTexts=new Set<string>();
  const reading=readRegionContext(args),outside=outsideMarkets(args);if(!reading.regions.length&&!outside.length)return namesAPlace(args)?'':NO_REGION_SUFFIX;
- const out=['','','## Region and industry context','','Draft for owner review. These checks use the market context in your description. They do not change the scores or market arithmetic above.'];
+ const out=['','','## Region and industry context','','These checks use the market context in your description. They do not change the scores or market arithmetic above.'];
  for(const match of reading.regions){
   const choice=REGION_CHOICES.find(x=>x.id===match.region_id)!;
   const data=REGION_DATA.find(x=>x.region_id===match.region_id);
@@ -353,8 +361,18 @@ export function regionNotes(args:unknown):string {
   const state=match.jurisdictions.find(j=>j.startsWith('US-'));
   const stateName=state?Object.entries(US_STATES).find(([,code])=>'US-'+code===state)?.[0]:undefined;
   out.push('',`### ${choice.name}${countryName&&countryName!==choice.name?' · '+countryName:''}${stateName?' · '+stateName:''}`);
+  if(!country&&match.region_id==='north-america'){
+   out.push('For North America, these notes cover only the United States. Canada and Mexico are outside coverage. Which buyer country applies?');
+   continue;
+  }
   if(!country)out.push('Which buyer country applies? Country specific rules are omitted until you name it.');
   if(!data){out.push('Regional industry notes are awaiting source review. Confirm the buyer country and approval requirements before using regional advice.');continue;}
+  // A country seed can select a region before local sources are ready. Even shared
+  // rules (for example EU rules) require reviewed coverage for that market.
+  if(country&&!data.reader_hints.countries.some(c=>c.code===country)){
+   out.push(NO_SOURCED_NOTE,'',...GENERAL_ADVICE);
+   continue;
+  }
   const vertical=data.verticals.find(x=>x.vertical_id===match.vertical_id),subtype=match.subtype_id?data.subtypes.find(x=>x.subtype_id===match.subtype_id):undefined;
   let shown=0,sourced=0;
   const levels:RegionContext[]=[data.defaults,...(vertical?[vertical.context]:[]),...(subtype?[subtype.context]:[])];
@@ -364,7 +382,7 @@ export function regionNotes(args:unknown):string {
    const fresh=notes.filter(n=>{if(printedTexts.has(n.text))return false;printedTexts.add(n.text);return true;});
    if(fresh.length)out.push('',LABELS[field]+':',...fresh.map(n=>renderNote(n,match.countries)));
   }
-  if(!sourced)out.push('No sourced note is available for this market and industry combination. No other country has been substituted.');
+  if(!sourced)out.push(NO_SOURCED_NOTE);
   if(!match.vertical_id)out.push('Describe what you sell to add the matching industry and subtype checks.');
   const pending=[...(vertical?.pending_topics||[]),...(subtype?.pending_topics||[])];
   if(pending.length)out.push('This regional data file still has source gaps. Confirm the country and activity specific evidence before using it. No conclusion is drawn on unverified topics.');
