@@ -1,0 +1,10 @@
+/* Keep diagram text, panels and connectors on the same dark palette. */
+@media (prefers-color-scheme: dark) {
+  .hx8-vis .hx8-svg {
+    --bar-1: var(--night-link);
+    --ox: var(--night-link);
+    --ink: var(--night-ink);
+    --white: var(--night-raised);
+    --line: var(--night-rule);
+  }
+}
