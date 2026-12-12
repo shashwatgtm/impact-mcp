@@ -1,0 +1,42 @@
+{
+  "date": "12 December 2026",
+  "sha256": "f84916e0fc6218c43ac10da837b3df59521809178b1753bee03b4058121763ee",
+  "tools": [
+    {
+      "name": "impact_get_framework",
+      "sha256": "4a5faecf7dcd4c66b9d2dad0ece63da85f0ab13a3c45e8c6527a78b407c7577a"
+    },
+    {
+      "name": "impact_identify_champions",
+      "sha256": "883daffc36440c8d16c8086f7a2c1ad124f9582eb42a985770f7079937c59096"
+    },
+    {
+      "name": "impact_map_alternatives",
+      "sha256": "7bb15aeab12fc76bb28a3dc3c81b4ac1b0335ab86d8d6ff079bb65353610c014"
+    },
+    {
+      "name": "impact_pinpoint_value",
+      "sha256": "bd29097bdf162fb592ab7ca156c52c64bc5716068eafcb7a9177ebb67b199572"
+    },
+    {
+      "name": "impact_anchor_market",
+      "sha256": "23143805b9d7177d28b9264271a21119c13e88065a30f77810566bddee4b1832"
+    },
+    {
+      "name": "impact_craft_message",
+      "sha256": "b8b6184e7666cce9bab19142449eee23cb1c0fa966107852b022e072795d5b6f"
+    },
+    {
+      "name": "impact_translate_execution",
+      "sha256": "e98274720fde62849056aeee4898ccf3e74b1b09fa7c9252191e9029d6f870d2"
+    },
+    {
+      "name": "impact_full_audit",
+      "sha256": "d734da6a0e0ed7cd4c35ad4680c6b29a4c0b04cf46d983ddd50ea8a39844f0a0"
+    },
+    {
+      "name": "impact_build_segment_message",
+      "sha256": "1b8b02f4037a8ca15371342bd3567ffbfdcc80ed63b9c6c1a401173124381b0f"
+    }
+  ]
+}
