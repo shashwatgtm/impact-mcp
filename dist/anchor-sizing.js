@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.parseCountLines = parseCountLines;
 exports.allocateCounts = allocateCounts;
+exports.readAmount = readAmount;
 exports.readAcv = readAcv;
 const quantity = String.raw `(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*[km]?`;
 const countLine = new RegExp(`^(?:(.*?)\\s*[:=]\\s*)?(?:about |around |roughly |~)?(${quantity})(?:\\s+(?:companies|accounts|firms))?$`, 'i');
@@ -90,24 +91,59 @@ function allocateCounts(value, segments) {
         : '';
     return { named, recommendedOnly, unread, note };
 }
-/** One annual amount in US dollars, or a plain reason why the deal size was not used. Ranges are refused earlier. */
+// The handler escapes dollar signs inside words, so S$ can arrive as S\$.
+// Match explicit currencies before inferring rupees from lakh or crore.
+function currencyPrefix(text, indianScale) {
+    const t = text.replaceAll('\\$', '$');
+    if (/\bs\$|\bsgd(?![a-z])|singapore dollars?/i.test(t))
+        return 'S$';
+    if (/₹|\b(?:rs\.?|inr|rupees?)(?![a-z])/i.test(t))
+        return '₹';
+    if (/£|\b(?:gbp|pounds?)(?![a-z])/i.test(t))
+        return '£';
+    if (/€|\b(?:eur|euros?)(?![a-z])/i.test(t))
+        return '€';
+    if (/\b(?:aed|dirhams?)(?![a-z])/i.test(t))
+        return 'AED ';
+    if (/\busd(?![a-z])|\bus\$|(?<![a-z])\$/i.test(t))
+        return '$';
+    return indianScale ? '₹' : '';
+}
+const multipliers = {
+    k: 1e3, thousand: 1e3, m: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9,
+    l: 1e5, lac: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7,
+};
+function readAmount(text) {
+    const cleaned = text.replace(/,/g, '');
+    const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(k|m|mn|b|bn|thousand|million|billion|l|lacs?|lakhs?|cr|crores?)?\b/i);
+    const unit = (match?.[2] || '').toLowerCase().replace(/s$/, '');
+    const indianScale = ['l', 'lac', 'lakh', 'cr', 'crore'].includes(unit);
+    const prefix = currencyPrefix(text, indianScale);
+    const value = match ? Math.round(Number(match[1]) * (multipliers[unit] ?? 1)) : null;
+    // Keep the original price and period. Only expand a single unambiguous amount.
+    let label = text;
+    if (value !== null && !prefix)
+        label += '. The currency was not given.';
+    if (match && indianScale && value !== null && !/\d/.test(cleaned.replace(match[0], ''))) {
+        label += ` (${prefix}${value.toLocaleString('en-US')})`;
+    }
+    return { value, prefix, label };
+}
+/** Market sizing needs one annual amount. Never infer a contract period or exchange rate. */
 function readAcv(text) {
     const t = text.trim();
-    if (!t)
-        return { value: null, issue: '' };
+    const amount = readAmount(t);
     const quoted = `"${t}"`;
-    if (/₹|\brs\.?\s*\d|\binr\b|rupee|€|\beur\b|euro|£|\bgbp\b|pound|\baed\b|dirham|\bsgd\b|\blakhs?\b|\blacs?\b|\bcrores?\b|\d\s*cr\b|\d\s*l\b/i.test(t)) {
-        return { value: null, issue: `Your deal size ${quoted} was not used: the sizing is worked out in US dollars and the tool assumes no exchange rate. Give one annual amount in US dollars (for example "$50,000"), or multiply the counts below by your own deal size.` };
-    }
+    let issue = '';
     if (/per\s+month|a\s+month|monthly|\/\s*mo(?:nth)?\b|\bp\.?m\.?\b|\bmrr\b/i.test(t)) {
-        return { value: null, issue: `Your deal size ${quoted} is a monthly amount, so it was not used: the sizing needs the annual contract value. Give the amount a customer pays in a year (for example "$48,000").` };
+        issue = `Your deal size ${quoted} is a monthly amount, so it was not used. Give the amount a customer pays in a year.`;
     }
-    const m = t.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k|m|mn|b|bn|thousand|million|billion)?\b/i);
-    if (!m)
-        return { value: null, issue: `Your deal size ${quoted} was not read as an amount. Give one annual amount in US dollars (for example "$50,000").` };
-    const unit = (m[2] || '').toLowerCase();
-    const mult = unit === 'k' || unit === 'thousand' ? 1e3 : unit === 'm' || unit === 'mn' || unit === 'million' ? 1e6 : unit === 'b' || unit === 'bn' || unit === 'billion' ? 1e9 : 1;
-    const v = Math.round(parseFloat(m[1]) * mult);
-    return v > 0 ? { value: v, issue: '' } : { value: null, issue: `Your deal size ${quoted} was not read as an amount above zero.` };
+    else if (t && amount.value === null) {
+        issue = `Your deal size ${quoted} was not read as an amount. Give one annual amount.`;
+    }
+    else if (amount.value !== null && amount.value <= 0) {
+        issue = `Your deal size ${quoted} was not read as an amount above zero.`;
+    }
+    return { ...amount, value: issue ? null : amount.value, issue };
 }
 //# sourceMappingURL=anchor-sizing.js.map

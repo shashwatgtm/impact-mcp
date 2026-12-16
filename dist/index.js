@@ -1246,16 +1246,19 @@ function trimDecimals(x) {
     const s = (Math.round(x * 100) / 100).toString();
     return /\./.test(s) ? s : `${s}.0`;
 }
-function usd(v) {
-    if (v >= 1e9)
-        return `$${trimDecimals(v / 1e9)}B`;
-    if (v >= 1e6)
-        return `$${trimDecimals(v / 1e6)}M`;
-    if (v >= 1e5)
-        return `$${(v / 1e6).toFixed(2)}M`;
-    return `$${Math.round(v).toLocaleString('en-US')}`;
+function formatMoney(prefix) {
+    const full = (v) => prefix + Math.round(v).toLocaleString('en-US');
+    function compact(v) {
+        if (v >= 1e9)
+            return prefix + trimDecimals(v / 1e9) + 'B';
+        if (v >= 1e6)
+            return prefix + trimDecimals(v / 1e6) + 'M';
+        if (v >= 1e5)
+            return prefix + (v / 1e6).toFixed(2) + 'M';
+        return full(v);
+    }
+    return { full, compact };
 }
-const usdFull = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 // A percentage as printed: at most one decimal and no float noise (12.345678 gives "12.3", 0.1 + 0.2 gives "0.3"); a value above
 // 0 that would round to 0 reads "under 0.1". The sizing itself uses the exact figure the user gave.
 function pctText(n) {
@@ -1699,7 +1702,7 @@ ${confirmedChampion ? `Evidence supplied: ${evidenceNotes}` : 'Next decision: id
 **Product**: ${args.product_description}
 **Problem Solved**: ${problem}
 **Target Market**: ${targetType || 'not supplied'}
-**Price Point**: ${pricePoint || 'not supplied'}
+**Price Point**: ${(0, anchor_sizing_ts_1.readAmount)(pricePoint).label || 'not supplied'}
 
 ${sectorLine(v)}${longNote(args.product_description, problem, args.target_company_type)}${ind ? `\n*The roles follow the buyers you named (${ind.id}). If your buyers sit in another team, name it in problem solved and run the tool again.*` : ''}${fn ? `\n*${givenFn ? 'These are the roles for the buyers you named' : "This sector's committee is general, so the roles come from the team your problem text names"} (${fn.id.replace('customer', 'customer success or support').replace('workplace', 'IT and employee service desk').replace('it', 'IT infrastructure')}). If the problem sits with another team, say so in problem solved and run it again.*` : v ? '' : '\nThe roles below are generic, because no sector was clear and the problem text names no team. They are a starting point: name your industry or the team that feels the problem (for example finance, sales operations, security) and run the tool again for roles that exist there.'}
 
@@ -2424,7 +2427,7 @@ No segment is recommended: you named no market segments, and this tool does not 
 ## Market Context
 
 **Product**: ${prodText0}
-**Average Deal Size**: ${acv0 || 'not given'}
+**Average Deal Size**: ${(0, anchor_sizing_ts_1.readAmount)(acv0).label || 'not given'}
 **Sales Cycle**: ${cycle0 || 'not given'}
 **Segments**: not given, so nothing is scored or recommended.
 ${ctx0.line}
@@ -2464,9 +2467,9 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             }
             const acvGiven = (args.average_deal_size || '').trim();
             const cycleGiven = (args.sales_cycle || '').trim();
-            // Buyer fault fix (25 Nov 2026): one annual US dollar amount only; any other deal size is named as not used (src/anchor-sizing.ts).
             const acvRead = (0, anchor_sizing_ts_1.readAcv)(acvGiven);
             const acvNumber = acvRead.value;
+            const { full, compact } = formatMoney(acvRead.prefix);
             const ctx = readContext(undefined, { core: [args.product_description], buyer: segments });
             const v = ctx.v;
             // Run 21c, owner decision D94: when the user gives all three of their own customers, the pain their customers describe and a deal size (and a list of segments),
@@ -2474,7 +2477,7 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             const ccText0 = (args.current_customers || '').trim();
             const painText = (args.customer_pain || '').trim();
             const ownMethod = segGiven && !!ccText0 && !!painText && !!acvNumber;
-            const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? (acvGiven ? 'an average deal size in US dollars a year' : 'average deal size') : ''].filter(Boolean);
+            const missingForOwn = [!segGiven ? 'potential segments' : '', !ccText0 ? 'current customers' : '', !painText ? 'customer pain' : '', !acvNumber ? (acvGiven ? 'an annual deal size' : 'average deal size') : ''].filter(Boolean);
             const stemsOf = (t) => contentStems(t);
             const ccStems0 = stemsOf(ccText0), painStems = stemsOf(painText);
             const shared = (seg, stems) => [...stemsOf(seg.replace(/\([^)]*\)/g, ''))].filter((x) => stems.has(x));
@@ -2551,7 +2554,7 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             if (beachCount === null)
                 needs.push(allocation.named.size ? `company counts for ${beachhead.name} (you gave counts, but none for this segment: add "${beachhead.name}: <number>")` : `company counts (for example "${beachhead.name}: 3,200")`);
             if (!acvNumber)
-                needs.push(acvGiven ? 'an average deal size as one annual amount in US dollars (for example "$50,000")' : 'average deal size (for example "$50,000")');
+                needs.push(acvGiven ? 'one annual deal size' : 'average deal size');
             if (pct === null)
                 needs.push('percent matching icp (for example 25)');
             if (share === null)
@@ -2650,7 +2653,7 @@ ${perSegment}
             if (!painText)
                 sharpenItems.push({ give: 'customer_pain', changes: 'the ranking, which would follow the problem your customers describe; with current customers and average deal size it replaces the keyword presets' });
             if (!acvNumber)
-                sharpenItems.push({ give: acvGiven ? 'average_deal_size as one annual amount in US dollars' : 'average_deal_size', changes: 'the deal-fit checks and the sizing, which now say "your price"' });
+                sharpenItems.push({ give: acvGiven ? 'average_deal_size as one annual amount' : 'average_deal_size', changes: 'the deal-fit checks and the sizing, which now say "your price"' });
             if (!cycleGiven)
                 sharpenItems.push({ give: 'sales_cycle', changes: 'the deal-fit checks, which cannot name how long a decision may take' });
             if (beachCount === null)
@@ -2669,7 +2672,7 @@ ${inShort}${segGiven ? '' : ' You gave no segments, so the segments below are ex
 ## Market Context
 
 **Product**: ${prodText}
-**Average Deal Size**: ${acvGiven || 'not given'}
+**Average Deal Size**: ${acvRead.label || 'not given'}
 **Sales Cycle**: ${cycleGiven || 'not given'}
 **Method used: ${ownMethod ? 'ranked from your own customers, pain and deal size' : `keyword presets (not given: ${missingForOwn.join(', ')}; with potential segments, current customers, customer pain and average deal size the segments are ranked from your own inputs instead)`}.**
 ${dropped.length ? `**Segments listed twice**: ${dropped.map((d) => `"${d}"`).join(', ')} was listed more than once and is scored once (duplicate dropped).\n` : ''}${ctx.line}
@@ -2697,7 +2700,7 @@ ${segmentScores.map((s, i) => `| ${i === 0 && !allTied ? '**' + s.name + '** (be
 
 ## ${allTied ? `No segment is chosen by the scores: ${tied.length} segments tie` : `Recommended Beachhead: ${beachhead.name}`}
 ${tieLine}${!ownMethod && tied.length === 1 && beachhead.keyword ? `\nRead this as the highest keyword match only: ${beachhead.name} scores highest because its description is read as the preset category "${beachhead.kw}", not because of anything known about your market. Score each segment yourself with your own data before you commit.\n` : ''}
-**What decided each score:** ${segmentScores.map((x) => ownMethod ? `${x.name}: ${x.ownRef.length ? `shares "${real(x.name, x.ownRef).join('", "')}" with your customers` : 'shares no word with your customers'}; ${x.ownPain.length ? `shares "${real(x.name, x.ownPain).join('", "')}" with your pain` : 'shares no word with your pain'}; ${x.ownTam !== null && maxTam ? `market value ${usdFull(x.ownTam)} from your counts and deal size` : 'budget at the middle score (no counts for two segments)'}` : `${x.name}: ${x.keyword ? `preset category "${x.kw}", read from "${x.name}"` : 'no affirmative preset category, so the middle score'}`).join('; ')}.
+**What decided each score:** ${segmentScores.map((x) => ownMethod ? `${x.name}: ${x.ownRef.length ? `shares "${real(x.name, x.ownRef).join('", "')}" with your customers` : 'shares no word with your customers'}; ${x.ownPain.length ? `shares "${real(x.name, x.ownPain).join('", "')}" with your pain` : 'shares no word with your pain'}; ${x.ownTam !== null && maxTam ? `market value ${full(x.ownTam)} from your counts and deal size` : 'budget at the middle score (no counts for two segments)'}` : `${x.name}: ${x.keyword ? `preset category "${x.kw}", read from "${x.name}"` : 'no affirmative preset category, so the middle score'}`).join('; ')}.
 
 ${`### ${tied.length > 1 ? 'What would break the tie' : 'Before you trust this ranking'}
 
@@ -2731,15 +2734,15 @@ This tool adds no company count, ICP share, market share or deal size of its own
 ${[pct, share].some((x) => x !== null && pctText(x) !== String(x)) ? '\n*Percentages are shown to one decimal; the sizing uses the exact figures you gave.*\n' : ''}${unreadable.length ? `\nNot read as a count (no number in it): ${unreadable.map((u) => `"${u}"`).join('; ')}.\n` : ''}${allocation.note ? `\n${allocation.note}\n` : ''}${acvRead.issue ? `\n${acvRead.issue}\n` : ''}
 \`\`\`
 TAM = Total potential customers × ACV
-${tam !== null ? `TAM = ${beachCount.toLocaleString('en-US')} companies × ${acvGiven}\nTAM = ${usdFull(tam)} (${usd(tam)})` : `TAM: cannot be calculated yet`}
+${tam !== null ? `TAM = ${beachCount.toLocaleString('en-US')} companies × ${acvGiven}\nTAM = ${full(tam)} (${compact(tam)})` : `TAM: cannot be calculated yet`}
 
 SAM = TAM × % that match your ICP
-${sam !== null ? `SAM = ${usd(tam)} × ${pctText(pct)}%\nSAM = ${usdFull(sam)} (${usd(sam)})` : `SAM: cannot be calculated yet`}
+${sam !== null ? `SAM = ${compact(tam)} × ${pctText(pct)}%\nSAM = ${full(sam)} (${compact(sam)})` : `SAM: cannot be calculated yet`}
 
 SOM = SAM × expected market share (Year 1)
-${som !== null ? `SOM = ${usd(sam)} × ${pctText(share)}%\nSOM = ${usdFull(som)} (${usd(som)})` : `SOM: cannot be calculated yet`}
+${som !== null ? `SOM = ${compact(sam)} × ${pctText(share)}%\nSOM = ${full(som)} (${compact(som)})` : `SOM: cannot be calculated yet`}
 \`\`\`
-${allocation.named.size > 1 && acvNumber ? `\n### TAM by segment (your counts × your deal size)\n| Segment | Companies | TAM |\n|---------|-----------|-----|\n${segmentScores.map((s) => { const n = countFor(s.name); return n === null ? null : `| ${s.name} | ${n.toLocaleString('en-US')} | ${usd(n * acvNumber)} |`; }).filter(Boolean).join('\n')}\n` : ''}
+${allocation.named.size > 1 && acvNumber ? `\n### TAM by segment (your counts × your deal size)\n| Segment | Companies | TAM |\n|---------|-----------|-----|\n${segmentScores.map((s) => { const n = countFor(s.name); return n === null ? null : `| ${s.name} | ${n.toLocaleString('en-US')} | ${compact(n * acvNumber)} |`; }).filter(Boolean).join('\n')}\n` : ''}
 **Validation Required**: Check your counts against dated records you can inspect and customer interviews on how the segment sees the problem.\n\n${software_policy_ts_1.SOFTWARE_REFERRAL}
 
 ---
@@ -2749,7 +2752,7 @@ ${allocation.named.size > 1 && acvNumber ? `\n### TAM by segment (your counts ×
 ### Year 1: ${allTied ? `Start with the segment you choose (shown here: ${beachhead.name}, the first you listed)` : `Focus on ${beachhead.name}`}
 - Focus: your whole GTM effort on this segment
 - Goal: ${customers !== null ? customersText(customers) + ' (your counts and percentages)' : 'the customer target comes from the sizing above once company counts, percent matching icp and year one share percent are given'}
-- Revenue: ${som !== null ? `${usd(som)} (SOM, from your figures)` : 'comes from the same sizing'}
+- Revenue: ${som !== null ? `${compact(som)} (SOM, from your figures)` : 'comes from the same sizing'}
 
 ### Year 2: Adjacent Expansion
 - Add: ${allTied ? 'the segment you rank next after the first one is chosen and its results are in (the scores tie, so none is ahead)' : `${segmentScores[1]?.name || 'the next highest-scoring segment'}${segmentScores[1] ? segEx : ''}`}
@@ -4099,9 +4102,10 @@ function withMeta(tool) {
         annotations: { title, readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     };
 }
-const NEGATIVE_AMOUNT = /\$\s*[-\u2212]\s*\d|(^|[\s(:=,;])[-\u2212](?:\$|usd|inr|eur|gbp|rs\.?|\u20b9|\u20ac|\u00a3)?\s?\d[\d,]*(?:\.\d+)?(?![\d,.]|\s*%)/i;
+const currencyMark = String.raw `(?:s\$|us\$|[$₹€£]|usd|sgd|inr|eur|gbp|aed|rs\.?)`;
+const NEGATIVE_AMOUNT = new RegExp(String.raw `${currencyMark}\s*[-−]\s*\d|(^|[\s(:=,;])[-−]\s*${currencyMark}?\s*\d[\d,]*(?:\.\d+)?(?![\d,.]|\s*%)`, 'i');
 const NEGATIVE_MONEY = /[-−]\s?[$₹€£]\s*\d|[$₹€£]\s*[-−]\s*\d|\b(?:mrr|arr|cac|ltv|acv)\b[:\s]*[-−]\s*\d/i;
-const AMOUNT_RANGE = /\d\s*[kmb]?\s*(?:-|\u2013|\u2014|to)\s*[$\u20b9\u20ac\u00a3]?\s*\d/i;
+const AMOUNT_RANGE = new RegExp(String.raw `\d\s*(?:[kmbl]|lacs?|lakhs?|cr|crores?)?\s*(?:-|\u2013|\u2014|to)\s*${currencyMark}?\s*\d`, 'i');
 function checkValue(schema, holder, key, path, problems) {
     const box = holder;
     const value = box[key];
@@ -4178,7 +4182,7 @@ function checkRequiredInputs(name, args) {
     for (const key of ONE_AMOUNT[name] ?? []) {
         const raw = args?.[key];
         if (typeof raw === "string" && AMOUNT_RANGE.test(raw))
-            problems.push(`${key} must be one amount, not a range (for example $75,000)`);
+            problems.push(`${key} must be one amount`);
     }
     if (problems.length > 0) {
         return `Invalid input for ${(0, text_signals_ts_1.readerLabel)(name)}: ${problems.map(text_signals_ts_1.readerIssue).join("; ")}.`;
@@ -4328,13 +4332,5 @@ async function main() {
 // file as an ES module bundle, where require is not defined.
 if (typeof module !== 'undefined' && typeof require !== 'undefined' && require.main === module) {
     main().catch(console.error);
-}
-// Reads one amount from text: "$5,000", "$50K" and "$1.5M" give 5000, 50000 and 1500000 (run 7, T5).
-function readAmount(text) {
-    const m = text.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*([kmb])?\b/i);
-    if (!m)
-        return null;
-    const mult = { k: 1e3, m: 1e6, b: 1e9 };
-    return Math.round(parseFloat(m[1]) * (mult[(m[2] || '').toLowerCase()] ?? 1));
 }
 //# sourceMappingURL=index.js.map

@@ -10,11 +10,15 @@ export type Allocation = {
     note: string;
 };
 export declare function allocateCounts(value: string | undefined, segments: string[]): Allocation;
-export type AcvReading = {
+export declare function readAmount(text: string): {
     value: number | null;
+    prefix: string;
+    label: string;
+};
+export type AcvReading = ReturnType<typeof readAmount> & {
     issue: string;
 };
-/** One annual amount in US dollars, or a plain reason why the deal size was not used. Ranges are refused earlier. */
+/** Market sizing needs one annual amount. Never infer a contract period or exchange rate. */
 export declare function readAcv(text: string): AcvReading;
 export {};
 //# sourceMappingURL=anchor-sizing.d.ts.map
