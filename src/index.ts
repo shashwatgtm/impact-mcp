@@ -1082,8 +1082,10 @@ function trimDecimals(x: number): string {
   const s = (Math.round(x * 100) / 100).toString();
   return /\./.test(s) ? s : `${s}.0`;
 }
-function formatMoney(prefix: string) {
-  const full = (v: number) => prefix + Math.round(v).toLocaleString('en-US');
+function formatMoney(prefix: string, dealSize: number | null) {
+  // Keep cents for fractional prices and the existing whole amounts for integer prices.
+  const maximumFractionDigits = Number.isInteger(dealSize) ? 0 : 2;
+  const full = (v: number) => prefix + v.toLocaleString('en-US', { maximumFractionDigits });
   function compact(v: number): string {
     if (v >= 1e9) return prefix + trimDecimals(v / 1e9) + 'B';
     if (v >= 1e6) return prefix + trimDecimals(v / 1e6) + 'M';
@@ -2277,7 +2279,7 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
       const cycleGiven = (args.sales_cycle || '').trim();
       const acvRead = readAcv(acvGiven);
       const acvNumber = acvRead.value;
-      const { full, compact } = formatMoney(acvRead.prefix);
+      const { full, compact } = formatMoney(acvRead.prefix, acvNumber);
       const ctx = readContext(undefined, { core: [args.product_description], buyer: segments });
       const v = ctx.v;
 
@@ -3949,7 +3951,9 @@ function checkRequiredInputs(name: string, args: Record<string, unknown> | undef
   }
   for (const key of MONEY_TEXT[name] ?? []) {
     const raw = args?.[key];
-    if (typeof raw === "string" && NEGATIVE_AMOUNT.test(raw)) problems.push(`${key} must not contain a negative amount`);
+    if (typeof raw !== "string") continue;
+    if (NEGATIVE_AMOUNT.test(raw)) problems.push(`${key} must not contain a negative amount`);
+    else if (readAmount(raw).ambiguous) problems.push(`${key} is unclear. Please give one amount without thousands separators and use a decimal point for any fraction`);
   }
   for (const key of METRIC_TEXT[name] ?? []) {
     const raw = args?.[key];

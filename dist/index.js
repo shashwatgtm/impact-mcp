@@ -1246,8 +1246,10 @@ function trimDecimals(x) {
     const s = (Math.round(x * 100) / 100).toString();
     return /\./.test(s) ? s : `${s}.0`;
 }
-function formatMoney(prefix) {
-    const full = (v) => prefix + Math.round(v).toLocaleString('en-US');
+function formatMoney(prefix, dealSize) {
+    // Keep cents for fractional prices and the existing whole amounts for integer prices.
+    const maximumFractionDigits = Number.isInteger(dealSize) ? 0 : 2;
+    const full = (v) => prefix + v.toLocaleString('en-US', { maximumFractionDigits });
     function compact(v) {
         if (v >= 1e9)
             return prefix + trimDecimals(v / 1e9) + 'B';
@@ -2469,7 +2471,7 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             const cycleGiven = (args.sales_cycle || '').trim();
             const acvRead = (0, anchor_sizing_ts_1.readAcv)(acvGiven);
             const acvNumber = acvRead.value;
-            const { full, compact } = formatMoney(acvRead.prefix);
+            const { full, compact } = formatMoney(acvRead.prefix, acvNumber);
             const ctx = readContext(undefined, { core: [args.product_description], buyer: segments });
             const v = ctx.v;
             // Run 21c, owner decision D94: when the user gives all three of their own customers, the pain their customers describe and a deal size (and a list of segments),
@@ -4171,8 +4173,12 @@ function checkRequiredInputs(name, args) {
     }
     for (const key of MONEY_TEXT[name] ?? []) {
         const raw = args?.[key];
-        if (typeof raw === "string" && NEGATIVE_AMOUNT.test(raw))
+        if (typeof raw !== "string")
+            continue;
+        if (NEGATIVE_AMOUNT.test(raw))
             problems.push(`${key} must not contain a negative amount`);
+        else if ((0, anchor_sizing_ts_1.readAmount)(raw).ambiguous)
+            problems.push(`${key} is unclear. Please give one amount without thousands separators and use a decimal point for any fraction`);
     }
     for (const key of METRIC_TEXT[name] ?? []) {
         const raw = args?.[key];

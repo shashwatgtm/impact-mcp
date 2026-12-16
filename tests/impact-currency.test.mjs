@@ -17,6 +17,7 @@ const base = {
 };
 
 // Each segment has 1,000 companies. 40% match and 5% of those are in reach.
+const at10k = ["10,000,000", "4,000,000", "200,000", "10.0M", "4.0M", "0.20M"];
 const at42k = ["42,000,000", "16,800,000", "840,000", "42.0M", "16.8M", "0.84M"];
 const at400k = ["400,000,000", "160,000,000", "8,000,000", "400.0M", "160.0M", "8.0M"];
 const at18Lakh = ["1,800,000,000", "720,000,000", "36,000,000", "1.8B", "720.0M", "36.0M"];
@@ -32,6 +33,11 @@ for (const [deal, prefix, tam, sam, som, shortTam, shortSam, shortSom] of [
   ["INR 42k", "₹", ...at42k],
   ["GBP 42k", "£", ...at42k],
   ["€42k", "€", ...at42k],
+  ["€10.000", "€", ...at10k],
+  ["10.000 EUR", "€", ...at10k],
+  ["€1.250.000", "€", "1,250,000,000", "500,000,000", "25,000,000", "1.25B", "500.0M", "25.0M"],
+  ["€10,5", "€", "10,500", "4,200", "210", "10,500", "4,200", "210"],
+  ["€1.250,50", "€", "1,250,500", "500,200", "25,010", "1.25M", "0.50M", "25,010"],
   ["42k EUR", "€", ...at42k],
   ["AED 42k", "AED ", ...at42k],
   ["USD 42k", "$", ...at42k],
@@ -86,4 +92,38 @@ test("impact_identify_champions flags a price without a currency", async () => {
   assert.match(answer, /42k per month/);
   assert.match(answer, /currency was not given/i);
   assert.doesNotMatch(answer, /[$₹€£]/);
+});
+
+test("impact_anchor_market keeps Singapore grouping after reading euro grouping", async () => {
+  const euro = await call("impact_anchor_market", { ...base, average_deal_size: "€10.000" });
+  const singapore = await call("impact_anchor_market", base);
+  assert.match(euro, /market value €10,000,000 from your counts and deal size/);
+  assert.match(singapore, /market value S\$400,000,000 from your counts and deal size/);
+  assert.doesNotMatch(singapore, /€/);
+});
+
+test("impact_anchor_market keeps cents when the deal size has a decimal comma", async () => {
+  const answer = await call("impact_anchor_market", { ...base, company_counts: "1 each", average_deal_size: "€10,50" });
+  assert.match(answer, /market value €10\.5 from your counts and deal size/);
+  assert.match(answer, /TAM = €10\.5 \(/);
+  assert.match(answer, /SOM = €0\.21 \(/);
+});
+
+test("impact_identify_champions reads a grouped euro price and keeps the period", async () => {
+  const answer = await call("impact_identify_champions", { ...champion, price_point: "€1.250,50 per month" });
+  assert.match(answer, /€1\.250,50 per month \(€1,250\.50\)/);
+  assert.doesNotMatch(answer, /\$/);
+});
+
+for (const deal of ["10.000", "€1.23.456", "€1,25,00", "€1.250k", "€10.000 or €20.000"]) {
+  test(`impact_anchor_market asks for clarification instead of sizing ${deal}`, async () => {
+    const answer = await call("impact_anchor_market", { ...base, average_deal_size: deal });
+    assert.match(answer, /without thousands separators/i);
+    assert.doesNotMatch(answer, /market value|[TS][AO]M =/i);
+  });
+}
+
+test("impact_identify_champions asks about unclear price separators", async () => {
+  const answer = await call("impact_identify_champions", { ...champion, price_point: "€1.23.456 per year" });
+  assert.match(answer, /without thousands separators/i);
 });

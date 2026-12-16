@@ -11,9 +11,15 @@ export type Allocation = {
 };
 export declare function allocateCounts(value: string | undefined, segments: string[]): Allocation;
 export declare function readAmount(text: string): {
-    value: number | null;
+    value: null;
     prefix: string;
     label: string;
+    ambiguous: boolean;
+} | {
+    value: number;
+    prefix: string;
+    label: string;
+    ambiguous: boolean;
 };
 export type AcvReading = ReturnType<typeof readAmount> & {
     issue: string;

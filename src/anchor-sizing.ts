@@ -109,20 +109,50 @@ const multipliers: Record<string, number> = {
   l: 1e5, lac: 1e5, lakh: 1e5, cr: 1e7, crore: 1e7,
 };
 
+// Validate the entire number before removing separators. A comma followed by
+// three digits is grouping, while one or two digits can be a fractional price.
+function priceNumber(raw: string, prefix: string, scaled: boolean): number | null {
+  if (/^\d+(?:[.,]\d{1,2})?$/.test(raw)) return Number(raw.replace(',', '.'));
+  // With a multiplier, a single group of three could also be a fraction.
+  if (scaled && /^\d{1,3}[.,]\d{3}$/.test(raw)) return null;
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(raw) ||
+      (prefix === '₹' && /^\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?$/.test(raw))) {
+    return Number(raw.replaceAll(',', ''));
+  }
+  if (/^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(raw)) {
+    // A lone dot needs the euro currency cue to distinguish grouping from a fraction.
+    if (prefix !== '€' && /^\d+\.\d{3}$/.test(raw)) return null;
+    return Number(raw.replaceAll('.', '').replace(',', '.'));
+  }
+  if (/^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d{1,2})?$/.test(raw)) {
+    return Number(raw.replace(/[ \u00a0\u202f]/g, '').replace(',', '.'));
+  }
+  return null;
+}
+
 export function readAmount(text: string) {
-  const cleaned = text.replace(/,/g, '');
-  const match = cleaned.match(/(\d+(?:\.\d+)?)\s*(k|m|mn|b|bn|thousand|million|billion|l|lacs?|lakhs?|cr|crores?)?\b/i);
+  const match = text.match(/(\d+(?:[., \u00a0\u202f]+\d+)*)(?:\s*(k|m|mn|b|bn|thousand|million|billion|l|lacs?|lakhs?|cr|crores?)\b)?/i);
   const unit = (match?.[2] || '').toLowerCase().replace(/s$/, '');
   const indianScale = ['l', 'lac', 'lakh', 'cr', 'crore'].includes(unit);
   const prefix = currencyPrefix(text, indianScale);
-  const value = match ? Math.round(Number(match[1]) * (multipliers[unit] ?? 1)) : null;
-  // Keep the original price and period. Only expand a single unambiguous amount.
-  let label = text;
-  if (value !== null && !prefix) label += '. The currency was not given.';
-  if (match && indianScale && value !== null && !/\d/.test(cleaned.replace(match[0], ''))) {
-    label += ` (${prefix}${value.toLocaleString('en-US')})`;
+  // In free text, digits in punctuation or identifiers need a currency or unit
+  // to count as a price. A standalone number is also a valid price.
+  if (!match || (!prefix && !unit && !/(?:^|[\s:=])\d/.test(text))) {
+    return { value: null, prefix, label: text, ambiguous: false };
   }
-  return { value, prefix, label };
+  const number = priceNumber(match[1], prefix, !!unit);
+  const value = number === null ? null : number * (multipliers[unit] ?? 1);
+  if (value === null || !Number.isFinite(value) || /\d.*\bor\b.*\d/i.test(text)) {
+    return { value: null, prefix, label: text, ambiguous: true };
+  }
+  // Keep the original price and period. Show how a grouped euro price was read.
+  let label = text;
+  if (!prefix) label += '. The currency was not given.';
+  if ((indianScale || (prefix === '€' && !unit)) && !/\d/.test(text.replace(match[0], ''))) {
+    const amount = value.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 });
+    if (indianScale || match[1] !== amount) label += ` (${prefix}${amount})`;
+  }
+  return { value, prefix, label, ambiguous: false };
 }
 
 export type AcvReading = ReturnType<typeof readAmount> & { issue: string };
