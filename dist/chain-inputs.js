@@ -41,6 +41,8 @@ function validateChain(value, schema, path = 'Brief') {
     if (typeof value === 'string') {
         if (value.trim().length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? 12000))
             return [`${path}: supply complete text within the stated length.`];
+        if ((0, escape_inputs_ts_1.hasUnsafeMarker)(value))
+            return [`${path}: supply plain text without code expressions.`];
         if ((0, escape_inputs_ts_1.quoteIfInstruction)(value) !== value)
             return [`${path}: supply facts without instructions to the assistant.`];
         // Refuse markup rather than changing an immutable proof sentence during escaping.

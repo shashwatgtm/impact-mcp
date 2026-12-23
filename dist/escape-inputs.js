@@ -28,6 +28,7 @@ exports.escapePiece = escapePiece;
 exports.dropLoneBackslash = dropLoneBackslash;
 exports.escapeText = escapeText;
 exports.quoteIfInstruction = quoteIfInstruction;
+exports.hasUnsafeMarker = hasUnsafeMarker;
 exports.cleanDeep = cleanDeep;
 exports.escapeDeep = escapeDeep;
 exports.jsonInert = jsonInert;
@@ -396,6 +397,11 @@ function escapeText(input) {
 // fields into one sentence; escaping them again would show doubled backslashes).
 function quoteIfInstruction(text) {
     return looksLikeInstruction(text) && !QUOTED.test(text) ? `“${text}”` : text;
+}
+// A structured brief is copied verbatim. Refuse expressions before they can
+// reach either a handoff or the ordinary Markdown rendering path.
+function hasUnsafeMarker(text) {
+    return /\{\{[^{}]+\}\}|\$\{[^{}]+\}/.test(text);
 }
 // Hidden characters only (what the input checks read: a value of hidden characters alone counts as empty, as before).
 function cleanDeep(value) {

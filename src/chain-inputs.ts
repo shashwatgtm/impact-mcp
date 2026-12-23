@@ -1,4 +1,4 @@
-import { cleanDeep, quoteIfInstruction } from './escape-inputs.ts';
+import { cleanDeep, hasUnsafeMarker, quoteIfInstruction } from './escape-inputs.ts';
 // Validation for new chain tools only. Existing tool contracts are untouched.
 export type Node = { type: string; properties?: Record<string, Node>; required?: string[]; enum?: readonly unknown[]; items?: Node; minItems?: number; maxItems?: number; minLength?: number; maxLength?: number; additionalProperties?: boolean; description?: string };
 export const textField = (description: string, maxLength = 4000): Node => ({ type: 'string', minLength: 1, maxLength, description });
@@ -23,6 +23,7 @@ export function validateChain(value: unknown, schema: Node, path = 'Brief'): str
   if (schema.enum && !schema.enum.includes(value)) return [`${path}: choose ${schema.enum.map(x => String(x).replace(/_/g, ' ')).join(', ')}.`];
   if (typeof value === 'string') {
     if (value.trim().length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? 12000)) return [`${path}: supply complete text within the stated length.`];
+    if (hasUnsafeMarker(value)) return [`${path}: supply plain text without code expressions.`];
     if (quoteIfInstruction(value) !== value) return [`${path}: supply facts without instructions to the assistant.`];
     // Refuse markup rather than changing an immutable proof sentence during escaping.
     if (cleanDeep(value) !== value || /[<>]/.test(value) || /```|~~~|!?\[[^\]]*\]\s*\(|^\s*#{1,6}\s/m.test(value)) return [`${path}: use plain text without markup or hidden controls.`];
