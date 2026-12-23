@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from '../../dist/index.js';
@@ -24,6 +25,28 @@ test('registered tools match the fixtures and the packaged server', () => {
     assert.equal(!!t.outputSchema, !!t._meta?.ui && t.name !== segment);
   }
   assert.throws(() => assert.deepEqual(names.slice(1), Object.keys(inputs).sort()), assert.AssertionError);
+});
+
+const inventory = readFileSync(new URL('./INVENTORY.md', import.meta.url), 'utf8');
+function verifyFields(heading, schema) {
+  const start = inventory.split('\n' + heading + '\n')[1];
+  assert.ok(start, heading);
+  const [required, optional] = start.trim().split('\n\n');
+  const names = line => [...line.matchAll(/`(\w+)`/g)].map(m => m[1]).sort();
+  assert.deepEqual(names(required), [...(schema.required ?? [])].sort(), heading);
+  assert.deepEqual([...names(required), ...names(optional)].sort(), Object.keys(schema.properties).sort(), heading);
+}
+
+test('inventory documents every required and optional parameter', () => {
+  for (const tool of tools) {
+    verifyFields('## ' + tool.name, tool.inputSchema);
+    for (const { path, spec } of fields(tool.inputSchema)) {
+      if (spec.type === 'object') verifyFields('### ' + path.join('.'), spec);
+    }
+  }
+  const altered = structuredClone(tools[0]);
+  altered.inputSchema.properties.undocumented = { type: 'string' };
+  assert.throws(() => verifyFields('## ' + altered.name, altered.inputSchema), assert.AssertionError);
 });
 
 const injections = {
@@ -57,6 +80,7 @@ function* cases(path, spec, required, original, container) {
   // and, separately, a value containing only invisible characters.
   const wrap = s => array ? [s] : object ? { ...original, [Object.keys(spec.properties)[0]]: s } : s;
   yield ['oversize', wrap('x'.repeat((spec.maxLength ?? 4000) + 1)), 'refusal'];
+  if (key === 'average_deal_size') yield ['range', '$100 to $500', 'refusal'];
   if (number) {
     yield ['lower bound', 0, 'refusal'];
     yield ['negative', -1, 'refusal'];
@@ -65,6 +89,7 @@ function* cases(path, spec, required, original, container) {
     yield ['numeric text', '25', 'success'];
   } else if (spec.enum) yield ['unknown choice', 'outside_enum', 'refusal'];
   else if (spec.maxItems) {
+    yield ['maximum items', Array.from({length: spec.maxItems}, (_, i) => 'manual review ' + i), 'success'];
     yield ['too many items', Array(spec.maxItems + 1).fill('manual review'), 'refusal'];
   } else if (object) yield ['unknown field', { ...original, extra: true }, 'refusal'];
   else if (key === 'confirmed') yield ['unconfirmed', false, 'refusal'];
@@ -98,10 +123,16 @@ for (const tool of tools) {
         assert.throws(() => verify(copy), assert.AssertionError);
       };
       breakRule(r => { r.content[0].text = 42; });
+      breakRule(r => { r.content[0].type = 'image'; });
+      breakRule(r => { r._meta = { ...r._meta, echo: injections.script }; });
       breakRule(r => { r.content[0].text = ' '; });
       breakRule(r => { r.content[0].text += '\n    at handler (index.js:11:4)'; });
       if (name === segment) {
         breakRule(r => { r.structuredContent.status = 'wrong'; });
+        breakRule(r => {
+          r.structuredContent.status = 'wrong';
+          r._meta.helixResults.chain = r.structuredContent;
+        });
         breakRule(r => { r._meta.helixResults.text += 'changed'; });
         breakRule(r => {
           r.structuredContent.steps[0].passed = 'tampered';
@@ -114,7 +145,9 @@ for (const tool of tools) {
           breakRule(r => { r.structuredContent.positioningAudit.kind = 'wrong'; });
           breakRule(r => { r.structuredContent.positioningAudit.draft[0] = 'tampered'; });
         }
-      } else breakRule(r => { r.structuredContent = { plainText: 'wrong' }; });
+      } else {
+        breakRule(r => { r.structuredContent = { plainText: 'wrong' }; });
+      }
     });
   }
   for (const { path, spec, required } of fields(tool.inputSchema)) {
