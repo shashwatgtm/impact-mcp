@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+
+// Stateless Helix MCP endpoints return JSON and accept tools/list without a session.
+async function main() {
+  if (process.argv.length !== 3) throw new Error('Usage: scripts/check-panel-addresses SERVER_URL');
+  const url = new URL(process.argv[2]);
+  const { LEGACY_PANEL_ADDRESSES } = await import('../dist/legacy-panel-addresses.js');
+  let id = 0;
+  async function rpc(method, params) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(`${method} HTTP ${response.status}`);
+    const message = await response.json();
+    if (message.error) throw new Error(`${method} ${message.error.code} ${message.error.message}`);
+    if (!message.result || message.result.isError) throw new Error(`${method} failed`);
+    return message.result;
+  }
+
+  const addresses = new Set();
+  const cursors = new Set();
+  let cursor;
+  do {
+    const page = await rpc('tools/list', { cursor });
+    for (const { _meta } of page.tools) {
+      for (const uri of [_meta?.ui?.resourceUri, _meta?.['openai/outputTemplate']]) {
+        if (uri !== undefined) addresses.add(uri);
+      }
+    }
+    cursor = page.nextCursor;
+    if (cursors.has(cursor)) throw new Error('tools/list repeated a cursor');
+    cursors.add(cursor);
+  } while (cursor);
+
+  if (!addresses.size) {
+    console.error('FAIL tools/list advertised no panel addresses');
+    process.exitCode = 1;
+  }
+  for (const { uri } of LEGACY_PANEL_ADDRESSES) addresses.add(uri);
+  for (const uri of addresses) {
+    try {
+      const { contents } = await rpc('resources/read', { uri });
+      if (!contents?.some(item => item.uri === uri && item.text?.trim())) {
+        throw new Error('Missing panel HTML at the requested URI');
+      }
+      console.log('PASS', uri);
+    } catch (error) {
+      console.error('FAIL', uri, error.message);
+      process.exitCode = 1;
+    }
+  }
+}
+
+main().catch(error => {
+  console.error('FAIL', error.message);
+  process.exitCode = 1;
+});

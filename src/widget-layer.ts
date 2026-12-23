@@ -14,10 +14,12 @@ import {
 import { widgetPayload } from "./widget-model.ts";
 import { WIDGET_HTML } from "./widget-document.ts";
 import { WIDGETS } from "./widget-registry.ts";
-// Keep the reviewed slice resource address stable while its widget document is unchanged.
-// Public production tools/list captured 2026-11-04 uses this address; unrelated reader builds must not change it.
-const resourceVersion = BUILD_PROFILE.profile === "slice" ? "6b8120611bee" : BUILD_PROFILE.buildHash;
-const uri = (name: string) => `ui://helix-wave3-${resourceVersion}/${name}.html`;
+import { LEGACY_PANEL_ADDRESSES } from "./legacy-panel-addresses.ts";
+
+const uri = (name: string) => name === "impact_full_audit"
+  ? "ui://helix/impact-full-audit/v1.html"
+  : `ui://helix-wave3-${BUILD_PROFILE.buildHash}/${name}.html`;
+
 export function attachWidgets(server: Server): void {
   const selected = BUILD_PROFILE.profile === "wave" ? WIDGETS : Object.fromEntries(Object.entries(WIDGETS).filter(([name]) => name === "impact_full_audit"));
   if (!Object.keys(selected).length) return;
@@ -82,7 +84,8 @@ export function attachWidgets(server: Server): void {
   });
   const readWidget = async (request: any) => {
     const entry = Object.entries(selected).find(
-      ([name]) => uri(name) === request.params.uri,
+      ([name]) => uri(name) === request.params.uri ||
+        LEGACY_PANEL_ADDRESSES.some(alias => alias.tool === name && alias.uri === request.params.uri),
     );
     if (!entry)
       throw new McpError(ErrorCode.InvalidParams, "Unknown result resource");

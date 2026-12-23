@@ -257,6 +257,18 @@ The npm package (stdio) and the hosted server run the same `createServer()` code
 
 The tool reference (https://impact.gtmhelix.com/docs/) is generated from the code. Where it differs from the parameter tables earlier in this README, the tool reference is correct.
 
+### Check panel addresses before a release
+
+From the repository root, run this command with Node.js 18 or later against the live server.
+
+```sh
+scripts/check-panel-addresses https://impact.gtmhelix.com/mcp
+```
+
+The check calls `tools/list`, then `resources/read` for every distinct panel address in either metadata field and every permanent alias. It prints each result and exits with a nonzero status on failure. It never calls a tool.
+
+Full Audit advertises `ui://helix/impact-full-audit/v1.html`. Clients can keep older addresses indefinitely. Append aliases to `src/legacy-panel-addresses.ts` and rebuild `dist`. Never remove an entry. Other Helix servers can copy the script unchanged and provide their own `LEGACY_PANEL_ADDRESSES` array of `{ tool, uri }` entries in `dist/legacy-panel-addresses.js`.
+
 ## Privacy Policy
 
 Full policy: <https://impact.gtmhelix.com/privacy/> (also in [PRIVACY.md](PRIVACY.md)).

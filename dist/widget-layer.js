@@ -11,10 +11,10 @@ const types_js_1 = require("@modelcontextprotocol/sdk/types.js");
 const widget_model_ts_1 = require("./widget-model.js");
 const widget_document_ts_1 = require("./widget-document.js");
 const widget_registry_ts_1 = require("./widget-registry.js");
-// Keep the reviewed slice resource address stable while its widget document is unchanged.
-// Public production tools/list captured 2026-11-04 uses this address; unrelated reader builds must not change it.
-const resourceVersion = build_profile_ts_1.BUILD_PROFILE.profile === "slice" ? "6b8120611bee" : build_profile_ts_1.BUILD_PROFILE.buildHash;
-const uri = (name) => `ui://helix-wave3-${resourceVersion}/${name}.html`;
+const legacy_panel_addresses_ts_1 = require("./legacy-panel-addresses.js");
+const uri = (name) => name === "impact_full_audit"
+    ? "ui://helix/impact-full-audit/v1.html"
+    : `ui://helix-wave3-${build_profile_ts_1.BUILD_PROFILE.buildHash}/${name}.html`;
 function attachWidgets(server) {
     const selected = build_profile_ts_1.BUILD_PROFILE.profile === "wave" ? widget_registry_ts_1.WIDGETS : Object.fromEntries(Object.entries(widget_registry_ts_1.WIDGETS).filter(([name]) => name === "impact_full_audit"));
     if (!Object.keys(selected).length)
@@ -77,7 +77,8 @@ function attachWidgets(server) {
         })),
     });
     const readWidget = async (request) => {
-        const entry = Object.entries(selected).find(([name]) => uri(name) === request.params.uri);
+        const entry = Object.entries(selected).find(([name]) => uri(name) === request.params.uri ||
+            legacy_panel_addresses_ts_1.LEGACY_PANEL_ADDRESSES.some(alias => alias.tool === name && alias.uri === request.params.uri));
         if (!entry)
             throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, "Unknown result resource");
         return {
