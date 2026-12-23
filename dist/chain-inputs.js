@@ -41,6 +41,8 @@ function validateChain(value, schema, path = 'Brief') {
     if (typeof value === 'string') {
         if (value.trim().length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? 12000))
             return [`${path}: supply complete text within the stated length.`];
+        if ((0, escape_inputs_ts_1.quoteIfInstruction)(value) !== value)
+            return [`${path}: supply facts without instructions to the assistant.`];
         // Refuse markup rather than changing an immutable proof sentence during escaping.
         if ((0, escape_inputs_ts_1.cleanDeep)(value) !== value || /[<>]/.test(value) || /```|~~~|!?\[[^\]]*\]\s*\(|^\s*#{1,6}\s/m.test(value))
             return [`${path}: use plain text without markup or hidden controls.`];
