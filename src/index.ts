@@ -3900,7 +3900,15 @@ const AMOUNT_RANGE = new RegExp(String.raw`\d\s*(?:[kmbl]|lacs?|lakhs?|cr|crores
 function checkValue(schema: SchemaNode, holder: Record<string, unknown> | unknown[], key: string | number, path: string, problems: string[]): void {
   const box = holder as Record<string | number, unknown>;
   const value = box[key];
-  if (value === undefined || value === null) return;
+  if (value === undefined || (value === null && !Array.isArray(holder))) return;
+  if (schema.type === "string" && typeof value !== "string") {
+    problems.push(`${path} must be text`);
+    return;
+  }
+  if (schema.type === "array" && !Array.isArray(value)) {
+    problems.push(`${path} must be a list`);
+    return;
+  }
   if (schema.properties && typeof value === "object" && !Array.isArray(value)) {
     for (const [k, p] of Object.entries(schema.properties)) checkValue(p, value as Record<string, unknown>, k, path ? `${path}.${k}` : k, problems);
     return;
