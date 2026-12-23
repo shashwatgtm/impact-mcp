@@ -1,6 +1,7 @@
 // Buyer fault fix (25 Nov 2026), built on branch commit b103283 ("Allocate company counts to individual IMPACT market
 // segments"). Company counts are given to segments only from the buyer's own words:
 // - "Segment: 900; Other segment: 300" gives each named segment its count (as before);
+// - "900 in total, 600 enterprise and 300 mid-market" gives the named counts only if the breakdown reconciles;
 // - "1,400 companies across both segments, split equally" gives each of the N segments 1,400 / N, when it divides into
 //   whole companies; "700 each" gives every segment 700;
 // - one bare number ("1,800") is the count for the recommended segment, as the input description says;
@@ -36,6 +37,31 @@ export function parseCountLines(value: unknown): Count[] {
 
 const key = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
+const breakdownLine = new RegExp('^' + total + ',\\s+(.+?)[.!]?$', 'i');
+const countedLabel = new RegExp('^(' + quantity + ')\\s+(.+)$', 'i');
+
+// Read a complete breakdown as a unit. Never assign the total or infer a missing remainder.
+function readBreakdown(raw: string, segments: string[]): Map<string, number> | null {
+  const match = breakdownLine.exec(raw);
+  if (!match) return null;
+  const parts = match[2].split(/,\s+(?:and\s+)?|\s+and\s+/i);
+  if (parts.length < 2 || parts.length !== segments.length) return null;
+  const named = new Map<string, number>();
+  let sum = 0;
+  for (const part of parts) {
+    const entry = countedLabel.exec(part);
+    if (!entry) return null;
+    const count = wholeCount(entry[1]);
+    if (count === null || !Number.isSafeInteger(count) || count <= 0) return null;
+    const label = key(entry[2]);
+    const matches = segments.filter(s => (' ' + key(s) + ' ').includes(' ' + label + ' '));
+    if (matches.length !== 1 || named.has(matches[0])) return null;
+    named.set(matches[0], count);
+    sum += count;
+  }
+  return Number.isSafeInteger(sum) && sum === wholeCount(match[1]) ? named : null;
+}
+
 export type Allocation = { named: Map<string, number>; recommendedOnly: number | null; unread: string[]; note: string };
 
 export function allocateCounts(value: string | undefined, segments: string[]): Allocation {
@@ -65,6 +91,8 @@ export function allocateCounts(value: string | undefined, segments: string[]): A
       return { named, recommendedOnly: null, unread: [], note: `You gave ${count.toLocaleString('en-US')} companies in each segment.` };
     }
   }
+  const breakdown = readBreakdown(raw, segments);
+  if (breakdown) return { named: breakdown, recommendedOnly: null, unread: [], note: '' };
   const lines = raw.split(/[;\n]/).map((x) => x.trim()).filter(Boolean);
   const rows = parseCountLines(raw);
   // The documented bare number denotes only the recommended segment.
