@@ -75,7 +75,7 @@ test('destination wins over seller headquarters',()=>assert.deepEqual(ids(seller
 test('market field wins over product location',()=>assert.deepEqual(ids({product_description:'Payment software in India',target_market:'UK'}),['uk']));
 test('London market reads as UK',()=>assert.deepEqual(ids(seller('Payment software selling to London banks')),['uk']));
 test('two countries in one region remain separate',()=>assert.deepEqual(readRegionContext(seller('Payment software selling in Singapore and Indonesia')).regions.map(r=>r.countries),[['SG'],['ID']]));
-const {REGION_DATA}=await import(pathToFileURL(modulePath('regions')));
+const {REGION_DATA,REGION_SOURCES}=await import(pathToFileURL(modulePath('regions')));
 const fields=['decision_approvers','sector_regulator','procurement_payment','data_privacy','buyer_language','proof','objections','sales_motion'];
 function withScopeFixture(fn){
  const empty=()=>Object.fromEntries(fields.map(f=>[f,[]]));
@@ -337,3 +337,37 @@ for(const [text,names,regionHeading] of [
 });
 for(const text of ['We do not sell lending software in Mexico.','We used to sell lending software in Japan.','Payment reconciliation software. Our competitor is based in Australia.'])
  test('Outside country not affirmed keeps the fixed region question: '+text,()=>assert.equal(regionNotes(seller(text)),NO_REGION_SUFFIX));
+
+for(const [country,code] of [['Tunisia','TN'],['Algeria','DZ']]){
+ test(country+' selects Middle East and Africa without borrowing country rules',()=>{
+  const args=seller(`We sell lending software in ${country}.`);
+  assert.deepEqual(ids(args),['middle-east']);
+  assert.deepEqual(jurisdictionIds(args),[code]);
+  const out=regionNotes(args);
+  assert.ok(out.includes(`### Middle East and Africa · ${country}`));
+  assert.ok(out.includes('No sourced note is available for this market and industry combination. No other country has been substituted.'));
+  assert.doesNotMatch(out,/Source:|Same source as above|outside the regions/);
+  assert.deepEqual(ids(seller(`We do not sell in ${country}.`)),[]);
+ });
+}
+test('North America is read as United States only with Canada and Mexico outside scope',()=>{
+ for(const market of ['North America','North American market']){
+  const out=regionNotes(seller(`We sell lending software in ${market}.`));
+  assert.match(out,/read North America as the United States only/);
+  assert.match(out,/Canada and Mexico are outside scope/);
+  assert.doesNotMatch(out,/Source:|Which buyer country/);
+ }
+ assert.doesNotMatch(regionNotes({market:'United States'}),/read North America/);
+});
+test('California keeps the January 2026 CCPA caveat only in source limitations',()=>{
+ const out=regionNotes({market:'California',your_sector:'vertical_saas'});
+ assert.match(out,/CCPA regulations/);
+ assert.doesNotMatch(out,/were not read|was not read/);
+ assert.match(out,/March 2023 text of section 7051/);
+ assert.match(out,/Confirm the current requirements/);
+ assert.match(REGION_SOURCES['HX:US-CA-CPPA-7051'].limitations,/1 January 2026.*not read/);
+});
+test('Regional context keeps the visible draft for owner review prefix',()=>{
+ const out=regionNotes({market:'California'});
+ assert.ok(out.trimStart().startsWith('## Region and industry context\n\nDraft for owner review.'));
+});

@@ -13345,7 +13345,7 @@ export const REGION_DATA: readonly RegionData[] = [
           "procurement_payment": [],
           "data_privacy": [
             {
-              "text": "California: the CCPA regulations (section 7051, March 2023 text) require the business's contract with a service provider to prohibit selling or sharing the personal information, name the specific business purposes, bar use outside the direct business relationship and require the same level of privacy protection. Expect California buyers to ask for these terms in the vendor contract; newer regulations effective 1 January 2026 were not read.",
+              "text": "California: the March 2023 text of section 7051 of the CCPA regulations required the business's contract with a service provider to prohibit selling or sharing the personal information, name the specific business purposes, bar use outside the direct business relationship and require the same level of privacy protection. Confirm the current requirements with the privacy reviewer before agreeing to contract terms.",
               "kind": "legal",
               "source_ids": [
                 "HX:US-CA-CPPA-7051"
