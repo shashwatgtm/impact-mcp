@@ -27,17 +27,19 @@ if (workerData?.benchmark === import.meta.url) {
     // as one full call and keep short measurements above coarse clock ticks.
     const quarters = [];
     const fullRuns = [];
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 7; round++) {
       if (round % 2 === 0) quarters.push(measure(quarter, 4));
       fullRuns.push(measure(input));
       if (round % 2 === 1) quarters.push(measure(quarter, 4));
     }
-    // A single collection can dominate a short call. Use the middle of the
-    // fixed samples for growth, while every full call must meet its CPU limit.
-    const median = runs => [...runs].sort((a, b) => a - b)[1];
+    // Collections can inflate several samples for allocation-heavy inputs.
+    // Compare the lower quartile of both fixed sets (second of seven), so a
+    // single unusually fast sample cannot decide the growth check either.
+    // Every full call still counts towards the peak CPU limit.
+    const lowerQuartile = runs => [...runs].sort((a, b) => a - b)[1];
     const total = clock(started);
     assert.ok((total.user + total.system) / 1000 < limitMs, "worker CPU budget exceeded");
-    parentPort.postMessage([median(quarters), median(fullRuns), Math.max(...fullRuns)]);
+    parentPort.postMessage([lowerQuartile(quarters), lowerQuartile(fullRuns), Math.max(...fullRuns)]);
   }
 }
 
@@ -73,5 +75,5 @@ export async function assertCpuBudget(moduleUrl, exportName, inputs, budgetMs) {
     assert.ok(large < 8 * Math.max(small, 5),
       `superlinear CPU growth on input ${index}: ${small.toFixed(2)} -> ${large.toFixed(2)} ms`);
   }
-  console.log(`timing CPU ms [median quarter, median full, peak full]: ${JSON.stringify(samples)}`);
+  console.log(`timing CPU ms [quarter p25, full p25, peak full]: ${JSON.stringify(samples)}`);
 }
