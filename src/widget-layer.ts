@@ -104,7 +104,7 @@ export function attachWidgets(server: Server): void {
             "openai/widgetDescription":
               entry[1] + " result with source text and table views.",
             "openai/widgetPrefersBorder": true,
-            ...(BUILD_PROFILE.domainEnabled && WIDGET_ORIGIN ? {"openai/widgetDomain": WIDGET_ORIGIN} : {}),
+            ...(entry[0] !== "impact_full_audit" && BUILD_PROFILE.domainEnabled && WIDGET_ORIGIN ? {"openai/widgetDomain": WIDGET_ORIGIN} : {}),
             "openai/widgetCSP": { connect_domains: [], resource_domains: [] },
             "openai/ui": { availableDisplayModes: ["inline", "fullscreen"] },
           },

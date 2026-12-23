@@ -95,7 +95,7 @@ function attachWidgets(server) {
                         },
                         "openai/widgetDescription": entry[1] + " result with source text and table views.",
                         "openai/widgetPrefersBorder": true,
-                        ...(build_profile_ts_1.BUILD_PROFILE.domainEnabled && widget_origin_ts_1.WIDGET_ORIGIN ? { "openai/widgetDomain": widget_origin_ts_1.WIDGET_ORIGIN } : {}),
+                        ...(entry[0] !== "impact_full_audit" && build_profile_ts_1.BUILD_PROFILE.domainEnabled && widget_origin_ts_1.WIDGET_ORIGIN ? { "openai/widgetDomain": widget_origin_ts_1.WIDGET_ORIGIN } : {}),
                         "openai/widgetCSP": { connect_domains: [], resource_domains: [] },
                         "openai/ui": { availableDisplayModes: ["inline", "fullscreen"] },
                     },
