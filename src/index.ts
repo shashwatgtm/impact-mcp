@@ -3901,6 +3901,11 @@ function checkValue(schema: SchemaNode, holder: Record<string, unknown> | unknow
   const box = holder as Record<string | number, unknown>;
   const value = box[key];
   if (value === undefined || (value === null && !Array.isArray(holder))) return;
+  // Match the hosted MCP limit for text, including array entries and numeric text.
+  if (typeof value === "string" && value.length > 4000) {
+    problems.push(`${path} is longer than 4,000 characters. Shorten it`);
+    return;
+  }
   if (schema.type === "string" && typeof value !== "string") {
     problems.push(`${path} must be text`);
     return;
