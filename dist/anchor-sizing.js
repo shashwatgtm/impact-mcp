@@ -32,6 +32,34 @@ function parseCountLines(value) {
     return rows;
 }
 const key = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+const breakdownLine = new RegExp('^' + total + ',\\s+(.+?)[.!]?$', 'i');
+const countedLabel = new RegExp('^(' + quantity + ')\\s+(.+)$', 'i');
+// Read a complete breakdown as a unit. Never assign the total or infer a missing remainder.
+function readBreakdown(raw, segments) {
+    const match = breakdownLine.exec(raw);
+    if (!match)
+        return null;
+    const parts = match[2].split(/,\s+(?:and\s+)?|\s+and\s+/i);
+    if (parts.length < 2 || parts.length !== segments.length)
+        return null;
+    const named = new Map();
+    let sum = 0;
+    for (const part of parts) {
+        const entry = countedLabel.exec(part);
+        if (!entry)
+            return null;
+        const count = wholeCount(entry[1]);
+        if (count === null || !Number.isSafeInteger(count) || count <= 0)
+            return null;
+        const label = key(entry[2]);
+        const matches = segments.filter(s => (' ' + key(s) + ' ').includes(' ' + label + ' '));
+        if (matches.length !== 1 || named.has(matches[0]))
+            return null;
+        named.set(matches[0], count);
+        sum += count;
+    }
+    return Number.isSafeInteger(sum) && sum === wholeCount(match[1]) ? named : null;
+}
 function allocateCounts(value, segments) {
     const raw = value?.trim() || '';
     const named = new Map();
@@ -62,6 +90,9 @@ function allocateCounts(value, segments) {
             return { named, recommendedOnly: null, unread: [], note: `You gave ${count.toLocaleString('en-US')} companies in each segment.` };
         }
     }
+    const breakdown = readBreakdown(raw, segments);
+    if (breakdown)
+        return { named: breakdown, recommendedOnly: null, unread: [], note: '' };
     const lines = raw.split(/[;\n]/).map((x) => x.trim()).filter(Boolean);
     const rows = parseCountLines(raw);
     // The documented bare number denotes only the recommended segment.

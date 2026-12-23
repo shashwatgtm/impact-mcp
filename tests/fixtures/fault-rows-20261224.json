@@ -1,0 +1,133 @@
+{
+  "L01-004": {
+    "A01": {
+      "input": {
+        "product_description": "Beryl Folio provides a contract renewal tracker for subscription vendors to route renewal exceptions to the account owner.",
+        "your_sector": "saas",
+        "customer_pain": "Renewal dates sit in three spreadsheets and late exceptions slip.",
+        "current_customers": "subscription vendors with 100 to 499 employees; 20 paying accounts",
+        "average_deal_size": "USD 36,000 per year",
+        "potential_segments": ["subscription vendors with 100 to 499 employees", "subscription vendors with 500 to 999 employees"],
+        "sales_cycle": "60 days",
+        "company_counts": "1400 companies across both segments, split equally.",
+        "percent_matching_icp": 40,
+        "year_one_share_percent": 5
+      },
+      "counts": [700, 700],
+      "usd": 36000
+    },
+    "A02": {
+      "input": {
+        "product_description": "Opal Clearing Desk provides a payment reconciliation service for regional payment processors.",
+        "your_sector": "fintech",
+        "customer_pain": "Bank and processor totals differ after reversals.",
+        "current_customers": "regional payment processors with 100 to 499 employees; 20 paying accounts",
+        "average_deal_size": "USD 48,000 per year",
+        "potential_segments": ["regional payment processors with 100 to 499 employees", "regional payment processors with 500 to 999 employees"],
+        "sales_cycle": "65 days",
+        "company_counts": "800 companies across both segments, split equally.",
+        "percent_matching_icp": 40,
+        "year_one_share_percent": 5
+      },
+      "counts": [400, 400],
+      "usd": 48000
+    },
+    "A03": {
+      "input": {
+        "product_description": "Kestrel Route Desk books dock slots for regional 3PL warehouses",
+        "your_sector": "logistics_tech",
+        "average_deal_size": "$30K",
+        "potential_segments": ["Regional 3PL warehouses", "Cold chain operators"],
+        "company_counts": "Regional 3PL warehouses: 900; Cold chain operators: 300",
+        "percent_matching_icp": 25,
+        "year_one_share_percent": 2
+      },
+      "counts": [900, 300],
+      "usd": 30000
+    },
+    "A04": {
+      "input": {
+        "product_description": "Kestrel Route Desk books dock slots for regional 3PL warehouses",
+        "your_sector": "logistics_tech",
+        "average_deal_size": "$30K",
+        "potential_segments": ["Regional 3PL warehouses", "Cold chain operators"],
+        "company_counts": "2,400 split evenly between the two segments",
+        "percent_matching_icp": 25,
+        "year_one_share_percent": 2
+      },
+      "counts": [1200, 1200],
+      "usd": 30000
+    },
+    "A05": {
+      "input": {
+        "product_description": "Slate Fibre Assure monitors SLAs on enterprise fibre links",
+        "your_sector": "telecom",
+        "average_deal_size": "$22,000",
+        "potential_segments": ["Enterprise campuses", "Mid-market branch networks"],
+        "company_counts": "about 900 in total, 600 enterprise and 300 mid-market",
+        "percent_matching_icp": 30,
+        "year_one_share_percent": 3
+      },
+      "counts": [600, 300],
+      "usd": 22000
+    },
+    "A06": {
+      "input": {
+        "product_description": "Harbour Shift Desk runs managed L1 service desks",
+        "your_sector": "ites",
+        "average_deal_size": "$60K",
+        "potential_segments": ["Regional banks", "Insurance carriers", "Retail chains"],
+        "company_counts": "3,000 companies across all three segments, split equally",
+        "percent_matching_icp": 20,
+        "year_one_share_percent": 1
+      },
+      "counts": [1000, 1000, 1000],
+      "usd": 60000
+    },
+    "A09": {
+      "input": {
+        "product_description": "Cobalt Build Ledger keeps a release audit trail for software teams",
+        "your_sector": "software",
+        "average_deal_size": "$18,000",
+        "potential_segments": ["Software teams of 50 to 200 engineers", "Software teams of 200 to 1,000 engineers"],
+        "company_counts": "1,401 companies split equally across both segments",
+        "percent_matching_icp": 35,
+        "year_one_share_percent": 2
+      },
+      "counts": null
+    }
+  },
+  "L01-004 guards": {
+    "A05-reversed": {
+      "company_counts": "about 900 in total, 300 mid-market and 600 enterprise",
+      "counts": [600, 300]
+    },
+    "A05-mismatch": {
+      "company_counts": "about 900 in total, 600 enterprise and 200 mid-market"
+    },
+    "A05-duplicate": {
+      "company_counts": "about 900 in total, 600 enterprise and 300 enterprise"
+    },
+    "A05-ambiguous": {
+      "potential_segments": ["Enterprise campuses", "Enterprise branch networks"],
+      "company_counts": "about 900 in total, 600 enterprise and 300 branch networks"
+    },
+    "A05-unreadable": {
+      "company_counts": "about 900 in total, 600 enterprise and several mid-market"
+    }
+  },
+  "L01-011": {
+    "A01": { "deal": "12 cr", "amount": 120000000 },
+    "A02": { "deal": "12cr", "amount": 120000000 },
+    "A03": { "deal": "1.2 cr", "amount": 12000000 },
+    "A04": { "deal": "120 L", "amount": 12000000 },
+    "A05": { "deal": "12 crores", "amount": 120000000 }
+  },
+  "L01-013": {
+    "A01": { "deal": "EUR 10.000", "amount": 10000 },
+    "A02": { "deal": "EUR 20.000", "amount": 20000 },
+    "A03": { "deal": "EUR 10.000,50", "amount": 10000.50 },
+    "A04": { "deal": "EUR 1.000.000", "amount": 1000000 },
+    "A05": { "deal": "EUR 10000", "amount": 10000 }
+  }
+}
