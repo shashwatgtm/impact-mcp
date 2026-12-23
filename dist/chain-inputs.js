@@ -4,6 +4,7 @@ exports.paragraphs = exports.textField = void 0;
 exports.validateChain = validateChain;
 exports.isoDate = isoDate;
 exports.httpsUrl = httpsUrl;
+const escape_inputs_ts_1 = require("./escape-inputs.js");
 const textField = (description, maxLength = 4000) => ({ type: 'string', minLength: 1, maxLength, description });
 exports.textField = textField;
 function validateChain(value, schema, path = 'Brief') {
@@ -41,7 +42,7 @@ function validateChain(value, schema, path = 'Brief') {
         if (value.trim().length < (schema.minLength ?? 0) || value.length > (schema.maxLength ?? 12000))
             return [`${path}: supply complete text within the stated length.`];
         // Refuse markup rather than changing an immutable proof sentence during escaping.
-        if (/[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(value) || /```|~~~|!?\[[^\]]*\]\s*\(|^\s*#{1,6}\s/m.test(value))
+        if ((0, escape_inputs_ts_1.cleanDeep)(value) !== value || /[<>]/.test(value) || /```|~~~|!?\[[^\]]*\]\s*\(|^\s*#{1,6}\s/m.test(value))
             return [`${path}: use plain text without markup or hidden controls.`];
     }
     return [];
