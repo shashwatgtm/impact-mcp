@@ -11,6 +11,17 @@ export const profileOverrides = [
   ...(profile === 'wave' ? waveTools : []),
 ];
 
+// b2526a5 and 33d7b08 pin slice/meta. For the other presentations, the full
+// result hashes agree at 9d8fa514 and d4d05f75. c959255 adds the Audit reader,
+// 13f5a81 and 04c7607 place display data in metadata or structured content.
+const answers = JSON.parse(readFileSync(new URL('../fixtures/profile-answers.json', import.meta.url)));
+export function expectedAnswerHash(tool, scenario, original) {
+  if (!profileOverrides.includes(tool)) return original;
+  if (profile === 'current') return answers.current[tool][scenario];
+  if (tool === auditName) return answers.auditFull[tool][scenario];
+  return answers[payload === 'full' ? 'waveFull' : 'waveMeta'][tool][scenario];
+}
+
 function applyProfile(tools) {
   const audit = tools.find(tool => tool.name === auditName);
   if (profile === 'current') {

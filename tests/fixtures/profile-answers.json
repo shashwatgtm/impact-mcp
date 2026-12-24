@@ -1,0 +1,106 @@
+{
+  "current": {
+    "impact_full_audit": {
+      "chain": "d71dd0b29bf2612e01958feb16f12ba8e240a0ca01f3347841bbb4b5ab42494b",
+      "logistics-tech": "ff75cc96cb8dd169afa8883db2e0ea830170f11f7ec58ecdda6756bf4878437e",
+      "fintech": "4669c09513e419ccf580449096f1a729619bffa7145dbd8fe2156202a9897e4b",
+      "saas": "0c918e564bad55f0e9e54986f49f22eee36ad24d9717cb8cf32910fe91e08bc9",
+      "vertical-saas": "47ea5cbda5b0f2af7caf0aeb5996382eb2b7b22d0e7cf5bc1f6785c9bc46e690",
+      "ai-native": "1a40123a84bb015e819cce4bee3337658b84a709eb635636001db7225df5ceb6",
+      "ites": "57c126707e46fff9e123d1406cb1a3efd02b853080e9ecf4708c11067d24dfe2",
+      "telecom": "8f147f37274bdd6d32c5931ca06c66ef225f28150c17d50f880a849de1b5669b",
+      "software": "ef6c493c3270513914c8a9f045707194f550f020b57dfaa0fe8a959c94a186c6",
+      "cybersecurity": "8f8ab1d56138ac7fc07d9a7e5e8d4858096e4d26d90550752e1a18ce8048a247"
+    }
+  },
+  "waveMeta": {
+    "impact_identify_champions": {
+      "chain": "8a6c75c6fb21e18303029527aba97686750549db9852a01e6e9417e5e8089ff1",
+      "logistics-tech": "2c31aa10f1f090cee1c3cb6ff9cfb468f343a296b7716372af5ce090e2d71d6a",
+      "fintech": "c57290829b656c7a37e65bebba77652aab2cb7eee06f0844a4caf665ab085729",
+      "saas": "a618be55f77a895d5746575f3b38105049ff97068d330fb0f21f3fedfbe1d9e8",
+      "vertical-saas": "056df609519706a326fe673556944ac4a7c9535c7dc492b74c048778bc8f0868",
+      "ai-native": "f1285c6a4b295c7385e0b38696c2cb8ed32fdd076e6a40e9151f8df6dcbed8a2",
+      "ites": "c0d52cf08942e2de52d28d09c0abe320924c252542bc938f58cc9332b3ba49c4",
+      "telecom": "cd5a57d061940235e699d1a5d65cadeecb26aeedd8b0c08dc8f1ad7b440e407a",
+      "software": "526352608c967719e49b7a3a0eb6902d42d4c21380e4c435f1393cd02f6fd2e0",
+      "cybersecurity": "10466fdc83a0ad06eb4451848b0511bccb6a06e2b15c02a1d49acb21c3734109"
+    },
+    "impact_map_alternatives": {
+      "chain": "a188cccd146a3f20dd7d8d9b1f5b0797a02a7779899f88813beacfbd000efba6",
+      "logistics-tech": "775946c07b8dc6545bc671e41c4d268b3e691fb2a7f7e611a985d3d3d770d3de",
+      "fintech": "30cd178ba1dcdcb718c33469132cacaa254ab5082d3fe5a63d1ee6d5a7a0c360",
+      "saas": "219c0fdae7711377ee85dddb3300bf6fda217697bff2acb8b6cb9b72642420a2",
+      "vertical-saas": "310ad7fd26d8a38b37e10614a23d031834acbf90a40f0076830076c604372111",
+      "ai-native": "d3eede338b933763daf63c560867f92b75587c2a9ec60550b1e746f378fa9b1d",
+      "ites": "20a9d26b977d69e69214c2cce1bb70237761c90c3ac3f3e7110b55306d930f6b",
+      "telecom": "d0b664b50ab0936f79a27165628b1ff53c910e9fb8decdf4f17df7a88425b6aa",
+      "software": "ba1aa8335f91f14fa7a6c24b7ea5986a32caeb641b59d950c1343ad3cfcb299d",
+      "cybersecurity": "3616b756758af92a5a645be22fa5651f7706be5c6e7bfefacd5d2faaba7a6497"
+    },
+    "impact_anchor_market": {
+      "chain": "490d03b1bfcdf9762e12c645d5c8023adfd28f0665dc22f56c0950536ff642f8",
+      "logistics-tech": "8cab9d75f2daaa4ff03e1a6db3ff6b0c322c2c9933360cdfafda4df785d6e5bf",
+      "fintech": "4e96653491ecbf2211879b52154871d7d1f74037d373c0d6443ec811822f16b5",
+      "saas": "964be73a346765540e9ac323bb42b8d3a45aee8232d33d71ef3e3a67eba08080",
+      "vertical-saas": "795b970861a9abc0970101ddd31a26526aa5e75414975f01062a958f56e439dd",
+      "ai-native": "a72a40cabba5887112c4ec69189598647e8a616ec735c39626ac0db61c6ead4d",
+      "ites": "9d0bd8d9ac94cc19eb36abd0a0d81e610b0c9030b1166c6f6d8cb2df976c28e5",
+      "telecom": "72da318755c83f530d063b29b3f5a1fe4bab53dc39c22a49b88c162f6ecf4e6f",
+      "software": "206bcd41df52418780edd4fdfa56edd2c52ff52622e30fc94ed3b6bc3adc0315",
+      "cybersecurity": "d9169e543d7dfe3d0ea09eaf9baea62eeae38cda1b2c4073d1f3704dfe418074"
+    }
+  },
+  "waveFull": {
+    "impact_identify_champions": {
+      "chain": "5384185b24efce52a7dae0dc7ff11fb6225c7af7af7c9e34ebf95a639eb6adc0",
+      "logistics-tech": "133f395c2e12e11c0ce926d90d4acbe9a192d341cfa8c7606830440a5db58c52",
+      "fintech": "a071bfa445ad99970b35a1d78616c8e41ab07e725e6375726c4200955b4716cf",
+      "saas": "74a70f7ace8e1415efd3b38644b9927c942321e144870ae9dde444a2f9a1dac0",
+      "vertical-saas": "49d39daf1c71181ed67e1e35c32d062e1d4c24d77f314f9a0806663a812b3cc3",
+      "ai-native": "a4610246abd38fe170d4df1768d122e17feb64187562ee76bb9084e825288533",
+      "ites": "aa13450ac1395ac4a0cb16beb5f8aa3339a8fe77b22fa3e65f06afa0da90970d",
+      "telecom": "0da2b53c1aea497101f59b8cb08f642a41dde4d43c3bf7a996055fae7a80e1b3",
+      "software": "f8f9c56c4f520f68ba0a6bc4e055b7fd07f1f93e23f7a9b5104129fead4706c6",
+      "cybersecurity": "b62890390365788a77a174bb826434b39a91207d34c77ccb0fa043da25a114f1"
+    },
+    "impact_map_alternatives": {
+      "chain": "ec4cfc20175205492ca9b38106d9f7af2f65870eb53a8b8eca8a165615b8310f",
+      "logistics-tech": "99a065e0193fca219d2b91fde0497b0d55f98799cfe218793d4d1964eb46f155",
+      "fintech": "10f360c7f0cb9dd2178f42bf0ad83cd7e7fe52dc2dc819120834497708ee0198",
+      "saas": "537c5bfb0e93fc918685e12b2cc4dd7fba1321d0b27457fa47b5e4bd9b6622db",
+      "vertical-saas": "58a12304f6f5d5ec69982dbd764a7cce82f0271a6330812ac9b3db69af82edb5",
+      "ai-native": "34b5e4d7cb9f88c866cc32b3dd855a75c84c3cf0c94b293ccd1c5e8458ffe124",
+      "ites": "2c410e7aaa8a375486de9b38eac5fe5c8cba27db1282d8b0c7d6e5085eee3fb2",
+      "telecom": "a2c933c6ceb2b97b9488ebfcb5cbe069f6351d9ecb738fc7ac97c1abe97d2553",
+      "software": "70f62c4c3526769244a4443a283f38d1671cd8351804b32d1d676ec1359796e6",
+      "cybersecurity": "0054b54ce5e682df364f12e06e125423cb8015f34445a1f4b051b4a54a635049"
+    },
+    "impact_anchor_market": {
+      "chain": "07a332fe417f0afc6b27ea4a88062eb94a81a88d8360600ad1d96b384e71a365",
+      "logistics-tech": "d3e85f143a865f4a2960024b0160c38249650f76ab3d263274cf09e855557dc0",
+      "fintech": "03d86900adf36b342f5ff580700f4a5900f0a00c663b75fc2b83d7a1cea5ffcc",
+      "saas": "6fe60b6694b24d09ba16cf0d5db4afe120aec1ba0e741d2ca06508fe4bdaceae",
+      "vertical-saas": "0e9f2f23c136f3f3c2e58d4efbce6f50b28a880f32f1659cd0d23d078c0c5541",
+      "ai-native": "356f389fe036711fecca5306f06bce6ccf96bd55269268b218b56f3c7d9ec895",
+      "ites": "4a98f01407c79240348a463cf25671e13e3b219c973c8a6c72a8da2f40d500e0",
+      "telecom": "0f868dccdfcc4cc5a36c0756a55405e398b565beab7dc1862242298f7fe8addc",
+      "software": "1cc6beb14ed70eea8988794ce38de64a75099d416f0bd24b1d0688687178f61e",
+      "cybersecurity": "67db86019b07035e449f9cd4f95e57704c26629f4ebfd694b48184cc0c170267"
+    }
+  },
+  "auditFull": {
+    "impact_full_audit": {
+      "chain": "9a006bd5c2d03f4903388b55563b4a2354d0ee817c58338acfd0fce6773bbd98",
+      "logistics-tech": "5dcb5060b0937632694ee2dbfdf593c85f19aadec2abe8143387f1deff025d9d",
+      "fintech": "7d7ff0acb85edff793999ded9a62d2daed27ff11f0623586bb60c592e3687df0",
+      "saas": "df7e95e3073876d195aa9b4d09e8e194c6c7e80fcb5dae163e3109310081fd50",
+      "vertical-saas": "2815288fbb485ef04ee98a4ab90f2a96d812b93e859d8a03cf0a1d29270a54c5",
+      "ai-native": "353fdffaf6e74e1030fe4444608b85fdf093f6da0e5bfc9f9f33417b7e108b31",
+      "ites": "54f72e938c3a7347af3a911f1f999355e9f16b0d28799cc5e1829bd64c92678c",
+      "telecom": "34df72190b8b12be9015d603cdbc071f9fa29acf0e8c191e1522385354858bd5",
+      "software": "944f01bfc98c4374607bf0109812c3814c49b182b3014e0a7c9d95bbe71e118f",
+      "cybersecurity": "0868de278e190f2580d09a7c54c047d17f000fb70d221f1532cfcef42c8a9f87"
+    }
+  }
+}

@@ -6,7 +6,7 @@ import handler from '../netlify/functions/mcp.mjs';
 import {regionNotes,NO_REGION_SUFFIX} from '../src/region-reader.ts';
 import {explainSector} from '../src/verticals.ts';
 import {seedCases,verticalCases,regionCases,rpc,caseArgs,sellerFields} from './p1-regions-cases.mjs';
-import { expectedHandoffInventory } from './helpers/segment-handoff-inventory.mjs';
+import { expectedAnswerHash, expectedHandoffInventory } from './helpers/segment-handoff-inventory.mjs';
 const baseline=JSON.parse(readFileSync(new URL('./fixtures/p1-regions-no-region-baseline.json',import.meta.url),'utf8'));
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const text=r=>r.content.filter(x=>x.type==='text').map(x=>x.text).join('\n');
@@ -17,7 +17,7 @@ test('Region wiring preserves the tool inventory with the seller handoff copy', 
   assert.deepEqual(await rpc(handler, 'tools/list'), expectedHandoffInventory());
 });
 for(const row of baseline.rows)test('No region byte parity and three runs: '+row.tool+' '+row.vertical,async()=>{
- for(let i=0;i<3;i++){const result=await rpc(handler,'tools/call',{name:row.tool,arguments:row.args});assert.ok(text(result).endsWith(NO_REGION_SUFFIX));assert.equal(hash(removeQuestion(result)),row.sha256);}
+ for(let i=0;i<3;i++){const result=await rpc(handler,'tools/call',{name:row.tool,arguments:row.args});assert.ok(text(result).endsWith(NO_REGION_SUFFIX));assert.equal(hash(removeQuestion(result)),expectedAnswerHash(row.tool,row.vertical,row.sha256));}
 });
 for(const [vertical,product]of verticalCases)for(const [region,alias]of regionCases)test('Regional exact same meaning opposite and three runs: '+vertical+' '+region,async()=>{
  assert.equal(explainSector({seller:[product]}).vertical?.id,vertical);
