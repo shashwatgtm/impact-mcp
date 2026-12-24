@@ -42,5 +42,5 @@ test("C-IMP-03 (updated for D94): the input descriptions say what is used", asyn
   const t = (await rpc("tools/list", {})).tools.find((x) => x.name === "impact_anchor_market");
   // Run 21c, D94: the customers hint now says when it ranks the segments (with customer_pain and average_deal_size); the sales cycle hint is unchanged.
   assert.equal(t.inputSchema.properties.current_customers.description, "Description of your current/best customers. With customer pain and average deal size it ranks the segments (the answer says which method it used); without them it is shown only and the keyword presets score the segments. Format is text. For example, \"manufacturers with 200 to 500 employees\".");
-  assert.equal(t.inputSchema.properties.sales_cycle.description, "Typical sales cycle length. Shown in the output; not used in the scoring");
+  assert.equal(t.inputSchema.properties.sales_cycle.description, "Typical sales cycle length. Shown in the output; not used in the scoring. Format is text. For example, \"60 days\".");
 });
