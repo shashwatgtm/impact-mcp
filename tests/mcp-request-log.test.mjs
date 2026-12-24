@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { BUILD_PROFILE } from '../dist/build-profile.js';
 import handler from '../netlify/functions/mcp.mjs';
 
 const marker = randomUUID();
@@ -81,7 +82,12 @@ test('a resources/read address is logged only in address form', async t => {
   }
   const legacy = 'ui://helix-wave3-6b8120611bee/impact_full_audit.html';
   const read = await request('resources/read', { uri: legacy });
-  assert.equal(read.result.contents[0].uri, legacy);
+  // 37632d3 logs valid address forms even when 1fa45a1 disables the panel.
+  if (BUILD_PROFILE.profile === 'current') {
+    assert.deepEqual(read.error, { code: -32602, message: 'MCP error -32602: Unknown result resource' });
+  } else {
+    assert.equal(read.result.contents[0].uri, legacy);
+  }
   for (const bad of ['ui://helix/' + marker + ' free text', 'ui://helix/results/v2.html\n' + marker, 'https://example.com/' + marker, '', 42]) {
     await request('resources/read', { uri: bad });
   }

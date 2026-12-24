@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { BUILD_PROFILE } from '../dist/build-profile.js';
 import { createServer } from '../dist/index.js';
 import { LEGACY_PANEL_ADDRESSES } from '../dist/legacy-panel-addresses.js';
 import { WIDGETS } from '../dist/widget-registry.js';
@@ -18,6 +19,12 @@ const HISTORY_ALIASES = [
   { tool: 'impact_full_audit', uri: 'ui://helix-wave3-36c31f41269e/impact_full_audit.html' },
 ];
 const MIME = 'text/html;profile=mcp-app';
+// 1fa45a1 selects no registry panels in current, only Audit in slice and all in wave.
+// 430630c accepts historical hashes only for tools with an active panel.
+const { profile, buildHash } = BUILD_PROFILE;
+const audit = 'impact_full_audit';
+const waveTools = ['impact_identify_champions', 'impact_map_alternatives', 'impact_anchor_market'];
+const active = profile === 'current' ? [] : profile === 'slice' ? [audit] : [...waveTools, audit];
 let client, current = new Map();
 
 before(async () => {
@@ -39,7 +46,11 @@ test('every alias in the server list is covered by this history test', () => {
 });
 
 for (const alias of HISTORY_ALIASES) {
-  test(`${alias.uri} serves the current v2 panel for ${alias.tool}`, async () => {
+  test(`${alias.uri} follows the ${profile} panel contract for ${alias.tool}`, async () => {
+    if (profile === 'current') {
+      assert.equal(current.has(alias.tool), false);
+      return assertUnknown(alias.uri);
+    }
     const v2 = current.get(alias.tool);
     assert.ok(v2, `${alias.tool} has a current panel`);
     assert.match(v2.uri, /\/v2\.html$/);
@@ -83,21 +94,29 @@ async function assertUnknown(uri) {
 
 test('the review lists 35 distinct candidate hashes', () => assert.equal(new Set(REVIEW_CANDIDATE_HASHES).size, 35));
 
-test('a random valid 12 hex hash serves each panel tool its current view', async () => {
-  assert.ok(panelTools().length >= 1);
-  for (const tool of panelTools()) await assertServesCurrent(wave3(randomBytes(6).toString('hex'), tool), tool);
+test('a random valid 12 hex hash serves exactly the active panels', async () => {
+  assert.deepEqual(panelTools().sort(), [...active].sort());
+  for (const tool of [...waveTools, audit]) {
+    const uri = wave3(randomBytes(6).toString('hex'), tool);
+    if (active.includes(tool)) await assertServesCurrent(uri, tool);
+    else await assertUnknown(uri);
+  }
 });
 
-test('pattern addresses are never listed in resources/list', async () => {
+test('resources/list exposes canonical panel addresses only', async () => {
   const listed = (await client.listResources()).resources.map(r => r.uri);
-  assert.equal(listed.filter(uri => uri.startsWith('ui://helix-wave3-')).length, 0);
+  // c6a9023 names wave panels by build hash. Only Audit has a stable v2 URI (7eb0d08).
+  const expected = ['ui://helix/results/chains/v1.html'];
+  if (profile !== 'current') expected.push('ui://helix/impact-full-audit/v2.html');
+  if (profile === 'wave') expected.push(...waveTools.map(name => wave3(buildHash, name)));
+  assert.deepEqual(listed.sort(), expected.sort());
 });
 
 test('near misses of the wave3 pattern get the normal unknown resource error', async () => {
   const hash = randomBytes(6).toString('hex');
   const noPanel = ['impact_identify_champions', 'impact_get_framework', 'impact_build_segment_message', 'not_a_tool']
     .filter(name => !panelTools().includes(name));
-  for (const tool of panelTools()) {
+  for (const tool of [...waveTools, audit]) {
     for (const uri of [
       wave3(hash.slice(0, 11), tool),
       wave3(hash + 'a', tool),
@@ -117,7 +136,8 @@ test('near misses of the wave3 pattern get the normal unknown resource error', a
 });
 
 for (const hash of REVIEW_CANDIDATE_HASHES) {
-  test(`review candidate ${wave3(hash, 'impact_full_audit')} serves the current v2 panel`, async () => {
+  test(`review candidate ${wave3(hash, 'impact_full_audit')} follows the ${profile} panel contract`, async () => {
+    if (profile === 'current') return assertUnknown(wave3(hash, audit));
     await assertServesCurrent(wave3(hash, 'impact_full_audit'), 'impact_full_audit');
   });
 }
