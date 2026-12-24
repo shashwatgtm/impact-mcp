@@ -1,5 +1,5 @@
 {
-  "base": "db4f054b71f91dcdc0da7479e3aebdde19d961cc",
+  "base": "57f95c5b014b0858368a8f4c85ba99d28e28e18e",
   "tools": [
     {
       "name": "impact_get_framework",
@@ -7,27 +7,27 @@
     },
     {
       "name": "impact_identify_champions",
-      "sha": "ceeef6aeaaedfcd02ec85006050832ea8491eccc4147363daa8c236589c4a9fb"
+      "sha": "883daffc36440c8d16c8086f7a2c1ad124f9582eb42a985770f7079937c59096"
     },
     {
       "name": "impact_map_alternatives",
-      "sha": "7057f9eb513daced7eb7a22067b5c17b3afe2feab3b51fbef58d7bebb7c9a47d"
+      "sha": "7bb15aeab12fc76bb28a3dc3c81b4ac1b0335ab86d8d6ff079bb65353610c014"
     },
     {
       "name": "impact_pinpoint_value",
-      "sha": "6e783e6055e89fed30f5e7956f86785079dadccc106905aaefa7d4895319177e"
+      "sha": "bd29097bdf162fb592ab7ca156c52c64bc5716068eafcb7a9177ebb67b199572"
     },
     {
       "name": "impact_anchor_market",
-      "sha": "f5337f46dc3ce5ba9ba02cd0de87d50c3b5df27f27ef732a9110c3d22a692a66"
+      "sha": "23143805b9d7177d28b9264271a21119c13e88065a30f77810566bddee4b1832"
     },
     {
       "name": "impact_craft_message",
-      "sha": "72cbfa00e4e3cdcff19358b38de6cbc9b697cf0c336e0557ee0108350b3de629"
+      "sha": "b8b6184e7666cce9bab19142449eee23cb1c0fa966107852b022e072795d5b6f"
     },
     {
       "name": "impact_translate_execution",
-      "sha": "160580e71399f9514c8efaa7aedd9f8113d2adebe3b6cf4e37a8c7a11139478d"
+      "sha": "e98274720fde62849056aeee4898ccf3e74b1b09fa7c9252191e9029d6f870d2"
     },
     {
       "name": "impact_full_audit",
@@ -40,7 +40,7 @@
       "args": {
         "sector": "Logistics tech"
       },
-      "sha": "c5666b3ca0a7d465343845db2b60b16fdeff8c0d58cae7a751e2c2d3c14a05c8"
+      "sha": "c8d6c2c958c8410770f256a467c691f3e06a4f05dddf7de057749924b6be0f6a"
     },
     {
       "name": "impact_identify_champions",
@@ -50,7 +50,7 @@
         "target_company_type": "Regional fleets with 50 to 250 vehicles",
         "price_point": "$24000 annual"
       },
-      "sha": "d3c0ae4db35f61ce846f2ccdd13d0825bd5859961e60f46096fed8ab45daec99"
+      "sha": "d432e259336ea60f9de2bce4eb47b41c60d7786c5e3f23b20c7ba191ff951288"
     },
     {
       "name": "impact_map_alternatives",
@@ -65,7 +65,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha": "046aa14d0a7315f5e79553293dba18c619d91dbed093eca3f71729f86937d57b"
+      "sha": "de4beca59ee4159a57334d83de96d79d32d918ec84abfde2b804c029ac731b26"
     },
     {
       "name": "impact_pinpoint_value",
@@ -76,7 +76,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha": "1717c5a5136570ac127e6c4c7702f861f8310156d698038029e0a74c12e82581"
+      "sha": "04dc0979640af4e7a337513c5a376aef7352faa5ee370d984e62d0de6a7d1cc0"
     },
     {
       "name": "impact_anchor_market",
@@ -94,7 +94,7 @@
         "percent_matching_icp": 30,
         "year_one_share_percent": 2
       },
-      "sha": "6cb9fa2f2d54e7fd6c36335d080f893b9dc0f823520fd320f7d0ddde32b72584"
+      "sha": "264de5c3df330e06ac60cd441f34993a0cfc61825aa19989a3d2f691de5a72aa"
     },
     {
       "name": "impact_craft_message",
@@ -105,7 +105,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha": "48d807488d24595cf2e52bce8738cf276c8fd4add36a363ca67484a4ce663118"
+      "sha": "906520b570648d999962077f5f83e98762e79db246c669600fb11f7b95491530"
     },
     {
       "name": "impact_translate_execution",
@@ -114,7 +114,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha": "d01feb4f2554cb6d271ef8288ffd3870ed0af363af764c12d3b34da4a73af7f9"
+      "sha": "4c554163ea6d29d5dd39d0413a7f2cc125b5fb5c57ad8e2f48e85489026681cd"
     },
     {
       "name": "impact_full_audit",
@@ -132,7 +132,7 @@
         "business_model": "services",
         "your_sector": "ites"
       },
-      "sha": "fa04f5408148e8524d042fc45b80bc952da8e98b774863879975559541c4225a"
+      "sha": "9f34dec0d98c5e6ce97f2eebcb3955fc12ce20a44706d42bf1936f6f2f4b53b4"
     }
   ]
 }
