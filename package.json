@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.10.0",
-    "linkedom": "0.18.12",
+    "linkedom": "0.18.15",
     "typescript": "^5.3.0"
   },
   "engines": {
@@ -48,5 +48,8 @@
     "PRIVACY.md",
     "LICENSE",
     "manifest.json"
-  ]
+  ],
+  "overrides": {
+    "domutils": "^4.1.2"
+  }
 }
