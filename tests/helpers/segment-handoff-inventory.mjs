@@ -9,7 +9,7 @@ export function expectedHandoffInventory() {
 
   // Keep the live capture intact. Only the audit panel address and seller handoff copy differ.
   const audit = result.tools.find(tool => tool.name === 'impact_full_audit');
-  audit._meta.ui.resourceUri = 'ui://helix/impact-full-audit/v1.html';
+  audit._meta.ui.resourceUri = 'ui://helix/impact-full-audit/v2.html';
   audit._meta['openai/outputTemplate'] = audit._meta.ui.resourceUri;
 
   segment.description = 'Helps sellers build a message for one segment when their team skips the current message or buyers keep their current approach. Needs the product, segment, champion problem, alternatives, outcome, capability and proof. Returns proof gaps and current approach questions, maps for the seller to review, then a message and proof plan after a pause. Optional agreed workshop claim is the starting point. Without a real customer result, buyer lines are unproved hypotheses and the next step is discovery questions. When a choice or approval names a Helix result, use the matching result_ref in this chat. Carry the original brief and review receipt into the message call once the seller confirms the champion, target customer wording and alternative. Before calling another tool, show the seller the destination and the fields to share. Share only the approved fields and ask the seller for any other required input. Read-only for business data. It needs no sign-in and stores no inputs or outputs. Hosted usage metadata is recorded. Missing or invalid stage or brief fields return field-specific errors. Use this instead of impact_craft_message when you need a staged segment workshop with confirmed champion and alternative choices.';

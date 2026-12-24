@@ -1,1 +1,1 @@
-{"version":3,"file":"legacy-panel-addresses.js","sourceRoot":"","sources":["../src/legacy-panel-addresses.ts"],"names":[],"mappings":";;;AAAA,uFAAuF;AAC1E,QAAA,sBAAsB,GAAG;IACpC,EAAE,IAAI,EAAE,mBAAmB,EAAE,GAAG,EAAE,sDAAsD,EAAE;CAClF,CAAC"}
+{"version":3,"file":"legacy-panel-addresses.js","sourceRoot":"","sources":["../src/legacy-panel-addresses.ts"],"names":[],"mappings":";;;AAAA,uFAAuF;AAC1E,QAAA,sBAAsB,GAAG;IACpC,EAAE,IAAI,EAAE,mBAAmB,EAAE,GAAG,EAAE,sDAAsD,EAAE;IAC1F,EAAE,IAAI,EAAE,mBAAmB,EAAE,GAAG,EAAE,sCAAsC,EAAE;CAClE,CAAC"}

@@ -33,10 +33,13 @@ test('metadata and resources over local MCP preserve names and input schemas', a
       assert.equal(panel.text, WIDGET_HTML);
       assert.deepEqual(panel._meta.ui.csp, {connectDomains: [], resourceDomains: []});
       if (name === 'impact_full_audit') {
-        assert.equal(uri, 'ui://helix/impact-full-audit/v1.html');
+        assert.equal(uri, 'ui://helix/impact-full-audit/v2.html');
         const legacy = 'ui://helix-wave3-6b8120611bee/impact_full_audit.html';
-        const alias = await client.readResource({uri: legacy});
-        assert.deepEqual(alias.contents, [{...panel, uri: legacy}]);
+        for (const address of ['ui://helix/impact-full-audit/v1.html', legacy]) {
+          assert.ok(!resources.includes(address));
+          const alias = await client.readResource({uri: address});
+          assert.deepEqual(alias.contents, [{...panel, uri: address}]);
+        }
         await assert.rejects(client.readResource({uri: legacy.replace('6b8120611bee', '000000000000')}), {code: -32602});
       } else {
         assert.match(uri, new RegExp(`^ui://helix-wave3-[a-f0-9]{12}/${name}\\.html$`));

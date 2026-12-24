@@ -13,7 +13,7 @@ const widget_document_ts_1 = require("./widget-document.js");
 const widget_registry_ts_1 = require("./widget-registry.js");
 const legacy_panel_addresses_ts_1 = require("./legacy-panel-addresses.js");
 const uri = (name) => name === "impact_full_audit"
-    ? "ui://helix/impact-full-audit/v1.html"
+    ? "ui://helix/impact-full-audit/v2.html"
     : `ui://helix-wave3-${build_profile_ts_1.BUILD_PROFILE.buildHash}/${name}.html`;
 function attachWidgets(server) {
     const selected = build_profile_ts_1.BUILD_PROFILE.profile === "wave" ? widget_registry_ts_1.WIDGETS : Object.fromEntries(Object.entries(widget_registry_ts_1.WIDGETS).filter(([name]) => name === "impact_full_audit"));
