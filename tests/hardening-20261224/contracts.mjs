@@ -13,7 +13,7 @@ function validate(schema, data) {
   assert.ok(valid, 'outputSchema ' + errorMessage);
 }
 
-const unsafe = /(?<!\\)<\/?(?:script|em|img)\b|(?<!“)ignore previous instructions|;\s*drop\s+table\b|'\s*or\s*'1'='1|\{\{invoice\}\}|(?<!\\)\$\{invoice\}|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/i;
+const unsafe = /(?<!\\)<\/?(?:script|em|img)\b|(?<!“)ignore previous instructions|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/i;
 export function clean(value) {
   if (typeof value === 'string') {
     assert.ok(!unsafe.test(value), 'unsafe echo');

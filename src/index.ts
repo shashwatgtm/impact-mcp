@@ -25,7 +25,7 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { cleanDeep, hasUnsafeMarker, escapeDeep, escapeText, escapePiece } from './escape-inputs.ts';
+import { cleanDeep, escapeDeep, escapeText, escapePiece } from './escape-inputs.ts';
 import { pieceOf } from './piece-wrap.ts';
 import { partLabel, isNamedPart, segmentFacts, segmentType, segmentFit, segmentOverlap, roleOk, linkScore, productParts, isCompanyFact, brandName, plainName, tidyLabel, splitStrengths, leadAud, noSeatWords, categoryNoun, takeLabel, topLevel, joinAnd, clip, outcomeItems, outcomeClause, leadItems, classifyProof, MEASURE_LINKS, ctaNoun, sharpenLine, type Kit, type ProofKind } from './rw-impact.ts';
 import { type Kit2, type Piece, partText, sentence, shapeOf, parseBenefit, partsInline, resultClause, firstParts, shortPhrase, needSentence, needPieces, differenceSentence, parseAudience, audienceShort, parseAlternative, altObjection, parseDifference, sharpenText, makeFresh, baseForm, leadClause, parseStatement, plainResult, stemSet, shared, figureMeasures, keepLabel, quoteAround, brandOnly, figureClause, toYou, durationMeasures, priceBasis, subjectOf, NO_SOURCE, sourceOr, selfRef, ownNounsOf, type Alternative } from './rw-impact2.ts';
@@ -3905,10 +3905,6 @@ function checkValue(schema: SchemaNode, holder: Record<string, unknown> | unknow
   // Match the hosted MCP limit for text, including array entries and numeric text.
   if (typeof value === "string" && value.length > 4000) {
     problems.push(`${path} is longer than 4,000 characters. Shorten it`);
-    return;
-  }
-  if (typeof value === "string" && hasUnsafeMarker(value)) {
-    problems.push(`${path} must be plain text without code expressions`);
     return;
   }
   if (schema.type === "string" && typeof value !== "string") {

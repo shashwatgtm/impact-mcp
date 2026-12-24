@@ -380,13 +380,6 @@ export function quoteIfInstruction(text: string): string {
   return looksLikeInstruction(text) && !QUOTED.test(text) ? `“${text}”` : text;
 }
 
-// A structured brief is copied verbatim. Refuse expressions before they can
-// reach either a handoff or the ordinary Markdown rendering path.
-export function hasUnsafeMarker(text: string): boolean {
-  return /\{\{[^{}]+\}\}|\$\{[^{}]+\}/.test(text)
-    || /;\s*drop\s+table\b|['"]\s*or\s+['"]?\d+['"]?\s*=\s*['"]?\d+/i.test(text);
-}
-
 // Hidden characters only (what the input checks read: a value of hidden characters alone counts as empty, as before).
 export function cleanDeep<T>(value: T): T {
   if (typeof value === "string") return value.replace(HIDDEN, "").replace(HIDDEN_MORE, "") as unknown as T;

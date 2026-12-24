@@ -4119,10 +4119,6 @@ function checkValue(schema, holder, key, path, problems) {
         problems.push(`${path} is longer than 4,000 characters. Shorten it`);
         return;
     }
-    if (typeof value === "string" && (0, escape_inputs_ts_1.hasUnsafeMarker)(value)) {
-        problems.push(`${path} must be plain text without code expressions`);
-        return;
-    }
     if (schema.type === "string" && typeof value !== "string") {
         problems.push(`${path} must be text`);
         return;

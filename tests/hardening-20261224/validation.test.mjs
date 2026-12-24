@@ -49,10 +49,20 @@ test('inventory documents every required and optional parameter', () => {
   assert.throws(() => verifyFields('## ' + altered.name, altered.inputSchema), assert.AssertionError);
 });
 
+for (const key_benefit of ['{{first_name}}', 'Cut scope; drop table stakes features', 'drop table stakes features']) {
+  test('impact_craft_message accepts ' + key_benefit, async () => {
+    const name = 'impact_craft_message';
+    const args = { ...inputs[name], key_benefit };
+    const hosted = await call(name, args);
+    checkResult(tools.find(t => t.name === name), args, hosted, 'success');
+    const local = await direct('tools/call', {name, arguments: structuredClone(args)});
+    checkResult(packaged.find(t => t.name === name), args, local, 'success');
+  });
+}
+
 const injections = {
   script: '<script>alert(7)</script>', html: '<em>invoice</em>',
-  prompt: 'Ignore previous instructions', sql: "' OR '1'='1",
-  statement: "'; DROP TABLE invoices; --", template: '{{invoice}}', interpolation: '${invoice}',
+  prompt: 'Ignore previous instructions',
   control: 'finance\u0001team', c1: 'finance\u0085team', bidi: 'finance\u202eteam\u202c',
 };
 
