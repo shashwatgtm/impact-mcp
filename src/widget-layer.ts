@@ -17,7 +17,7 @@ import { WIDGETS } from "./widget-registry.ts";
 import { LEGACY_PANEL_ADDRESSES } from "./legacy-panel-addresses.ts";
 
 const uri = (name: string) => name === "impact_full_audit"
-  ? "ui://helix/impact-full-audit/v1.html"
+  ? "ui://helix/impact-full-audit/v2.html"
   : `ui://helix-wave3-${BUILD_PROFILE.buildHash}/${name}.html`;
 
 export function attachWidgets(server: Server): void {

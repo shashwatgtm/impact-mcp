@@ -6,7 +6,7 @@ const toolReaderLabel = name => name === 'impact_build_segment_message' ? 'Build
 // one function, a fresh server and transport per request, POST only, rate limited.
 // The tools come from the same createServer() that the npm (stdio) package uses.
 
-import { countUse } from "../lib/usage-count.mjs";
+import { appOf, countUse } from "../lib/usage-count.mjs";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { createServer } from "../../src/index.ts";
@@ -74,6 +74,30 @@ function toolSchemas() {
     });
   }
   return schemasPromise;
+}
+
+// Only protocol method names belong in logs. A caller can put arbitrary text in method.
+const methods = new Set([
+  "initialize", "notifications/initialized", "ping", "tools/list", "tools/call",
+  "resources/list", "resources/templates/list", "resources/read", "resources/subscribe",
+  "resources/unsubscribe", "prompts/list", "prompts/get", "logging/setLevel",
+  "completion/complete", "notifications/cancelled", "notifications/progress",
+  "notifications/roots/list_changed", "tasks/get", "tasks/result", "tasks/list", "tasks/cancel",
+]);
+
+async function logRequest(body, req) {
+  try {
+    const method = methods.has(body?.method) ? body.method : "unknown";
+    const params = body?.params;
+    const uri = method === "resources/read" && typeof params?.uri === "string"
+      ? params.uri.slice(0, 200) : undefined;
+    const tool = method === "tools/call" && typeof params?.name === "string" && (await toolSchemas()).has(params.name)
+      ? params.name : undefined;
+    const app = appOf(req.headers.get("user-agent"));
+    console.log('helix-mcp ' + JSON.stringify({method, uri, tool, app}));
+  } catch {
+    // Logging must never affect the response.
+  }
 }
 
 const TYPE_WORDS = {
@@ -164,6 +188,7 @@ export default async (req, context) => {
     } catch {
       return rpcError(null, -32700, "Parse error: the request body is not valid JSON.", 400);
     }
+    await logRequest(body, req);
     if (Array.isArray(body)) {
       return rpcError(null, -32600, "Batch requests are not supported. Send one JSON-RPC message per request.", 400);
     }
@@ -226,8 +251,7 @@ export default async (req, context) => {
       return new Response(jsonInert(text), { status: res.status, statusText: res.statusText, headers });
     }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-  } catch (error) {
-    console.error("mcp error:", error && error.message);
+  } catch {
     return rpcError(id, -32603, "Internal error while handling the request. Please try again.", 500);
   }
 };
