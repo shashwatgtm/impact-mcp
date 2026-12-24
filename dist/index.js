@@ -4112,8 +4112,25 @@ const AMOUNT_RANGE = new RegExp(String.raw `\d\s*(?:[kmbl]|lacs?|lakhs?|cr|crore
 function checkValue(schema, holder, key, path, problems) {
     const box = holder;
     const value = box[key];
-    if (value === undefined || value === null)
+    if (value === undefined || (value === null && !Array.isArray(holder)))
         return;
+    // Match the hosted MCP limit for text, including array entries and numeric text.
+    if (typeof value === "string" && value.length > 4000) {
+        problems.push(`${path} is longer than 4,000 characters. Shorten it`);
+        return;
+    }
+    if (typeof value === "string" && (0, escape_inputs_ts_1.hasUnsafeMarker)(value)) {
+        problems.push(`${path} must be plain text without code expressions`);
+        return;
+    }
+    if (schema.type === "string" && typeof value !== "string") {
+        problems.push(`${path} must be text`);
+        return;
+    }
+    if (schema.type === "array" && !Array.isArray(value)) {
+        problems.push(`${path} must be a list`);
+        return;
+    }
     if (schema.properties && typeof value === "object" && !Array.isArray(value)) {
         for (const [k, p] of Object.entries(schema.properties))
             checkValue(p, value, k, path ? `${path}.${k}` : k, problems);

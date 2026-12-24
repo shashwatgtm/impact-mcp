@@ -22,7 +22,7 @@
 // instruction is quoted as the caller's own (“...”).
 // Line breaks, spaces and tabs are kept as typed (a backslash cannot escape them). No figures, no sector knowledge (B82).
 
-const HIDDEN = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const HIDDEN = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 const HIDDEN_MORE = /[\u00ad\u034f\u061c\u180e\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 
 // ---- schemes written with tabs, newlines, entities or case changes (the run 22 rule, unchanged) ----
@@ -378,6 +378,13 @@ export function escapeText(input: string): string {
 // fields into one sentence; escaping them again would show doubled backslashes).
 export function quoteIfInstruction(text: string): string {
   return looksLikeInstruction(text) && !QUOTED.test(text) ? `“${text}”` : text;
+}
+
+// A structured brief is copied verbatim. Refuse expressions before they can
+// reach either a handoff or the ordinary Markdown rendering path.
+export function hasUnsafeMarker(text: string): boolean {
+  return /\{\{[^{}]+\}\}|\$\{[^{}]+\}/.test(text)
+    || /;\s*drop\s+table\b|['"]\s*or\s+['"]?\d+['"]?\s*=\s*['"]?\d+/i.test(text);
 }
 
 // Hidden characters only (what the input checks read: a value of hidden characters alone counts as empty, as before).
