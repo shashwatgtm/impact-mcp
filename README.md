@@ -267,7 +267,7 @@ scripts/check-panel-addresses https://impact.gtmhelix.com/mcp
 
 The check calls `tools/list`, then `resources/read` for every distinct panel address in either metadata field and every permanent alias. It prints each result and exits with a nonzero status on failure. It never calls a tool.
 
-Full Audit advertises `ui://helix/impact-full-audit/v1.html`. Clients can keep older addresses indefinitely. Append aliases to `src/legacy-panel-addresses.ts` and rebuild `dist`. Never remove an entry. Other Helix servers can copy the script unchanged and provide their own `LEGACY_PANEL_ADDRESSES` array of `{ tool, uri }` entries in `dist/legacy-panel-addresses.js`.
+Full Audit advertises its v2 panel, `ui://helix/impact-full-audit/v2.html`. Clients can keep older addresses indefinitely. Any address of the form `ui://helix-wave3-<12 lowercase hex>/<tool>.html` for a tool that has a panel today also draws that tool's current view; these are never listed in `resources/list`. Append aliases to `src/legacy-panel-addresses.ts` and rebuild `dist`. Never remove an entry. Other Helix servers can copy the script unchanged and provide their own `LEGACY_PANEL_ADDRESSES` array of `{ tool, uri }` entries in `dist/legacy-panel-addresses.js`.
 
 ## Privacy Policy
 

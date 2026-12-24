@@ -23,6 +23,9 @@ const uri = (name: string) => name === "impact_full_audit"
 export function attachWidgets(server: Server): void {
   const selected = BUILD_PROFILE.profile === "wave" ? WIDGETS : Object.fromEntries(Object.entries(WIDGETS).filter(([name]) => name === "impact_full_audit"));
   if (!Object.keys(selected).length) return;
+  // Wave3 builds served ui://helix-wave3-<12 hex build hash>/<tool>.html with a hash computed per deploy, so any
+  // well formed address for a tool that has a panel today draws that tool's current view. Never listed.
+  const wave3Address = new RegExp(`^ui://helix-wave3-[0-9a-f]{12}/(${Object.keys(selected).map(name => name.replace(/[^a-z0-9_]/g, "\\$&")).join("|")})\\.html$`);
   server.registerCapabilities({ resources: {} });
   const register = server.setRequestHandler.bind(server);
   server.setRequestHandler = ((schema: any, handler: any) =>
@@ -85,7 +88,8 @@ export function attachWidgets(server: Server): void {
   const readWidget = async (request: any) => {
     const entry = Object.entries(selected).find(
       ([name]) => uri(name) === request.params.uri ||
-        LEGACY_PANEL_ADDRESSES.some(alias => alias.tool === name && alias.uri === request.params.uri),
+        LEGACY_PANEL_ADDRESSES.some(alias => alias.tool === name && alias.uri === request.params.uri) ||
+        (typeof request.params.uri === "string" && wave3Address.exec(request.params.uri)?.[1] === name),
     );
     if (!entry)
       throw new McpError(ErrorCode.InvalidParams, "Unknown result resource");
