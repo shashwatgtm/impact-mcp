@@ -25,6 +25,6 @@ function attachChainResults(server, toolName, title) {
     });
     const resource = { uri: exports.CHAIN_URI, name: 'helix-chain-results', mimeType: 'text/html;profile=mcp-app', _meta: meta };
     h.set('resources/list', async (r, e) => { const result = resources ? await resources(r, e) : { resources: [] }; return { ...result, resources: [...result.resources, resource] }; });
-    h.set('resources/read', async (r, e) => r.params?.uri === exports.CHAIN_URI ? { contents: [{ ...resource, text: chain_results_html_ts_1.CHAIN_RESULTS_HTML }] } : read ? read(r, e) : Promise.reject(new Error('Unknown results resource.')));
+    h.set('resources/read', async (r, e) => r.params?.uri === exports.CHAIN_URI ? { contents: [{ ...resource, text: chain_results_html_ts_1.CHAIN_RESULTS_HTML }] } : read ? read(r, e) : Promise.reject(new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, 'Unknown result resource')));
 }
 //# sourceMappingURL=chain-results.js.map

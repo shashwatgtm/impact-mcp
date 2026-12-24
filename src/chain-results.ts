@@ -1,5 +1,5 @@
 import type { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { ListResourceTemplatesRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { ErrorCode, ListResourceTemplatesRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { CHAIN_RESULTS_HTML } from './chain-results-html.ts';
 export const CHAIN_URI = 'ui://helix/results/chains/v1.html';
 // Separate address preserves the owner's byte-pinned existing results resource.
@@ -20,5 +20,5 @@ export function attachChainResults(server: Server, toolName: string, title: stri
   });
   const resource = { uri: CHAIN_URI, name: 'helix-chain-results', mimeType: 'text/html;profile=mcp-app', _meta: meta };
   h.set('resources/list', async (r, e) => { const result = resources ? await resources(r, e) : { resources: [] }; return { ...result, resources: [...result.resources, resource] }; });
-  h.set('resources/read', async (r, e) => r.params?.uri === CHAIN_URI ? { contents: [{ ...resource, text: CHAIN_RESULTS_HTML }] } : read ? read(r, e) : Promise.reject(new Error('Unknown results resource.')));
+  h.set('resources/read', async (r, e) => r.params?.uri === CHAIN_URI ? { contents: [{ ...resource, text: CHAIN_RESULTS_HTML }] } : read ? read(r, e) : Promise.reject(new McpError(ErrorCode.InvalidParams, 'Unknown result resource')));
 }
