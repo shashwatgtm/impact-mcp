@@ -36,7 +36,7 @@ test('log exactly one safe line per parsed request', async t => {
     { method: 'tools/call', tool: name, app: 'chatgpt' },
     { method: 'resources/read', uri, app: 'chatgpt' },
     { method: 'tools/call', app: 'chatgpt' },
-    { method: 'resources/read', uri: 'x'.repeat(200), app: 'chatgpt' },
+    { method: 'resources/read', uri: 'invalid', app: 'chatgpt' },
     { method: 'unknown', app: 'chatgpt' },
   ].map(entry => ['log', 'helix-mcp ' + JSON.stringify(entry)]));
 });
@@ -48,4 +48,45 @@ test('a broken console does not change the tool response', async t => {
   assert.ok(expected.result && !expected.result.isError);
   log.mock.mockImplementation(() => { throw new Error('unavailable'); });
   assert.deepEqual(await request('tools/call', params), expected);
+});
+
+test('an internal error logs one fixed line with only the class, code and route', async t => {
+  const { logError } = await import('../netlify/lib/error-log.mjs');
+  const lines = [];
+  for (const method of ['log', 'error', 'warn', 'info', 'debug']) {
+    t.mock.method(console, method, (...args) => lines.push([method, ...args]));
+  }
+  const body = new ReadableStream({ start(controller) { controller.error(new TypeError('body failed ' + marker)); } });
+  const response = await handler(new Request('https://host.invalid/mcp', {
+    method: 'POST', body, duplex: 'half',
+    headers: { 'content-type': 'application/json', 'user-agent': 'ChatGPT ' + marker },
+  }));
+  assert.equal(response.status, 500);
+  logError(Object.assign(new Error('bad input ' + marker), { code: -32602 }), 'mcp');
+  logError(Object.assign(new RangeError(marker), { code: 'ERR ' + marker }), 'mcp');
+  logError({ name: marker, code: marker }, 'mcp');
+  assert.deepEqual(lines, [
+    ['error', 'helix-mcp error ' + JSON.stringify({ class: 'TypeError', route: 'mcp' })],
+    ['error', 'helix-mcp error ' + JSON.stringify({ class: 'Error', code: -32602, route: 'mcp' })],
+    ['error', 'helix-mcp error ' + JSON.stringify({ class: 'RangeError', route: 'mcp' })],
+    ['error', 'helix-mcp error ' + JSON.stringify({ class: 'Error', route: 'mcp' })],
+  ]);
+  assert.ok(!JSON.stringify(lines).includes(marker));
+});
+
+test('a resources/read address is logged only in address form', async t => {
+  const lines = [];
+  for (const method of ['log', 'error', 'warn', 'info', 'debug']) {
+    t.mock.method(console, method, (...args) => lines.push([method, ...args]));
+  }
+  const legacy = 'ui://helix-wave3-6b8120611bee/impact_full_audit.html';
+  const read = await request('resources/read', { uri: legacy });
+  assert.equal(read.result.contents[0].uri, legacy);
+  for (const bad of ['ui://helix/' + marker + ' free text', 'ui://helix/results/v2.html\n' + marker, 'https://example.com/' + marker, '', 42]) {
+    await request('resources/read', { uri: bad });
+  }
+  await request('resources/read', {});
+  const line = uri => ['log', 'helix-mcp ' + JSON.stringify({ method: 'resources/read', uri, app: 'chatgpt' })];
+  assert.deepEqual(lines.filter(([kind]) => kind === 'log'), [line(legacy), ...Array(6).fill(line('invalid'))]);
+  assert.ok(!JSON.stringify(lines).includes(marker));
 });
