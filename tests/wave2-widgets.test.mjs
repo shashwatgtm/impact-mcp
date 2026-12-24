@@ -40,7 +40,11 @@ test('metadata and resources over local MCP preserve names and input schemas', a
           const alias = await client.readResource({uri: address});
           assert.deepEqual(alias.contents, [{...panel, uri: address}]);
         }
-        await assert.rejects(client.readResource({uri: legacy.replace('6b8120611bee', '000000000000')}), {code: -32602});
+        // Watcher R, T-239: wave3 addresses follow a strict pattern. T-244: the all zero hash is a valid shaped address, not a special case.
+        for (const nearMiss of [legacy.replace('6b8120611bee', '6b8120611be'), legacy.replace('6b8120611bee', '6B8120611BEE')])
+          await assert.rejects(client.readResource({uri: nearMiss}), {code: -32602});
+        const zero = legacy.replace('6b8120611bee', '000000000000');
+        assert.deepEqual((await client.readResource({uri: zero})).contents, [{...panel, uri: zero}], 'all zero hash serves the v2 panel by design');
       } else {
         assert.match(uri, new RegExp(`^ui://helix-wave3-[a-f0-9]{12}/${name}\\.html$`));
       }
