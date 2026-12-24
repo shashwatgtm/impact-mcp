@@ -7,6 +7,7 @@ const toolReaderLabel = name => name === 'impact_build_segment_message' ? 'Build
 // The tools come from the same createServer() that the npm (stdio) package uses.
 
 import { appOf, countUse } from "../lib/usage-count.mjs";
+import { logError } from "../lib/error-log.mjs";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
 import { createServer } from "../../src/index.ts";
@@ -85,12 +86,18 @@ const methods = new Set([
   "notifications/roots/list_changed", "tasks/get", "tasks/result", "tasks/list", "tasks/cancel",
 ]);
 
+// 24 Dec 2026 (Watcher R): log a panel address only in address form, so free text and newlines never reach the log.
+// An unexpected old address (for example ui://helix-wave3-<hash>/...) still shows as sent, capped at 200 characters.
+const LOGGABLE_URI = /^ui:\/\/[A-Za-z0-9._\/-]+$/;
+function loggableUri(value) {
+  return typeof value === "string" && LOGGABLE_URI.test(value) ? value.slice(0, 200) : "invalid";
+}
+
 async function logRequest(body, req) {
   try {
     const method = methods.has(body?.method) ? body.method : "unknown";
     const params = body?.params;
-    const uri = method === "resources/read" && typeof params?.uri === "string"
-      ? params.uri.slice(0, 200) : undefined;
+    const uri = method === "resources/read" ? loggableUri(params?.uri) : undefined;
     const tool = method === "tools/call" && typeof params?.name === "string" && (await toolSchemas()).has(params.name)
       ? params.name : undefined;
     const app = appOf(req.headers.get("user-agent"));
@@ -251,7 +258,8 @@ export default async (req, context) => {
       return new Response(jsonInert(text), { status: res.status, statusText: res.statusText, headers });
     }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-  } catch {
+  } catch (error) {
+    logError(error, "mcp");
     return rpcError(id, -32603, "Internal error while handling the request. Please try again.", 500);
   }
 };

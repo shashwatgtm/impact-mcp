@@ -94,3 +94,10 @@ The footer stays visible even before the script runs. A late initialization repl
 -            "No host result received. The tool text remains available in the conversation.";
 +        // Keep the initial status unless another host signal or result has arrived.
 ```
+
+## Decisions recorded after the Opus review (24 Dec 2026)
+
+- The content text fallback in `resultPayload` is removed on purpose. Without it, S3 and S4 each appear only in their own case: a host that sends text content with no `_meta` and no `structuredContent` panel fields now shows S4 instead of drawing that text as one generic section. The text stays in the conversation, and the slice profile serves only the Full Audit panel. Port this to the hub template as intended, not as a regression.
+- When `window.openai` exists but has no result yet (`toolOutput: null`), the view shows S2 at load and keeps S2 if `ui/initialize` then times out. The ChatGPT globals are a host signal, so "Connected to the host" is true there. S1 stays for the case with no globals and no handshake reply, including after the timeout.
+- The request handler's error line is back as a fixed text line (`netlify/lib/error-log.mjs`): the error class, a code only when it looks like a protocol or system code, and the route. Never the message, the stack, the input or the answer.
+- The `resources/read` address is logged only when it matches `ui://` followed by letters, digits, dots, slashes, hyphens and underscores, capped at 200 characters; anything else logs `invalid`.
