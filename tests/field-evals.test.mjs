@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { answerText, assertAnswerRules, assertBooking, blockNetwork, call, contractDigests, fixture, rpc } from './helpers/field-evals.mjs';
-import { expectedHandoffInventory, segmentToolName } from './helpers/segment-handoff-inventory.mjs';
+import { expectedHandoffInventory, profileOverrides, segmentToolName } from './helpers/segment-handoff-inventory.mjs';
 
 const sectors = fixture('field-eval-cases.json');
 const snapshot = fixture('field-eval-contract.json');
-snapshot.tools[segmentToolName] = contractDigests(expectedHandoffInventory().tools)[segmentToolName];
+// 33d7b08 pins the slice/meta audit. Keep every unaffected digest.
+const handoff = contractDigests(expectedHandoffInventory().tools);
+for (const name of [segmentToolName, ...profileOverrides]) snapshot.tools[name] = handoff[name];
 const samples = new Map(fixture('round5-reader-cases.json').map(({tool, args}) => [tool, args]));
 const edgeTool = 'impact_identify_champions';
 const edgeField = 'product_description';

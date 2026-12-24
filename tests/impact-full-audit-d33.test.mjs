@@ -8,6 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { readFileSync } from 'node:fs';
 import { BUILD_PROFILE } from '../dist/build-profile.js';
 const { default: handler } = await import(new URL("../netlify/functions/mcp.mjs", import.meta.url));
 const ACCEPT = "application/json, text/event-stream";
@@ -80,8 +81,11 @@ test("D33: area scores and statuses keep the same thresholds (70 and 50), with w
 
 test("D33: the tool description in tools/list is truthful", async () => {
   const t = (await list()).find((x) => x.name === "impact_full_audit");
-  if (BUILD_PROFILE.profile === "current") assert.equal(t.description, "Helps you decide whether your positioning is working and what to fix first. You give what your product does, your target customer and the problem you solve, plus optional company name, differentiation, competitors, current positioning, customer feedback and business model. You get a positioning audit: an input completeness score for each IMPACT step, the proof you already have, your current positioning checked in words, a recommended positioning with tagline options, a 30 day action plan and the measures to track. The score measures how complete your inputs are, not how strong your positioning is.");
-  else {
+  if (BUILD_PROFILE.profile === "current") {
+    // ae05f453 added the privacy, error and tool selection guidance.
+    const copy = JSON.parse(readFileSync(new URL('./fixtures/current-audit-copy.json', import.meta.url)));
+    assert.equal(t.description, copy.description);
+  } else {
     assert.match(t.description, /Ask what the product does/);
     assert.match(t.description, /never invent these/);
     assert.match(t.description, /impact_craft_message also fits/);
