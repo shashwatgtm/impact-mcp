@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { guardInputs, holdBuyerCopy } from './input-evidence.ts';
-import { attachSegmentMessage } from './segment-message-registration.ts';
+import { attachSegmentMessage, SEGMENT_STEP } from './segment-message-registration.ts';
 import { attachChainResults } from './chain-results.ts';
 import { pinpointEvidenceReview, readsAsProductType } from './value-evidence.ts';
 import {regionNotes} from './region-reader.ts';
@@ -3878,6 +3878,20 @@ const TOOL_TITLES: Record<string, string> = {
   "impact_full_audit": "IMPACT Full Audit"
 };
 
+// Older callers put a standalone selection request in these free text
+// slots. Keep their routing separate from a request alongside the brief.
+// Check every legacy slot against the corresponding published input schema.
+const SOFTWARE_REQUEST_FIELDS = {
+  impact_get_framework: ['sector'],
+  impact_identify_champions: ['product_description'],
+  impact_map_alternatives: ['your_product'],
+  impact_pinpoint_value: ['category', 'unique_capability'],
+  impact_anchor_market: ['product_description'],
+  impact_craft_message: ['target_customer', 'customer_need'],
+  impact_translate_execution: ['positioning_statement'],
+  impact_full_audit: ['product_description', 'problem_solved'],
+} satisfies { [K in keyof typeof tools]: (keyof typeof tools[K]['inputSchema']['properties'])[] };
+
 function withMeta<T extends { name: string }>(tool: T) {
   const title = TOOL_TITLES[tool.name] ?? tool.name;
   return {
@@ -4041,7 +4055,7 @@ export function createServer(): Server {
     tools: Object.entries(tools).map(([name, config]) => withMeta(conversationDefinition({ name, description: config.description, inputSchema: config.inputSchema }))),
   }));
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     // Run 20 round 1d (D086), the one choke point: every tools/call (stdio, hosted /mcp and /api/tools all come through here)
     // reaches a tool here. Run 40S (D6, safe by design): the input checks read the text as typed (hidden characters removed); then every text is escaped once, so nothing the caller typed can form markup in any answer. The words stay (src/escape-inputs.ts).
     let typed = cleanDeep(request.params.arguments) as Record<string, unknown> | undefined;
@@ -4065,9 +4079,12 @@ export function createServer(): Server {
       };
     }
   
-    const advice = softwareAdvice(typed);
-    if (advice) return { content: [{ type: 'text', text: advice }] };
-
+    const requestText = typed?.request;
+    const segmentStep = extra && SEGMENT_STEP in extra;
+    const advice = segmentStep ? undefined : softwareAdvice(typeof requestText === 'string'
+      ? requestText
+      : SOFTWARE_REQUEST_FIELDS[toolName].map(field => typed?.[field]));
+    if (advice && typeof requestText !== 'string') return { content: [{ type: 'text', text: advice }] };
 
     try {
       // Text only (run 11, R11-06): a target customer that is a job title reads in lower case in running text
@@ -4091,9 +4108,14 @@ ${heldClaimEvidence(callArgs)}
 State a specific result with its source, period and permission, or describe the product's function without a result claim. Then draft the message.` : applyEcho(String(toolName), callArgs as Record<string, unknown>, tool.execute(callArgs as any));
       } finally { setYourSector(undefined); }
       if (BUILD_PROFILE.profile !== "current" && toolName === "impact_full_audit") result = auditReader(result, callArgs);
+      // Market sizing already embeds the referral. Only when adding a
+      // requested note, put the selected category once at the end instead.
+      if (advice && toolName === 'impact_anchor_market') {
+        result = result.replace('\n\n' + SOFTWARE_REFERRAL, '');
+      }
       result = pricingLines(String(toolName), result);
       return {
-        content: [{ type: 'text', text: inputEvidence.notice + (inputEvidence.notice ? '\n\n' : '') + sectorChoiceNotice(toolName, callArgs, text=>{const chosenId = typeof callArgs.your_sector === 'string' ? YOUR_SECTOR_ID[callArgs.your_sector] : undefined; const chosenV = chosenId ? VERTICALS.find(v => v.id === chosenId) : undefined; if (chosenV && (chosenV.match.test(text) || (chosenV.weak && chosenV.weak.test(text)))) return {id:chosenV.id,name:chosenV.name,source:'seller'}; const r=explainSector({seller:[text]});return {id:r.vertical?.id,name:r.vertical?.name,source:r.source}} ) + withReadingGuide(toolName, holdBuyerCopy(toolName, callArgs, result), callArgs) + (regionEligible ? regionNotes(typed) : '') }]
+        content: [{ type: 'text', text: inputEvidence.notice + (inputEvidence.notice ? '\n\n' : '') + sectorChoiceNotice(toolName, callArgs, text=>{const chosenId = typeof callArgs.your_sector === 'string' ? YOUR_SECTOR_ID[callArgs.your_sector] : undefined; const chosenV = chosenId ? VERTICALS.find(v => v.id === chosenId) : undefined; if (chosenV && (chosenV.match.test(text) || (chosenV.weak && chosenV.weak.test(text)))) return {id:chosenV.id,name:chosenV.name,source:'seller'}; const r=explainSector({seller:[text]});return {id:r.vertical?.id,name:r.vertical?.name,source:r.source}} ) + withReadingGuide(toolName, holdBuyerCopy(toolName, callArgs, result), callArgs) + (regionEligible ? regionNotes(typed) : '') + (advice ? '\n\n' + advice : '') }]
       };
     } catch (error) {
       return {

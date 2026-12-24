@@ -34,35 +34,35 @@ const NAMED_PAIR = new RegExp(String.raw `\b${NAMED}\s+or\s+${NAMED}\b`, 'i');
 // words, a software noun, and at most "for us" (or our or my team). A product
 // description such as "Top route planning software for 3PLs" stays evidence.
 const SEARCH_STYLE = new RegExp(String.raw `^\s*(?:the\s+)?(?:best|top|recommended)\s+(?:[\w&-]+\s+){0,4}?(?:tools?|software|platforms?|apps?|vendors?|providers?|solutions?|suites?|systems?|stack|CRM|ERP|SIEM|SOAR|EDR|XDR|CDP|HRIS|HRMS|HCM|ATS|TMS|WMS|CPaaS|CCaaS|iPaaS|ITSM|BI|CPQ|data warehouses?|data lakes?|lakehouses?|databases?|payment gateways?|payment processors?|cloud providers?|help ?desks?|service desks?|marketing automation|sales engagement|intent data|enrichment)(?:\s+(?:for|to use for)\s+(?:us|me|(?:our|my)\s+(?:[\w-]+\s+){0,3}?(?:teams?|compan(?:y|ies)|business(?:es)?|startups?|firms?)))?(?:\s+teams?)?\s*[.!?]?\s*$`, 'i');
-function softwareQuestions(value) {
-    const texts = [];
-    const visit = (x) => {
-        if (typeof x === 'string')
-            texts.push(x);
-        else if (Array.isArray(x))
-            x.forEach(visit);
-        else if (x && typeof x === 'object') {
-            for (const [field, text] of Object.entries(x)) {
-                // This contract field records buyers' objections to the user's own
-                // product. Its quoted questions are evidence to answer, rather than
-                // a request from the user to select external software.
-                if (!['common_objections', 'known_objections', 'competitor_objections', 'blockers'].includes(field)) {
-                    if (field === 'account_notes' && typeof text === 'string')
-                        visit(text.split(/\bobjections?\s*:/i)[0]);
-                    else if (typeof text === 'string')
-                        visit(text.replace(/\b(?:Risks|Objections):[^\n]*/gmi, ''));
-                    else
-                        visit(text);
-                }
-            }
-        }
-    };
-    visit(value);
+// The standalone policy also accepts request notes from callers without a
+// tool schema. Never walk the contents of arbitrary records or evidence lists.
+function requestTexts(value) {
+    const strings = (v) => Array.isArray(v)
+        ? v.filter((item) => typeof item === 'string')
+        : typeof v === 'string' ? [v] : [];
+    if (!value || typeof value !== 'object' || Array.isArray(value))
+        return strings(value);
+    const { request, notes, nested, target_customer } = value;
+    if (typeof request === 'string')
+        return [request];
+    const texts = strings(notes);
+    if (Array.isArray(nested)) {
+        for (const entry of nested)
+            texts.push(...strings(entry?.notes));
+    }
+    return texts.length ? texts : strings(target_customer);
+}
+function softwareQuestions(texts) {
     // SEARCH_STYLE reads the sentence as typed (red team R2 finding A, 14 Nov
     // 2026). Removing the own-offering phrase first turned a seller's tagline
     // ("Best HR software for Indian startups") into a bare request.
-    return texts.flatMap(text => text.split(/(?<=[.!?;])\s+|\n/)).map(original => ({ original, sentence: withoutOwnOffering(original) })).filter(({ original, sentence }) => {
+    return texts.flatMap(text => text
+        .replace(/\b(?:Risks|Objections):[^\n]*/gi, '')
+        .split(/(?<=[.!?;])\s+|\n/)).map(original => ({ original, sentence: withoutOwnOffering(original) })).filter(({ original, sentence }) => {
         if (!SOFTWARE.test(sentence))
+            return false;
+        // A quoted question or attributed comment is not a direct request.
+        if (/^\s*["“‘']|^\s*(?:customers?|buyers?|competitors?)\s+(?:keep\s+)?(?:ask(?:ed|s|ing)?|said|wrote)\b/i.test(original))
             return false;
         // A labelled differentiation statement is supplied positioning evidence.
         if (/^\s*What sets (?:it|us|them) apart\s*:/i.test(sentence))
@@ -107,7 +107,7 @@ const ANALYTICS = /\banalytics\b/i;
 const NON_GTM_ANALYTICS = /\b(?:security|threat|log|network|product|data|IoT|telemetry|video|clinical|healthcare|fraud|risk|supply[ -]chain|logistics|fleet|HR|people|workforce|BI|business intelligence|embedded|geospatial|location|streaming|operational|manufacturing|energy|machine|edge|big data|financial|spend|procurement|infrastructure|application|cloud)\s+analytics\b/i;
 const GTM_PRODUCT = /\b(?:HubSpot|Salesforce|Marketo|Clari|Gong|ZoomInfo|Apollo|6sense|Outreach|Salesloft|Demandbase|Gainsight|ChurnZero|Semrush|Ahrefs|ON24|PartnerStack|Crossbeam)\b/i;
 function classifySoftwareQuestion(value) {
-    const questions = softwareQuestions(value);
+    const questions = softwareQuestions(requestTexts(value));
     if (!questions.length)
         return 'none';
     let gtm = false;

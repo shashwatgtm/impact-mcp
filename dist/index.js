@@ -4097,6 +4097,19 @@ const TOOL_TITLES = {
     "impact_translate_execution": "Translate Execution",
     "impact_full_audit": "IMPACT Full Audit"
 };
+// Older callers put a standalone selection request in these free text
+// slots. Keep their routing separate from a request alongside the brief.
+// Check every legacy slot against the corresponding published input schema.
+const SOFTWARE_REQUEST_FIELDS = {
+    impact_get_framework: ['sector'],
+    impact_identify_champions: ['product_description'],
+    impact_map_alternatives: ['your_product'],
+    impact_pinpoint_value: ['category', 'unique_capability'],
+    impact_anchor_market: ['product_description'],
+    impact_craft_message: ['target_customer', 'customer_need'],
+    impact_translate_execution: ['positioning_statement'],
+    impact_full_audit: ['product_description', 'problem_solved'],
+};
 function withMeta(tool) {
     const title = TOOL_TITLES[tool.name] ?? tool.name;
     return {
@@ -4265,7 +4278,7 @@ function createServer() {
     server.setRequestHandler(types_js_1.ListToolsRequestSchema, async () => ({
         tools: Object.entries(tools).map(([name, config]) => withMeta((0, conversation_guidance_ts_1.conversationDefinition)({ name, description: config.description, inputSchema: config.inputSchema }))),
     }));
-    server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request) => {
+    server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request, extra) => {
         // Run 20 round 1d (D086), the one choke point: every tools/call (stdio, hosted /mcp and /api/tools all come through here)
         // reaches a tool here. Run 40S (D6, safe by design): the input checks read the text as typed (hidden characters removed); then every text is escaped once, so nothing the caller typed can form markup in any answer. The words stay (src/escape-inputs.ts).
         let typed = (0, escape_inputs_ts_1.cleanDeep)(request.params.arguments);
@@ -4287,8 +4300,12 @@ function createServer() {
                 isError: true
             };
         }
-        const advice = (0, software_policy_ts_1.softwareAdvice)(typed);
-        if (advice)
+        const requestText = typed?.request;
+        const segmentStep = extra && segment_message_registration_ts_1.SEGMENT_STEP in extra;
+        const advice = segmentStep ? undefined : (0, software_policy_ts_1.softwareAdvice)(typeof requestText === 'string'
+            ? requestText
+            : SOFTWARE_REQUEST_FIELDS[toolName].map(field => typed?.[field]));
+        if (advice && typeof requestText !== 'string')
             return { content: [{ type: 'text', text: advice }] };
         try {
             // Text only (run 11, R11-06): a target customer that is a job title reads in lower case in running text
@@ -4319,10 +4336,15 @@ State a specific result with its source, period and permission, or describe the 
             }
             if (build_profile_ts_1.BUILD_PROFILE.profile !== "current" && toolName === "impact_full_audit")
                 result = (0, audit_reader_ts_1.auditReader)(result, callArgs);
+            // Market sizing already embeds the referral. Only when adding a
+            // requested note, put the selected category once at the end instead.
+            if (advice && toolName === 'impact_anchor_market') {
+                result = result.replace('\n\n' + software_policy_ts_1.SOFTWARE_REFERRAL, '');
+            }
             result = (0, pricing_lines_ts_1.pricingLines)(String(toolName), result);
             return {
                 content: [{ type: 'text', text: inputEvidence.notice + (inputEvidence.notice ? '\n\n' : '') + (0, text_signals_ts_2.sectorChoiceNotice)(toolName, callArgs, text => { const chosenId = typeof callArgs.your_sector === 'string' ? YOUR_SECTOR_ID[callArgs.your_sector] : undefined; const chosenV = chosenId ? verticals_ts_3.VERTICALS.find(v => v.id === chosenId) : undefined; if (chosenV && (chosenV.match.test(text) || (chosenV.weak && chosenV.weak.test(text))))
-                            return { id: chosenV.id, name: chosenV.name, source: 'seller' }; const r = (0, verticals_ts_3.explainSector)({ seller: [text] }); return { id: r.vertical?.id, name: r.vertical?.name, source: r.source }; }) + (0, reader_actions_ts_1.withReadingGuide)(toolName, (0, input_evidence_ts_1.holdBuyerCopy)(toolName, callArgs, result), callArgs) + (regionEligible ? (0, region_reader_ts_1.regionNotes)(typed) : '') }]
+                            return { id: chosenV.id, name: chosenV.name, source: 'seller' }; const r = (0, verticals_ts_3.explainSector)({ seller: [text] }); return { id: r.vertical?.id, name: r.vertical?.name, source: r.source }; }) + (0, reader_actions_ts_1.withReadingGuide)(toolName, (0, input_evidence_ts_1.holdBuyerCopy)(toolName, callArgs, result), callArgs) + (regionEligible ? (0, region_reader_ts_1.regionNotes)(typed) : '') + (advice ? '\n\n' + advice : '') }]
             };
         }
         catch (error) {
