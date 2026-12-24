@@ -59,3 +59,28 @@ test('production lock pins patched Hono, Node server, cross-spawn and semver', a
   const [semverMajor, semverMinor, semverPatch] = version('semver').split('.').map(Number);
   assert.ok(semverMajor === 7 && (semverMinor > 8 || (semverMinor === 8 && semverPatch >= 6)), version('semver'));
 });
+
+test('unknown panel addresses are invalid parameters over compiled and hosted MCP', async () => {
+  // 3058241 added the chain reader, which is the only reader in current (1fa45a1).
+  const uri = 'ui://helix-wave3-0123456789ab/not_a_tool.html';
+  const client = new Client({ name: 'unknown-panel', version: '1' });
+  const server = createServer();
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  try {
+    await Promise.all([server.connect(a), client.connect(b)]);
+    await assert.rejects(client.readResource({ uri }), {
+      code: -32602, message: /Unknown result resource$/,
+    });
+  } finally {
+    await client.close();
+    await server.close();
+  }
+
+  const response = await handler(new Request('https://local.invalid/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'resources/read', params: { uri } }),
+  }));
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).error, { code: -32602, message: 'MCP error -32602: Unknown result resource' });
+});
