@@ -19,6 +19,9 @@ function attachWidgets(server) {
     const selected = build_profile_ts_1.BUILD_PROFILE.profile === "wave" ? widget_registry_ts_1.WIDGETS : Object.fromEntries(Object.entries(widget_registry_ts_1.WIDGETS).filter(([name]) => name === "impact_full_audit"));
     if (!Object.keys(selected).length)
         return;
+    // Wave3 builds served ui://helix-wave3-<12 hex build hash>/<tool>.html with a hash computed per deploy, so any
+    // well formed address for a tool that has a panel today draws that tool's current view. Never listed.
+    const wave3Address = new RegExp(`^ui://helix-wave3-[0-9a-f]{12}/(${Object.keys(selected).map(name => name.replace(/[^a-z0-9_]/g, "\\$&")).join("|")})\\.html$`);
     server.registerCapabilities({ resources: {} });
     const register = server.setRequestHandler.bind(server);
     server.setRequestHandler = ((schema, handler) => register(schema, async (request, extra) => {
@@ -78,7 +81,8 @@ function attachWidgets(server) {
     });
     const readWidget = async (request) => {
         const entry = Object.entries(selected).find(([name]) => uri(name) === request.params.uri ||
-            legacy_panel_addresses_ts_1.LEGACY_PANEL_ADDRESSES.some(alias => alias.tool === name && alias.uri === request.params.uri));
+            legacy_panel_addresses_ts_1.LEGACY_PANEL_ADDRESSES.some(alias => alias.tool === name && alias.uri === request.params.uri) ||
+            (typeof request.params.uri === "string" && wave3Address.exec(request.params.uri)?.[1] === name));
         if (!entry)
             throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, "Unknown result resource");
         return {
