@@ -78,3 +78,8 @@ test('m6 tool names remain intact without assigning an engineering buyer', async
   }
   assert.ok(namedTeams('code review').includes('engineering'));
 });
+
+test('m1 keeps every action without moving a claimed figure into the headline', async () => {
+  assert.equal(await headline('cut onboarding time, reduce churn, improve renewal rates and raise expansion revenue by 40% (page claim)'),
+    'Cut onboarding time, reduce churn, improve renewal rates and raise expansion revenue');
+});
