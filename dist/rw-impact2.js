@@ -304,6 +304,19 @@ function firstParts(parts, n = 230, max = 3) {
 // what a customer reports or says is a quote, not a headline of the product
 const CUSTOMER_QUOTE = /^(?:an?\s+|one\s+|the\s+)?(?:\w+\s+)?customers?\s+(?:report|reports|say|says|state|states|call|calls|describe|describes)\b/i;
 const INCOMPLETE_END = /\b(?:for|with|to|of|and|a|the|by|in|that|from|at|or)$/i;
+// Match the nesting rules of topLevel so a parenthetical list stays intact.
+function firstConjunct(part) {
+    let depth = 0;
+    for (const token of part.matchAll(/[()[\]]|\s+and\s+/gi)) {
+        if (token[0] === '(' || token[0] === '[')
+            depth++;
+        else if (token[0] === ')' || token[0] === ']')
+            depth = Math.max(0, depth - 1);
+        else if (!depth)
+            return part.slice(0, token.index);
+    }
+    return null;
+}
 /** Keep the seller reminder separate from the headline used in buyer copy. */
 function channelHeadline(...a) { return (0, piece_wrap_ts_1.pieceOf)(channelHeadlineRaw(...a)); }
 function channelHeadlineRaw(b, channelBenefit, kit) {
@@ -337,11 +350,16 @@ function channelHeadlineRaw(b, channelBenefit, kit) {
                 return whole(lead);
             // Preserve a coordinated final item and skip claims, figures and fragments.
             // Only an item used in place of the full list needs a seller reminder.
-            const item = (0, rw_impact_ts_1.topLevel)(clause).find(part => fits(part) && part.split(/\s+/).length >= 3 && !CUSTOMER_QUOTE.test(part) &&
+            const complete = (part) => part.split(/\s+/).length >= 3 && !CUSTOMER_QUOTE.test(part) &&
                 !/^(?:from|with|by|so|to|for|in|on|at|while|because|but)\b/i.test(part) &&
                 !/\b(?:an|into|across|without|which|who|whose|where|using|than|through|via)$/i.test(part) &&
-                ['verb', 'noun', 'np'].includes(shapeOf(part, kit)));
-            return item ? { phrase: item, partial: true } : whole(null);
+                ['verb', 'noun', 'np'].includes(shapeOf(part, kit));
+            for (const part of (0, rw_impact_ts_1.topLevel)(clause)) {
+                const item = fits(part) ? part : firstConjunct(part);
+                if (item && fits(item) && complete(item))
+                    return { phrase: item, partial: true };
+            }
+            return whole(null);
         }
     }
     return whole(shortPhrase(b, 9, kit));
