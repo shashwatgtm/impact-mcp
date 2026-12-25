@@ -1,1 +1,31 @@
-#hx-consent{position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:9999;max-width:40rem;margin:0 auto;background:#fff;color:#1a1a1a;border:1px solid #d0d0d0;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:1rem 1.1rem;font:16px/1.5 system-ui,sans-serif}#hx-consent p{margin:0 0 .75rem}#hx-consent a{color:#0b57d0}#hx-consent .hx-b{display:flex;gap:.6rem;flex-wrap:wrap}#hx-consent button{min-height:44px;padding:.5rem 1.1rem;border-radius:8px;font:inherit;cursor:pointer;border:1px solid #1a1a1a}#hx-consent .hx-a{background:#1a1a1a;color:#fff}#hx-consent .hx-d{background:#fff;color:#1a1a1a}
+#hx-consent {
+  position: fixed;
+  left: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9999;
+  max-width: 40rem;
+  margin: 0 auto;
+  background: #FFFDF9;
+  color: #1D1416;
+  border: 1px solid #EADFD6;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(29,20,22,.08);
+  padding: 1rem 1.1rem;
+  font: 16px/1.5 "Instrument Sans", sans-serif;
+}
+#hx-consent p { margin: 0 0 .75rem; }
+#hx-consent a { color: #641220; }
+#hx-consent a:hover { color: #4D0D18; }
+#hx-consent .hx-b { display: flex; gap: .6rem; flex-wrap: wrap; }
+#hx-consent button {
+  min-height: 44px;
+  padding: .5rem 1.1rem;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #641220;
+  background: #641220;
+  color: #FFFDF9;
+}
+#hx-consent button:hover { background: #4D0D18; border-color: #4D0D18; }
