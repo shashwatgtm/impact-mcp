@@ -1,3 +1,5 @@
+[Round F1 fixes and current browser evidence](F1.md) cover the follow up to review `4dbec266`. The original review below describes `3185852f`.
+
 # IMPACT review for 25 December 2026
 
 The Helix Paper restyle covers 16 public pages and both served HTML documents. The same documents also supply the optional wave panels. The reference is `638568d910a5c23cca834f2a02bffd90e539872a`. There is no distinct Claude build.
