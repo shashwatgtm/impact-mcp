@@ -13,7 +13,8 @@ from pathlib import Path
 repo = Path(__file__).resolve().parents[1]
 scripts = repo / 'scripts'
 fonts = repo / 'public/assets/fonts'
-paper = (scripts / 'widget-paper.css').read_text()
+paper = (repo / 'public/assets/helix-mark.css').read_text() + (scripts / 'widget-paper.css').read_text()
+navigation = (scripts / 'widget-navigation.html').read_text().strip()
 h = (scripts / 'chain-results-base.html').read_text()
 # This is a derived copy of the pinned shared results view. The old resource is kept.
 extra='''
@@ -75,7 +76,6 @@ extra='''
 h=h.replace(' function render(view)',extra+' function render(view)')
 h=h.replace("'content_repurposer'].includes(view.tool)","'content_repurposer','customer_result_to_content','impact_build_segment_message'].includes(view.tool)")
 h=h.replace('content_repurposer:content})','content_repurposer:content,customer_result_to_content:chain,impact_build_segment_message:chain})')
-h=h.replace('HELIX GTM CONSULTING','Helix GTM Consulting')
 
 # A ui:// frame has no site-relative font path. Supply the repo WOFF2 bytes
 # directly to the font API without opening the CSP to URLs or any host.
@@ -104,7 +104,8 @@ def digest(code):
 
 
 def generate(template, module, constant):
-    page = template.replace('{{paper}}', paper).replace('{{notices}}', html.escape(notices, quote=False))
+    page = template.replace('{{navigation}}', navigation)
+    page = page.replace('{{paper}}', paper).replace('{{notices}}', html.escape(notices, quote=False))
     page = page.replace('</body>', f'<script>{font_script}</script></body>')
     scripts = re.findall(r'<script>(.*?)</script>', page, re.S)
     page = page.replace('{{scripts}}', ' '.join(map(digest, scripts))).replace('{{style}}', digest(paper))

@@ -4,7 +4,6 @@
   --sand: #F3EADF;
   --cream: #FFFDF9;
   --ink: #1D1416;
-  --muted: #5A4B4E;
   --ox: #641220;
   --hover: #4D0D18;
   --line: #EADFD6;
@@ -24,11 +23,28 @@ body {
   accent-color: var(--ox);
 }
 header { background: var(--cream); border-bottom: 1px solid var(--line); }
-header p {
+header nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
   padding: 14px var(--gutter);
-  margin: 0;
-  color: var(--ox);
-  font-weight: 700;
+}
+header p { display: flex; align-items: center; gap: 10px; margin: 0 auto 0 0; font-weight: 700; }
+header nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+header nav a:hover { text-decoration: underline; }
+header .button {
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--ox);
+  color: var(--cream);
+  font-weight: 650;
+}
+header .button:hover { background: var(--hover); color: var(--cream); text-decoration: none; }
+@media (max-width: 760px) {
+  header nav { justify-content: space-between; gap: 4px 12px; }
+  header p, header .button { width: 100%; }
 }
 h1, h2, h3, h4, h5, h6 {
   font-family: "Fraunces", serif;
@@ -136,7 +152,7 @@ select { margin-bottom: 12px; }
 .controls button { margin: 0; }
 .controls > div { flex: 1 1 220px; min-width: 0; }
 #filter-status:not(:empty) { margin-top: 12px; }
-#status, #filter-status { color: var(--muted); }
+#status, #filter-status { color: var(--ink); }
 dd { margin: 0 0 12px; }
 table { border-collapse: collapse; width: 100%; table-layout: fixed; }
 caption { text-align: left; font-weight: 600; margin-bottom: 8px; }
@@ -172,7 +188,7 @@ th { background: var(--sand); }
 footer {
   margin-top: var(--space);
   padding: var(--space) var(--gutter);
-  color: var(--muted);
+  color: var(--ink);
   background: var(--sand);
   font-size: 0.9rem;
 }
