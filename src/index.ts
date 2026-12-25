@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { guardInputs, holdBuyerCopy } from './input-evidence.ts';
+import { attachWorkflows } from './positioning-workflows.ts';
 import { attachSegmentMessage } from './segment-message-registration.ts';
 import { attachChainResults } from './chain-results.ts';
 import { pinpointEvidenceReview, readsAsProductType } from './value-evidence.ts';
@@ -4108,6 +4109,7 @@ State a specific result with its source, period and permission, or describe the 
 
   attachSegmentMessage(server);
   attachChainResults(server, 'impact_build_segment_message', 'Build our message for this segment');
+  attachWorkflows(server);
   return server;
 }
 
