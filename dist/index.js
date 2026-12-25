@@ -3419,7 +3419,7 @@ ${rows.join('\n')}
             const youShort = headVerb ? (bareHead.length > 85 ? tightOf(bareHead, 80) : bareHead) : clauseAt(80) || youCan;
             const oneBare = clean((0, rw_impact2_ts_1.partsInline)(lead.slice(0, 1))[0] || '');
             // The headline of a page: a whole phrase of the benefit, never cut.
-            const heroPhrase = (0, rw_impact2_ts_1.shortPhrase)(B, 9, kit);
+            const heroPhrase = (0, rw_impact2_ts_1.shortPhrase)(B, 9, kit, 3, true);
             const catPlainT = SP.category ? SP.category.split(/\s*[;,]\s*/)[0].replace(/\s*\([^)]*\)\s*/g, ' ').trim() : '';
             const heroLine = heroPhrase ? capFirst(heroPhrase) : catPlainT ? `${capFirst(catPlainT)} for ${aud}` : `${PC} for ${aud}`;
             const firstNp = !B.headline && B.parts.length && ['np', 'noun'].includes((0, rw_impact2_ts_1.shapeOf)(B.parts[0].text, kit)) ? `${leadOf(B.parts[0].text, 120)}${B.parts[0].label ? ` ${B.parts[0].label}` : ''}` : '';
@@ -3654,7 +3654,7 @@ ${signOff}
 | 3 | Cost of Inaction | ${m0 ? `The cost of staying as things are, in the measures your buyer tracks: ${[m0, m1].filter((x, i, a) => x && a.indexOf(x) === i).join('; ')}` : 'To add: the cost of the current approach in a measure the buyer tracks'} |
 | 4 | The Solution | ${nextRes()} |
 | 5 | How It Works | ${feats.length ? feats.slice(0, 6).join('; ') : dItems.length ? dItems.slice(0, 3).map((d) => capFirst(clean((0, rw_impact_ts_1.takeLabel)(d).body.length > 150 ? leadOf((0, rw_impact_ts_1.takeLabel)(d).body, 120) : (0, rw_impact_ts_1.takeLabel)(d).body))).join('; ') : 'To add: how the product works'} |
-| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : 'To add: the alternative buyers use today'}${dItems.length ? `: ${weRest(dLead || dMain)}` : '. To add: what sets you apart'} |
+| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : 'To add: the alternative buyers use today'}${dItems.length ? `${alt ? '' : `. ${P}`}: ${weRest(dLead || dMain)}` : '. To add: what sets you apart'} |
 | 7 | Results | ${resultProof.length ? resultProof.slice(0, 4).map((f) => (0, rw_impact2_ts_1.partText)(f)).join('; ') : proofYou || 'To add: a measured customer result with its source'} |
 | 8 | Case Study | To add: a customer story with the measure before and after the change |
 | 9 | Commercials | ${capFirst(commercialT)} |
@@ -3662,7 +3662,7 @@ ${signOff}
 
 ### Key Slide: Differentiation
 \`\`\`
-${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : 'To add: the alternative buyers use today'}
+${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : dItems.length ? 'To add: the alternative buyers use today. Complete "They: ..." with a verified description of that option.' : 'To add: the alternative buyers use today'}
 ${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : 'To add: what sets you apart'}
 
 To add: the figure your buyer already tracks${m0 ? ` (${m0})` : ''}, from a real customer

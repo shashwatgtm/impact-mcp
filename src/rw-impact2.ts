@@ -227,7 +227,7 @@ export function firstParts(parts: Piece[], n = 230, max = 3): Piece[] {
 export function shortPhrase(...a: Parameters<typeof shortPhraseRaw>): ReturnType<typeof shortPhraseRaw> { return pieceOf(shortPhraseRaw(...a)); }
 /** A short phrase (3 to max words) that can stand alone as a headline or tagline: the headline, a part, the start of a part cut at a comma, or its first clause. A phrase with a figure is a last
  *  resort (a headline carries no claim without its label). Never cut mid phrase; null when none exists. */
-function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3): string | null {
+function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3, keepList = false): string | null {
   // what a customer reports or says is a quote, not a headline of the product
   const reported = /^(?:an?\s+|one\s+|the\s+)?(?:\w+\s+)?customers?\s+(?:report|reports|say|says|state|states|call|calls|describe|describes)\b/i;
   const cands = [b.headline, ...b.parts.flatMap((p) => (p.lead ? [p.lead, p.text] : [p.text]))].filter((x) => !!x && !reported.test(x.trim()));
@@ -241,8 +241,15 @@ function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3): string | n
       const t = endStop(WS(c));
       if (ok(t) && (fig || !hasFigure(t))) return t;
       // Keep coordinated items together, even when the first clause exceeds the word target.
-      if (/,\s+(?!so\b|while\b|because\b|but\b)[^;.!?]+(?:,|\s(?:and|or)\s)/i.test(t)) {
-        const clause = t.split(/,?\s+(?:so|while|because|but)\s+/i)[0];
+      if (keepList && /,\s+(?!so\b|while\b|because\b|but\b)[^;.!?]+(?:,|\s(?:and|or)\s)/i.test(t)) {
+        const clause = t.split(/,?\s+(?:so|while|because|but)\s+|,\s+(?:from|with|using)\s+/i)[0];
+        // A parallel list can repeat "for <audience>" on every item. Retain
+        // all the benefits together when the audience is already on the page.
+        const items = clause.split(/,\s+(?:and |or )?|\s+(?:and|or)\s+/i);
+        if (items.length > 1 && items.every(item => /\sfor\s+\S+$/i.test(item))) {
+          const compact = clause.replace(/\sfor\s+[^,\s]+(?=,|\s+(?:and|or)\s+|$)/gi, '');
+          if (ok(compact) && !hasFigure(clause)) return compact;
+        }
         const list = clause.replace(/(\s(?:and|or)\s+[^,]+?)\s+(?:with|using|by)\s+.*$/i, '$1');
         if (!bad.test(list) && (fig || !hasFigure(list))) return list;
         continue;
