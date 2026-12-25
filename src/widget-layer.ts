@@ -16,9 +16,16 @@ import { WIDGET_HTML } from "./widget-document.ts";
 import { WIDGETS } from "./widget-registry.ts";
 import { LEGACY_PANEL_ADDRESSES } from "./legacy-panel-addresses.ts";
 
+// Public identifiers from the live 6413166b builds. Distributing new HTML
+// must not change tools/list or resources/list. Older wave IDs remain aliases.
+const waveIds = {
+  meta: { local: "1dc5523889b3", domain: "c4fdd52d4214" },
+  full: { local: "3354fb8423d8", domain: "9c248485d127" },
+};
+const waveId = () => waveIds[BUILD_PROFILE.payload][BUILD_PROFILE.domainEnabled ? "domain" : "local"];
 const uri = (name: string) => name === "impact_full_audit"
   ? "ui://helix/impact-full-audit/v2.html"
-  : `ui://helix-wave3-${BUILD_PROFILE.buildHash}/${name}.html`;
+  : `ui://helix-wave3-${waveId()}/${name}.html`;
 
 export function attachWidgets(server: Server): void {
   const selected = BUILD_PROFILE.profile === "wave" ? WIDGETS : Object.fromEntries(Object.entries(WIDGETS).filter(([name]) => name === "impact_full_audit"));
