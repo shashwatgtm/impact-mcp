@@ -227,12 +227,37 @@ export function firstParts(parts: Piece[], n = 230, max = 3): Piece[] {
 export function shortPhrase(...a: Parameters<typeof shortPhraseRaw>): ReturnType<typeof shortPhraseRaw> { return pieceOf(shortPhraseRaw(...a)); }
 /** A short phrase (3 to max words) that can stand alone as a headline or tagline: the headline, a part, the start of a part cut at a comma, or its first clause. A phrase with a figure is a last
  *  resort (a headline carries no claim without its label). Never cut mid phrase; null when none exists. */
-function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3, keepList = false): string | null {
+function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3, channelBenefit?: string): string | null {
   // what a customer reports or says is a quote, not a headline of the product
   const reported = /^(?:an?\s+|one\s+|the\s+)?(?:\w+\s+)?customers?\s+(?:report|reports|say|says|state|states|call|calls|describe|describes)\b/i;
   const cands = [b.headline, ...b.parts.flatMap((p) => (p.lead ? [p.lead, p.text] : [p.text]))].filter((x) => !!x && !reported.test(x.trim()));
   const bad = /\b(?:for|with|to|of|and|a|the|by|in|that|from|at|or)$/i;
   const ok = (t: string): boolean => { const n = t.split(/\s+/).length; return n >= min && n <= max && !bad.test(t) && !/^(?:from|with|by|so|to)\b/i.test(t) && !/[:;,]$/.test(t); };
+  // The benefit parser separates parallel actions. Read the original first
+  // benefit before selecting any one of those actions as the channel headline.
+  if (channelBenefit && !b.headline && b.parts.length) {
+    const first = endStop(splitSemi(WS(channelBenefit))[0] || '');
+    const clause = first.split(/,?\s+(?:so|while|because|but)\s+|,\s+(?:from|with|using)\s+/i)[0];
+    if (first.startsWith(b.parts[0].text.split(',')[0]) && !reported.test(first) &&
+        /,\s+[^;.!?]+(?:,|\s(?:and|or)\s)/i.test(clause)) {
+      const fits = (s: string) => s.split(/\s+/).length <= 12 && !bad.test(s) && !hasFigure(s) && !takeLabel(s).label;
+      if (fits(first)) return first;
+      if (fits(clause)) return clause;
+      // Repeated audience qualifiers can be omitted when the audience is
+      // already on the page. Keep every benefit in the same order.
+      const items = clause.split(/,\s+(?:and |or )?|\s+(?:and|or)\s+/i);
+      if (!hasFigure(clause) && items.every(item => /\sfor\s+\S+$/i.test(item))) {
+        const compact = clause.replace(/\sfor\s+[^,\s]+(?=,|\s+(?:and|or)\s+|$)/gi, '');
+        if (fits(compact)) return compact;
+      }
+      const list = clause.replace(/(\s(?:and|or)\s+[^,]+?)\s+(?:across|for|with|using|by|from)\s+.*$/i, '$1');
+      if (fits(list)) return list;
+      // A list can qualify a standalone lead ("one integration for ...").
+      // Never return the first item of a list without such a lead.
+      const lead = clause.split(/\s+(?:for|including|across|with|using|that|which)\s+/i)[0];
+      return !lead.includes(',') && fits(lead) ? lead : null;
+    }
+  }
   // a cut at a comma must not leave a relative clause open ("One fabric that connects network" from "... connects network, cloud, security and IoT")
   const openClause = (f: string): boolean => /\b(?:that|which|who|where)\s+\w+/i.test(f);
   const pass = (fig: boolean): string | null => {
@@ -240,20 +265,6 @@ function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3, keepList = 
     for (const c of cands) {
       const t = endStop(WS(c));
       if (ok(t) && (fig || !hasFigure(t))) return t;
-      // Keep coordinated items together, even when the first clause exceeds the word target.
-      if (keepList && /,\s+(?!so\b|while\b|because\b|but\b)[^;.!?]+(?:,|\s(?:and|or)\s)/i.test(t)) {
-        const clause = t.split(/,?\s+(?:so|while|because|but)\s+|,\s+(?:from|with|using)\s+/i)[0];
-        // A parallel list can repeat "for <audience>" on every item. Retain
-        // all the benefits together when the audience is already on the page.
-        const items = clause.split(/,\s+(?:and |or )?|\s+(?:and|or)\s+/i);
-        if (items.length > 1 && items.every(item => /\sfor\s+\S+$/i.test(item))) {
-          const compact = clause.replace(/\sfor\s+[^,\s]+(?=,|\s+(?:and|or)\s+|$)/gi, '');
-          if (ok(compact) && !hasFigure(clause)) return compact;
-        }
-        const list = clause.replace(/(\s(?:and|or)\s+[^,]+?)\s+(?:with|using|by)\s+.*$/i, '$1');
-        if (!bad.test(list) && (fig || !hasFigure(list))) return list;
-        continue;
-      }
       const f = (t.split(/,\s+|\s+and\s+(?=\S+\s+\S+\s+\S+)/)[0] || '').trim();
       if (f !== t && ok(f) && !openClause(f) && (fig || !hasFigure(f))) return f;
       const g = leadClause(t, 90) || '';

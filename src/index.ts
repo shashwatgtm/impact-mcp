@@ -948,7 +948,7 @@ const FUNCTIONS: FunctionRoles[] = [
   { id: 'sales', re: /\b(sales|pipeline|quota|win rates?|reps?|sellers?|revenue (?:teams?|leaders?|leadership|operations)|go-to-market|account executives?|leads?|deals?|prospects?|selling|outbound)\b/gi, champion: 'Head of Sales Operations or Revenue Operations', buyer: 'Chief Revenue Officer', tech: 'the CRM administrator and sales operations', measures: ['pipeline coverage', 'win rate', 'sales cycle length', 'rep ramp time'], blocker: 'rep adoption and CRM data quality', questions: ['How is the pipeline reviewed today, and how late is the view?', 'Where do reps lose time between a lead and a first call?', 'Which number does the sales head answer for each quarter?'], proof: 'Win rate or sales cycle length for one team before and after, from the CRM, with the sales head signing it off.', vocab: ['pipeline', 'win rate', 'quota attainment', 'sales cycle', 'CRM hygiene', 'forecast call'] },
   { id: 'marketing', re: /\b(marketing|campaigns?|brand|demand gen\w*|attribution|content|seo|webinars?)\b/gi, champion: 'Head of Marketing or Demand Generation', buyer: 'CMO', tech: 'marketing operations', measures: ['marketing-sourced pipeline', 'cost per qualified lead', 'attribution coverage'], blocker: 'overlap with the marketing tools already in place', questions: ['How is a campaign tied to pipeline today?', 'Which reports does marketing build by hand each month?', 'Which channel would you cut first if you could see the cost per qualified lead?'], proof: 'Cost per qualified lead or marketing-sourced pipeline for one campaign before and after.', vocab: ['pipeline contribution', 'attribution', 'cost per qualified lead', 'campaign', 'lead scoring'] },
   { id: 'customer', re: /\b(support|customer success|customer experience|tickets?|churn|retention|renewals?|csat|nps)\b/gi, champion: 'Head of Customer Success or Support', buyer: 'Chief Customer Officer or COO', tech: 'support operations and the owner of the help-desk tools', measures: ['first response time', 'time to resolution', 'renewal rate', 'customer satisfaction'], blocker: 'agent workload during the change and tool overlap', questions: ['How long does a first response take today, and who feels it first?', 'Which tickets or renewals slip because of the tools in use?', 'Which number does support or success answer for each month?'], proof: 'First response time or renewal rate for one team before and after, from the help desk or CRM.', vocab: ['first response time', 'time to resolution', 'renewal', 'customer satisfaction', 'escalation'] },
-  { id: 'engineering', re: /\b(engineer\w*|developers?|code|release\w*|deploy\w*|devops|software delivery|apis?|testing|pipelines?)\b/gi, champion: 'Engineering or Platform Lead', buyer: 'VP Engineering or CTO', tech: 'a staff engineer or architect, with security for code and data access', measures: ['release frequency', 'lead time for changes', 'escaped defects'], blocker: 'developer adoption and security review', questions: ['How often do you release today, and what slows the release down?', 'Where do defects escape, and who finds them?', 'Which tools would this replace or connect to?'], proof: 'Release frequency or escaped defects on one team before and after, from the pipeline data of that team.', vocab: ['release frequency', 'lead time for changes', 'escaped defects', 'CI pipeline', 'technical debt'] },
+  { id: 'engineering', re: /\b(engineer\w*|developers?|source code|code (?:reviews?|quality|coverage|changes?|repositories)|(?:write|writing|review|debug|ship) code|release\w*|deploy\w*|devops|software delivery|apis?|testing|pipelines?)\b/gi, champion: 'Engineering or Platform Lead', buyer: 'VP Engineering or CTO', tech: 'a staff engineer or architect, with security for code and data access', measures: ['release frequency', 'lead time for changes', 'escaped defects'], blocker: 'developer adoption and security review', questions: ['How often do you release today, and what slows the release down?', 'Where do defects escape, and who finds them?', 'Which tools would this replace or connect to?'], proof: 'Release frequency or escaped defects on one team before and after, from the pipeline data of that team.', vocab: ['release frequency', 'lead time for changes', 'escaped defects', 'CI pipeline', 'technical debt'] },
   { id: 'security', re: /\b(security|threats?|breach\w*|vulnerab\w*|attack\w*|ransomware|compliance|soc|siem)\b/gi, champion: 'Head of Security Operations or the SOC lead', buyer: 'CISO', tech: 'a security engineer or architect', measures: ['mean time to detect', 'mean time to respond', 'open critical exposures'], blocker: 'alert fatigue and tool overlap', questions: ['How many alerts reach an analyst each day, and how many are acted on?', 'How long does it take to find and respond to a real exposure today?', 'Which tools would this replace or feed?'], proof: 'Exposures found and closed during a proof of value, with the time it took to fix them.', vocab: ['alert fatigue', 'mean time to detect', 'exposure', 'proof of value', 'SOC'] },
   { id: 'api', re: /\b(openapi|swagger|api (?:governance|management|catalog|design|first|lifecycle|platform|gateway|standards|programs?|consumers?|discovery|documentation|specs?|contracts?|versioning|testing)|apis? (?:and|or) (?:microservices|integrations)|spec drift|specs and implementations|contract testing)\b/gi, champion: 'Head of API Platform or the API program owner', buyer: 'VP Engineering or CTO', tech: 'enterprise architects and security', measures: ['APIs under governance', 'spec and implementation drift found', 'time to find an existing API', 'time to onboard an API consumer'], blocker: 'developer adoption and a security review of code and data access', questions: ['How do teams find an existing API today, and who owns the catalog?', 'How often do specs and implementations drift apart, and who notices?', 'Which API standards exist, and how is compliance checked?'], proof: 'APIs governed, or specs matched to implementations, for one team before and after.', vocab: ['API governance', 'spec drift', 'API catalog', 'design standards', 'contract testing'] },
   { id: 'modernization', re: /\b(moderni[sz]\w*|legacy|cloud|migrat\w*|replatform\w*|refactor\w*|cloud native|data cent(?:er|re)s?)\b/gi, champion: 'Head of Application Modernization or Cloud Transformation', buyer: 'CIO', tech: 'enterprise architects and security', measures: ['applications moved per wave', 'cost of running the legacy estate', 'incidents during cutover', 'time to a working pilot'], blocker: 'migration risk and keeping the business running during the move', questions: ['Which applications and data centres are in scope, and which move first?', "What does running the legacy estate cost today, in the buyer's own figures?", 'Who signs off a cutover, and what is rolled back if it fails?'], proof: 'A pilot application migrated, with its cutover record and its running cost before and after.', vocab: ['cloud migration', 'legacy applications', 'cutover', 'landing zone', 'run cost', 'transition plan'] },
@@ -1023,8 +1023,7 @@ function overlayFn(v: Vertical | null, min: number, ...texts: (string | undefine
   return OVERLAY[v.id] ? functionHitsIn(OVERLAY[v.id]!, min, ...texts) : null;
 }
 function functionHitsIn(only: string[] | null, min: number, ...texts: (string | undefined)[]): FunctionRoles | null {
-  // The editor in an application list does not identify an engineering buyer.
-  const t = withoutSize(texts.filter(Boolean).join(' \n ')).replace(/\bVS Code\b/gi, ' ');
+  const t = withoutSize(texts.filter(Boolean).join(' \n '));
   let best: FunctionRoles | null = null; let n = 0;
   for (const f of FUNCTIONS.filter((x) => !only || only.includes(x.id))) { const r = readSignal(t,f.re,SIGNALS['team_'+f.id]); const hits = r.state === 'affirmed' ? Math.max(r.evidence.reduce((n,c)=>n+(c.match(f.re)||[]).length,0), SIGNALS['team_'+f.id] && hasSignal(t,SIGNALS['team_'+f.id]) ? min : 0) : 0; if (hits > n) { best = f; n = hits; } }
   return n >= min ? best : null;
@@ -3190,7 +3189,7 @@ ${rows.join('\n')}
       const youShort = headVerb ? (bareHead.length > 85 ? tightOf(bareHead, 80) : bareHead) : clauseAt(80) || youCan;
       const oneBare = clean(partsInline(lead.slice(0, 1))[0] || '');
       // The headline of a page: a whole phrase of the benefit, never cut.
-      const heroPhrase = shortPhrase(B, 9, kit, 3, true);
+      const heroPhrase = shortPhrase(B, 9, kit, 3, args.key_benefit);
       const catPlainT = SP.category ? SP.category.split(/\s*[;,]\s*/)[0].replace(/\s*\([^)]*\)\s*/g, ' ').trim() : '';
       const heroLine = heroPhrase ? capFirst(heroPhrase) : catPlainT ? `${capFirst(catPlainT)} for ${aud}` : `${PC} for ${aud}`;
       const firstNp = !B.headline && B.parts.length && ['np', 'noun'].includes(shapeOf(B.parts[0].text, kit)) ? `${leadOf(B.parts[0].text, 120)}${B.parts[0].label ? ` ${B.parts[0].label}` : ''}` : '';
@@ -3198,6 +3197,7 @@ ${rows.join('\n')}
         : B.headline && headShape !== 'clause' ? `${PC} delivers ${kit.lowerFirst(clean(B.headline))}.`
         : clauseLead ? `${PC} helps ${aud} ${clauseLead}.`
         : clauseShort ? `${PC} helps ${aud} ${clauseShort}.`
+        : firstNp && firstNp === heroPhrase && firstNp.includes(',') ? `For ${aud}, ${P} delivers ${kit.lowerFirst(clean(firstNp))}.`
         : firstNp ? `${PC} delivers ${kit.lowerFirst(clean(firstNp))}.`
         : B.headline ? sentence(B.headline, kit) : `${PC} is built for ${aud}.`;
       // The same result in other sentence shapes, so no sentence is written twice.
@@ -3405,7 +3405,9 @@ ${signOff}
       }
 
       if (chosen.has('sales_deck')) {
-        const problemSlide = SP.need ? needPieces(SP.need).slice(0, 2).map((p) => sentence(clip(p, 420), kit)).join(' ') : `To add: the problem ${aud} face today`;
+        const addAlternative = "To add: the alternative buyers use today (write it after 'Alternatives buyers use today:' in the statement)";
+        const addDifference = "To add: what sets you apart (write it after 'What sets it apart:' in the statement)";
+        const problemSlide = SP.need ? needPieces(SP.need).slice(0, 2).map((p) => sentence(clip(p, 420), kit)).join(' ') : `To add: the problem ${aud} face today (describe it on the Problem slide)`;
         sections.push(`## Sales Deck Execution
 
 ### Slide Structure
@@ -3414,21 +3416,21 @@ ${signOff}
 |-------|-------|---------|
 | 1 | Title | ${P}: ${heroLine} |
 | 2 | The Problem | ${problemSlide} |
-| 3 | Cost of Inaction | ${m0 ? `The cost of staying as things are, in the measures your buyer tracks: ${[m0, m1].filter((x, i, a) => x && a.indexOf(x) === i).join('; ')}` : 'To add: the cost of the current approach in a measure the buyer tracks'} |
+| 3 | Cost of Inaction | ${m0 ? `The cost of staying as things are, in the measures your buyer tracks: ${[m0, m1].filter((x, i, a) => x && a.indexOf(x) === i).join('; ')}` : 'To add: the cost of the current approach in a measure the buyer tracks (show the baseline on the Cost of Inaction slide)'} |
 | 4 | The Solution | ${nextRes()} |
-| 5 | How It Works | ${feats.length ? feats.slice(0, 6).join('; ') : dItems.length ? dItems.slice(0, 3).map((d) => capFirst(clean(takeLabel(d).body.length > 150 ? leadOf(takeLabel(d).body, 120) : takeLabel(d).body))).join('; ') : 'To add: how the product works'} |
-| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : 'To add: the alternative buyers use today'}${dItems.length ? `${alt ? '' : `. ${PC}`}: ${weRest(dLead || dMain)}` : '. To add: what sets you apart'} |
-| 7 | Results | ${resultProof.length ? resultProof.slice(0, 4).map((f) => partText(f)).join('; ') : proofYou || 'To add: a measured customer result with its source'} |
-| 8 | Case Study | To add: a customer story with the measure before and after the change |
+| 5 | How It Works | ${feats.length ? feats.slice(0, 6).join('; ') : dItems.length ? dItems.slice(0, 3).map((d) => capFirst(clean(takeLabel(d).body.length > 150 ? leadOf(takeLabel(d).body, 120) : takeLabel(d).body))).join('; ') : 'To add: how the product works (show the steps on the How It Works slide)'} |
+| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : addAlternative}${dItems.length ? `${alt ? '' : `. ${PC}`}: ${weRest(dLead || dMain)}` : `. ${addDifference}`} |
+| 7 | Results | ${resultProof.length ? resultProof.slice(0, 4).map((f) => partText(f)).join('; ') : proofYou || 'To add: a measured customer result with its source (cite the period and source on the Results slide)'} |
+| 8 | Case Study | To add: a customer story with the measure before and after the change (use an approved example on the Case Study slide) |
 | 9 | Commercials | ${capFirst(commercialT)} |
 | 10 | Next Steps | ${primary} |
 
 ### Key Slide: Differentiation
 \`\`\`
-${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : dItems.length ? 'To add: the alternative buyers use today (They: what does that option offer the buyer?)' : 'To add: the alternative buyers use today'}
-${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : 'To add: what sets you apart'}
+${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : dItems.length ? `${addAlternative} (They: what does that option offer the buyer?)` : addAlternative}
+${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : addDifference}
 
-To add: the figure your buyer already tracks${m0 ? ` (${m0})` : ''}, from a real customer
+To add: the figure your buyer already tracks${m0 ? ` (${m0})` : ''}, from a real customer (cite the source on the Differentiation slide)
 \`\`\`
 `);
       }
@@ -3702,6 +3704,7 @@ ${SUGGESTED}
         const fw = src && !claimRisk(src).hold && !heldClaimSources.some(x=>x.startsWith(src)) ? leadPhrase(src) : '';
         if (fw && !['base', 'third'].includes(kindOf(fw)) && fw.split(/\s+/).length >= 3 && !taglines.some((t) => t.toLowerCase().includes(fw.toLowerCase()))) taglines.push(`"${capFirst(fw)}"`);
       }
+      const visibleTaglines = taglines.map((t) => (SUPERLATIVE.test(t) && !/Only if true/.test(t) ? `[Only if true and provable: ${t}]` : t)).filter((t) => { const w = t.replace(/^\[Only if true and provable: |\]$/g, '').replace(/^"|"$/g, '').split(/\s+/); return w.length <= 9 && !/^(?:combined|made|built|based|layered|powered)$/i.test(w[w.length - 1]); });
       const stop = new Set('the and for with who that this our your their its are was were been from they them you can will not but all any'.split(' '));
       const wordsOf = (s: string) => (s.toLowerCase().match(/[a-z][a-z-]{2,}/g) || []).filter((w) => !stop.has(w));
       const cur = (args.current_positioning || '').trim();
@@ -3815,8 +3818,8 @@ Based on your inputs, here's a generated positioning statement:
 > **Unlike** ${givenCompetitors.length ? joinList(givenCompetitors.slice(0, 3).map((c) => labelOf(c)), 'or') : 'the alternative your buyers use most (add competitors)'}
 ${!differentiation ? '> **Difference not established**: What verified difference does the buyer recognise?' : claimRisk(differentiation).hold ? `> **Difference held for evidence**: ${q(differentiation)}` : `> **We** ${differentiation ? gateClaim(differentiation, weClause(shortText(differentiation, FRAME_AT))) : 'offer what sets you apart (add key differentiation)'}`}
 
-### Tagline Options
-${heldClaimSources.length ? 'Unsupported or generic claims were held out of these options. A proof review is needed before drafting a claim from them.\n' : ''}${numbered(taglines.map((t) => (SUPERLATIVE.test(t) && !/Only if true/.test(t) ? `[Only if true and provable: ${t}]` : t)).filter((t) => { const w = t.replace(/^\[Only if true and provable: |\]$/g, '').replace(/^"|"$/g, '').split(/\s+/); return w.length <= 9 && !/^(?:combined|made|built|based|layered|powered)$/i.test(w[w.length - 1]); }))}
+### ${visibleTaglines.length === 1 ? 'Tagline option' : 'Tagline Options'}
+${heldClaimSources.length ? 'Unsupported or generic claims were held out of these options. A proof review is needed before drafting a claim from them.\n' : ''}${numbered(visibleTaglines)}
 
 ---
 
