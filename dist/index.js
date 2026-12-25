@@ -457,7 +457,11 @@ function readContext(explicitModel, r) {
     const nameList = (r.names || []).filter((x) => typeof x === 'string' && x.trim().length >= 3).map((x) => x.trim());
     const brand = /\b[A-Z][\w-]*\s+(?:Software|Technologies|Systems|Solutions|Labs|Infotech)\b/g; // "Brightfield Software" is a company name, not a product word
     const strip = (x) => (typeof x === 'string' ? nameList.reduce((t, nm) => t.split(new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')).join(' '), x).replace(brand, ' ') : x);
-    const coreT = (r.core || []).map(strip), laterT = (r.later || []).map(strip);
+    // A modifier on a practitioner describes the person, not the sector of the offer.
+    const sellerWords = (x) => typeof x === 'string'
+        ? strip(x.replace(/\bAI[- ]native\s+(?=(?:fractional\s+)?(?:C[A-Z]{1,3}O|chief\s+\w+\s+officer|consultant|advisor|practitioner)\b)/gi, ''))
+        : x;
+    const coreT = (r.core || []).map(sellerWords), laterT = (r.later || []).map(sellerWords);
     const later0 = laterT;
     const descr = [...coreT, ...laterT];
     const full = { seller: [...descr, ...(r.names || [])], context: r.context, role: r.role, buyer: r.buyer };
@@ -481,7 +485,7 @@ function readContext(explicitModel, r) {
     const sellerWholeText = [...descr].filter((x) => typeof x === 'string').join(' ');
     // Services wording in the seller's own words and no other trade read: the deal text may then say which kind of services (IT services, customer experience), never anything else.
     if (!forcedSector && !ex.vertical && servicesWords.test(sellerWholeText)) {
-        const w = (0, verticals_ts_3.explainSector)(full);
+        const w = (0, verticals_ts_3.explainSector)({ seller: full.seller, context: full.context });
         if (w.vertical && w.vertical.id === 'ites')
             ex = { ...w, source: 'seller' };
     }
@@ -741,6 +745,10 @@ function weClauseRaw(diff) {
     if (k === 'other' && /:/.test(t))
         return `stand behind this: ${t}`;
     return `offer ${lowerFirst(t)}`;
+}
+function repeatsDifference(line, difference) {
+    const normalize = (text) => text.toLowerCase().replace(/["“”.,!?]+/g, '').replace(/\s+/g, ' ').trim();
+    return normalize(line) === normalize(difference);
 }
 function shortClause(...a) { return (0, piece_wrap_ts_1.pieceOf)(shortClauseRaw(...a)); }
 // The words of a phrase up to a clause boundary, when the phrase is longer than max words; null when no short form is possible.
@@ -1145,6 +1153,14 @@ function lensWithBuyer(v, buyer, ...texts) {
     if (open && buyer && severalTeams(buyer))
         return crossLens(v);
     const own = buyer && open ? overlayFn(v, 1, buyer) : null;
+    // One support role in a list of buyers is not evidence of a support workflow.
+    if (own?.id === 'customer' && buyer && v?.subtype !== 'customer-service') {
+        const roles = buyer.split(/[,;&]|\b(?:and|or)\b/i);
+        const otherRole = roles.some(role => /\b(?:co[- ]?founders?|owners?|C[A-Z]{1,3}Os?|presidents?|partners?|directors?|managers?|heads?)\b/i.test(role)
+            && !namedTeams(role).includes('customer'));
+        if (roles.length > 1 && otherRole && !namedTeams(...texts).includes('customer'))
+            return crossLens(v);
+    }
     if (!own) {
         // no single team named as the buyer: a product for teams in general is not handed to one team by a word in a feature list or a customer example
         if (open && !(buyer && namedTeams(buyer).length === 1) && texts.some((x) => !!x && GENERAL_TEAMS.test(x)))
@@ -3068,7 +3084,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             // ---- message hierarchy
             const outShort = (0, rw_impact2_ts_1.shortPhrase)(B, 9, kit, 2);
             const diffShortSrc = (0, rw_impact_ts_1.takeLabel)(diffItems[0]).body;
-            const diffShort = (() => { const sc = shortClause(diffShortSrc, 6); return sc && !hasFiniteVerb(sc) && !(sc.length < diffShortSrc.length && /(?:ed|ing)$/i.test(sc.split(/\s+/).pop() || '')) ? sc.replace(/[\s:;,.]+$/, '') : null; })();
+            const diffShort = (() => { const sc = shortClause(diffShortSrc, 6); return sc && !repeatsDifference(sc, args.differentiation) && !hasFiniteVerb(sc) && !(sc.length < diffShortSrc.length && /(?:ed|ing)$/i.test(sc.split(/\s+/).pop() || '')) ? sc.replace(/[\s:;,.]+$/, '') : null; })();
             const tagAud0 = shortAudience(shortText(noNotes(args.target_customer)));
             const audWordsLc = aud.toLowerCase().split(/\s+/).map((x) => x.replace(/s$/, ''));
             const tagSharesAud = tagAud0.toLowerCase().split(/\s+/).some((x) => x.length >= 4 && audWordsLc.includes(x.replace(/s$/, '')));
@@ -3076,7 +3092,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const audHead = aud.split(/\s+(?:whose|who|that|which|where|whom|responsible|accountable)\b/i)[0].replace(/[\s,]+$/, '');
             const tagAud = /\.\.\.|\d|^(?:the|a|an)\s+\S+\s+\S+$/i.test(tagAud0) || !tagAud0 || !tagSharesAud ? audHead : tagAud0;
             const tags = [];
-            if (outShort)
+            if (outShort && !repeatsDifference(outShort, args.differentiation))
                 tags.push(`| **Outcome** | "${capFirst(outShort)}" | Clarity |`);
             if (diffShort && !SUPERLATIVE.test(diffItems[0]))
                 tags.push(`| **Differentiator** | "${capFirst(diffShort)}" | Uniqueness |`);
@@ -3401,7 +3417,13 @@ ${rows.join('\n')}
             const youShort = headVerb ? (bareHead.length > 85 ? tightOf(bareHead, 80) : bareHead) : clauseAt(80) || youCan;
             const oneBare = clean((0, rw_impact2_ts_1.partsInline)(lead.slice(0, 1))[0] || '');
             // The headline of a page: a whole phrase of the benefit, never cut.
-            const heroPhrase = (0, rw_impact2_ts_1.shortPhrase)(B, 9, kit);
+            let heroPhrase = (0, rw_impact2_ts_1.shortPhrase)(B, 9, kit);
+            // The benefit parser can split a list into parts even before phrase selection.
+            const offer = clean(args.key_benefit).replace(/[ \t]+/g, ' ');
+            if (heroPhrase && offer.startsWith(heroPhrase + ',')) {
+                heroPhrase = offer.split(/\s+/).length <= 13 && !/[;\n\d]|[.!?]\s/.test(offer) && !B.claims.length && !(0, rw_impact_ts_1.takeLabel)(offer).label
+                    ? offer : null;
+            }
             const catPlainT = SP.category ? SP.category.split(/\s*[;,]\s*/)[0].replace(/\s*\([^)]*\)\s*/g, ' ').trim() : '';
             const heroLine = heroPhrase ? capFirst(heroPhrase) : catPlainT ? `${capFirst(catPlainT)} for ${aud}` : `${PC} for ${aud}`;
             const firstNp = !B.headline && B.parts.length && ['np', 'noun'].includes((0, rw_impact2_ts_1.shapeOf)(B.parts[0].text, kit)) ? `${leadOf(B.parts[0].text, 120)}${B.parts[0].label ? ` ${B.parts[0].label}` : ''}` : '';
@@ -3624,6 +3646,9 @@ ${signOff}
 `);
             }
             if (chosen.has('sales_deck')) {
+                const offerLine = statement.split(/(?<=[.!?])\s+/).find(line => /^we\s/i.test(line)) || statement;
+                const slideDifference = dItems.length ? weRest(dLead || dMain)
+                    : offerLine.length <= 180 ? gateClaim(statement, offerLine) : heroLine;
                 const problemSlide = SP.need ? (0, rw_impact2_ts_1.needPieces)(SP.need).slice(0, 2).map((p) => (0, rw_impact2_ts_1.sentence)((0, rw_impact_ts_1.clip)(p, 420), kit)).join(' ') : `What ${aud} deal with today${vocab.length >= 2 ? `, in the words of this sector: ${vocab.slice(0, 3).join(', ')}` : ''}`;
                 sections.push(`## Sales Deck Execution
 
@@ -3647,7 +3672,7 @@ ${signOff}
 ${alt ? `Unlike ${alt.full}:` : 'Unlike the usual alternative:'}
 
 ${alt ? `They: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : `They: ${statusQuoDefaults(v, ctx.model)[0].replace(/^./, (c) => c.toLowerCase())} (the usual alternative in this sector)`}
-${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : `${P}: what your positioning statement says you offer`}
+${P}: ${slideDifference}
 
 Result: ${m0 ? `the figure your buyer already tracks (${m0}), from a real customer` : 'the figure your buyer already tracks, from a real customer'}
 \`\`\`
@@ -4022,7 +4047,7 @@ Based on your inputs, here's a generated positioning statement:
 ${!differentiation ? '> **Difference not established**: What verified difference does the buyer recognise?' : (0, text_signals_ts_1.claimRisk)(differentiation).hold ? `> **Difference held for evidence**: ${q(differentiation)}` : `> **We** ${differentiation ? gateClaim(differentiation, weClause(shortText(differentiation, FRAME_AT))) : 'offer what sets you apart (add key differentiation)'}`}
 
 ### Tagline Options
-${heldClaimSources.length ? 'Unsupported or generic claims were held out of these options. A proof review is needed before drafting a claim from them.\n' : ''}${numbered(taglines.map((t) => (SUPERLATIVE.test(t) && !/Only if true/.test(t) ? `[Only if true and provable: ${t}]` : t)).filter((t) => { const w = t.replace(/^\[Only if true and provable: |\]$/g, '').replace(/^"|"$/g, '').split(/\s+/); return w.length <= 9 && !/^(?:combined|made|built|based|layered|powered)$/i.test(w[w.length - 1]); }))}
+${heldClaimSources.length ? 'Unsupported or generic claims were held out of these options. A proof review is needed before drafting a claim from them.\n' : ''}${numbered(taglines.filter(t => !differentiation || !repeatsDifference(t, differentiation)).map((t) => (SUPERLATIVE.test(t) && !/Only if true/.test(t) ? `[Only if true and provable: ${t}]` : t)).filter((t) => { const w = t.replace(/^\[Only if true and provable: |\]$/g, '').replace(/^"|"$/g, '').split(/\s+/); return w.length <= 9 && !/^(?:combined|made|built|based|layered|powered)$/i.test(w[w.length - 1]); }))}
 
 ---
 

@@ -94,6 +94,9 @@ export function asInfinitive(...a: Parameters<typeof asInfinitiveRaw>): ReturnTy
 function asInfinitiveRaw(item: string, kit: Kit): string | null {
   const t = item.trim().replace(/(?:\\?[.!])+$/, '');
   if (!t || /^[“"'‘]/.test(t)) return null;
+  // The template already supplies the buyer as the subject.
+  const action = t.match(/^your team\s+(.+)$/i)?.[1];
+  if (action && kit.kindOf(action) === 'third') return kit.toBaseVerb(kit.lowerFirst(action));
   const adverb = /^[a-z]+ly\s+/i.test(t) ? (t.match(/^[a-z]+ly\s+/i) as RegExpMatchArray)[0] : '';
   const k = kit.kindOf(adverb ? t.slice(adverb.length) : t);
   if (k === 'base') return kit.lowerFirst(t);

@@ -1336,7 +1336,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "ed83ac658e6a6e81ff3adfae276e1b8d97ce2120234119a80d671a6f05a00dcb"
+      "sha256": "f7b85af1486d3611a8d4d00e57753d757d1b754b8941c7091ba9367b31f2cfa7"
     },
     {
       "tool": "impact_translate_execution",
@@ -1346,7 +1346,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "84e5c8aa927c6094e4d2fb99bb66aae8bc695b10d163a4fa078ba7f266f751e0"
+      "sha256": "2b5c76afabad2911893dfc1f197b8bf645ecc897c4cdd4b13bac6b619c85b03b"
     },
     {
       "tool": "impact_translate_execution",
@@ -1356,7 +1356,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "e4f9af2e7b67e296650c081f660635d80aeab9abd61d9e33e8e97e601f41e000"
+      "sha256": "b43768e139ae8c61546ddf33d0efc8c8213cbd1bf8c566e7175af94487ab5004"
     },
     {
       "tool": "impact_translate_execution",
@@ -1366,7 +1366,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "c80ef68d8d095ea3c15c1f52f5658d515cac64cce09188a50cf0ac179594601d"
+      "sha256": "21ad81b2cacc9dbabaeac3bcf705e27376a47a93588b199c27ff6b90d52460c2"
     },
     {
       "tool": "impact_translate_execution",
@@ -1376,7 +1376,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "8eefdfcc5941a2d831f8b4651a63d2a9179cc4de1ff51526fe67006f6fca259d"
+      "sha256": "6d48d5c095f8fcbdcfbe93571cfce4b907b3ca8097baf333b73921b96df48ec8"
     },
     {
       "tool": "impact_translate_execution",
@@ -1386,7 +1386,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "73fbf38ef880696c46661f401ddb31cbe303404f0891e495d24e2749612417c9"
+      "sha256": "9604060a186d69eef8852ad67bf1e6dfafbea6eb4e63a59667cb845e06938319"
     },
     {
       "tool": "impact_translate_execution",
@@ -1396,7 +1396,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "806d53df4bc6b0c27c3c29cd823ad33e236ee1fc12ada768b740e18826808340"
+      "sha256": "9100985b483e486c0d18930602ea9749e14f61b41033e4cfc67917e1d341c566"
     },
     {
       "tool": "impact_translate_execution",
@@ -1406,7 +1406,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "e7b483b96256fc9265d6c57f829564ed6cf91d72b9515da895c96fe58383c4c0"
+      "sha256": "e0ec516eadefdfda12eba6de839e7b7a924346f1c55b5dd54e6ac05a203d76ca"
     },
     {
       "tool": "impact_translate_execution",
@@ -1416,7 +1416,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "ed8182cd69a0ee13cf0d48dadafd918dc11c324617673eb3d23fa308221808fb"
+      "sha256": "26694f2e2d6e1ccab936dca35543845a795e6f418ed58c316f879f4bc95862b9"
     },
     {
       "tool": "impact_full_audit",
@@ -1435,7 +1435,7 @@
         "business_model": "services",
         "your_sector": "logistics_tech"
       },
-      "sha256": "2a4b79dcc4fdab15802f5ee19c5f7e3c8e93d7fc8b50a6c32f637964b6bc9a55"
+      "sha256": "81e763a49790b7651795e58a06e683290bd45608ae79971858834dce24b3b214"
     },
     {
       "tool": "impact_full_audit",
@@ -1454,7 +1454,7 @@
         "business_model": "services",
         "your_sector": "fintech"
       },
-      "sha256": "b355fab109282c91260f2b8b2d1e069916cb48eb81e61327dcc24a4cc3c13759"
+      "sha256": "5da4c9e92ec21733ace1ce93e5d9b0137f6cd18c13684d1970bdc31bb20f54c7"
     },
     {
       "tool": "impact_full_audit",
@@ -1473,7 +1473,7 @@
         "business_model": "services",
         "your_sector": "saas"
       },
-      "sha256": "7d7f36d24a97812f544d60d73df300475ca6d9cad154c72f7ab276c20c16c979"
+      "sha256": "a0757c6b91139a72d270fdb5aaf1cc2639b440594b62b50526d965ff113a1b8d"
     },
     {
       "tool": "impact_full_audit",
@@ -1492,7 +1492,7 @@
         "business_model": "services",
         "your_sector": "vertical_saas"
       },
-      "sha256": "9db5d86bf4edf7fe4aa455ba16f4e66a7e750bf76ed4e6adf5431768fac36f1b"
+      "sha256": "e95adf571f8e4ab7ea0bd6b3e6430d0fda8e43370cb43ff74499c251c10f4e40"
     },
     {
       "tool": "impact_full_audit",
@@ -1511,7 +1511,7 @@
         "business_model": "services",
         "your_sector": "ai_native"
       },
-      "sha256": "040fa9e8b2253f066ca804f84fbd2e32ab67d401864b10d24d8b032c02cf0e89"
+      "sha256": "d2167ccd99a6c4ecb3845069d23ac18dc67fd33a4f91134bb003c65182993e6c"
     },
     {
       "tool": "impact_full_audit",
@@ -1530,7 +1530,7 @@
         "business_model": "services",
         "your_sector": "ites"
       },
-      "sha256": "81080abd9ea06bbf7b9de7627d53294c67464d5dea23e3f7893237ab949ff603"
+      "sha256": "b762864355e8ae430278ea88658113ca28f88fc34d449a0c8728cd00d33a6638"
     },
     {
       "tool": "impact_full_audit",
@@ -1549,7 +1549,7 @@
         "business_model": "services",
         "your_sector": "telecom"
       },
-      "sha256": "5c548505c7324f17928bc0d718ed84eb6deb2446e4cb2eaf01e0712eafcbf3c7"
+      "sha256": "9de0e74a14fad4e06aa1326032d323cfd98b4beb3d2c01cea23aff0e2629e961"
     },
     {
       "tool": "impact_full_audit",
@@ -1568,7 +1568,7 @@
         "business_model": "services",
         "your_sector": "software"
       },
-      "sha256": "3cd2073fb9a3f4d70ce28b673cbef6a86cf6e374503573e0a2b4c784755d82e0"
+      "sha256": "0dbce5eeaba121c6e7984ad64f312e179caa660c6bda8f66cfe0dd9b29d98d88"
     },
     {
       "tool": "impact_full_audit",
@@ -1587,7 +1587,7 @@
         "business_model": "services",
         "your_sector": "cybersecurity"
       },
-      "sha256": "ff2a09e7c7e30976fdfe88f71441048ffd240df93985f767b8fcc6eb6b0a6fd7"
+      "sha256": "bf5f798b10d61ea6d25e23c214211ebc984e519e86d756dd67ec7bc331fdc4bd"
     }
   ]
 }

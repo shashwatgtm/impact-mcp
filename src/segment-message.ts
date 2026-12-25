@@ -72,6 +72,12 @@ const alternativesFor = (b: SegmentBrief) => b.alternatives.some(x => /^(?:doing
 function multipleSegments(segment: string): boolean {
   if (/[;\n]/.test(segment)) return true;
   const join = segment.search(/\s(?:and|or)\s/i), context = segment.search(/\s(?:at|in|for)\s/i);
+  // A single role can qualify a coordinated description of its firms.
+  // A second role with its own context still starts another segment.
+  const of = segment.search(/\s+of\s+/i);
+  if (of >= 0 && of < join && (context < 0 || of < context)) {
+    return /\s(?:of|at|in|for)\s/i.test(segment.slice(join));
+  }
   return join >= 0 && (context < 0 || join > context);
 }
 const responseText = (r: { content?: { type: string; text?: string }[] }) => r.content?.filter(c => c.type === 'text').map(c => c.text ?? '').join('\n') || '';
