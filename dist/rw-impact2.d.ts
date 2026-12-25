@@ -40,10 +40,16 @@ export declare function resultClause(...a: Parameters<typeof resultClauseRaw>): 
 declare function resultClauseRaw(parts: Piece[], kit: Kit2): string | null;
 /** The first parts that fit in about n characters, at least one. */
 export declare function firstParts(parts: Piece[], n?: number, max?: number): Piece[];
+/** Keep the seller reminder separate from the headline used in buyer copy. */
+export declare function channelHeadline(...a: Parameters<typeof channelHeadlineRaw>): ReturnType<typeof channelHeadlineRaw>;
+declare function channelHeadlineRaw(b: Benefit, channelBenefit: string, kit: Kit2): {
+    phrase: string | null;
+    partial: boolean;
+};
 export declare function shortPhrase(...a: Parameters<typeof shortPhraseRaw>): ReturnType<typeof shortPhraseRaw>;
 /** A short phrase (3 to max words) that can stand alone as a headline or tagline: the headline, a part, the start of a part cut at a comma, or its first clause. A phrase with a figure is a last
  *  resort (a headline carries no claim without its label). Never cut mid phrase; null when none exists. */
-declare function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min?: number, channelBenefit?: string): string | null;
+declare function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min?: number): string | null;
 export declare function leadClause(...a: Parameters<typeof leadClauseRaw>): ReturnType<typeof leadClauseRaw>;
 /** The first clause of a long text (before its first "with", "so that", comma or "that" once 18 characters are in), or null when the text is short or has no such boundary. */
 declare function leadClauseRaw(text: string, max?: number, need?: boolean, tight?: boolean): string | null;
