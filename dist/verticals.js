@@ -2196,7 +2196,13 @@ function firstIn(whole, words) {
 }
 /** Remove explicitly excluded seller offerings before category and subtype reads. */
 function affirmativeSectorArgs(args) {
-    const clean = (text) => { const parts = text.split(/(?<=[.!?])\s+|\n+|;|(?:,\s*|\b(?:but|however|and)\s+)(?=(?:(?:we|our company|our business)\s+|(?:do|does|did)\s+not\s+(?:sell|offer|provide|serve)\b))/i); const kept = parts.filter(clause => !/(?:\b(?:we|our company|our business)\s+|^\s*)(?:(?:(?:do(?:es)?|did|are|is)\s+not|don['’]t|never|cannot|can['’]t|(?:are |is )?unable to|(?:are |is )?not able to|no longer|stopped|ceased|used to|formerly|previously|may|might|could)\s+)(?:(?:currently|actively|now|yet)\s+)*(?:sell(?:ing|s)?|sold|offer|provide|serve)\b/i.test(clause)); return kept.length === parts.length ? text : kept.join(' '); };
+    // A host application describes where the product runs. Keep AI words that describe the product itself.
+    const clean = (text) => {
+        text = text.replace(/\b(?:inside|within|in|on|through|via)\s+(?:(?:the|an?|your|their|existing|our|popular)\s+)*AI[- ](?:assistants?|chatbots?|copilots?|agents?|platforms?)\b/gi, ' ');
+        const parts = text.split(/(?<=[.!?])\s+|\n+|;|(?:,\s*|\b(?:but|however|and)\s+)(?=(?:(?:we|our company|our business)\s+|(?:do|does|did)\s+not\s+(?:sell|offer|provide|serve)\b))/i);
+        const kept = parts.filter(clause => !/(?:\b(?:we|our company|our business)\s+|^\s*)(?:(?:(?:do(?:es)?|did|are|is)\s+not|don['’]t|never|cannot|can['’]t|(?:are |is )?unable to|(?:are |is )?not able to|no longer|stopped|ceased|used to|formerly|previously|may|might|could)\s+)(?:(?:currently|actively|now|yet)\s+)*(?:sell(?:ing|s)?|sold|offer|provide|serve)\b/i.test(clause));
+        return kept.length === parts.length ? text : kept.join(' ');
+    };
     return args.map(arg => typeof arg === 'string' ? clean(arg) : isReaderInput(arg) ? { ...arg, seller: texts(arg.seller).map(clean) } : arg);
 }
 /** The sector read, with the words that decided it and where they came from ('seller' or 'buyer'). */

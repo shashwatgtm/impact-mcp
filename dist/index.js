@@ -482,7 +482,7 @@ function readContext(explicitModel, r) {
     // Services wording in the seller's own words and no other trade read: the deal text may then say which kind of services (IT services, customer experience), never anything else.
     if (!forcedSector && !ex.vertical && servicesWords.test(sellerWholeText)) {
         const w = (0, verticals_ts_3.explainSector)(full);
-        if (w.vertical && w.vertical.id === 'ites')
+        if (w.source !== 'buyer' && w.vertical?.id === 'ites')
             ex = { ...w, source: 'seller' };
     }
     const notServices = (x) => !!x && x.id === 'ites' && productNoun.test(coreText || sellerWholeText) && !servicesWords.test(coreText || sellerWholeText);
@@ -491,10 +491,14 @@ function readContext(explicitModel, r) {
     // "AI" is a feature of a product, not a sector: the category and the core of the description are read without it first, then the whole description.
     if (!forcedSector && !(0, text_signals_ts_2.sellerSectorLabel)(coreText || sellerWholeText).id && ex.vertical && ex.vertical.id === 'ai-native' && (0, verticals_ts_3.detectModel)(undefined, { seller: descr }).model !== 'investment') {
         const noAi = (x) => (typeof x === 'string' ? x.replace(/\b(?:AI|A\.I\.)[- ](?:native|powered|led|driven|enabled|first|agents?|analyst|copilot|assistant|layered)\b|\bgenerative AI\b|\bGenAI\b|\bLLMs?\b|\b(?:agent )?copilots?\b|\bchatbots?\b|\bAI\b/gi, ' ') : x);
+        // Preserve a use case such as "for supply chain" without treating buyer
+        // organizations such as "for insurers" as the product's own trade.
+        const productWords = (x) => typeof x === 'string'
+            ? noAi(x.replace(/\bfor\s+(?:[\w-]+\s+){0,3}(?:\w+ers|banks|firms|companies|enterprises|teams|organizations)\b.*$/i, '')) : x;
         const tries = [];
         if (coreT.length)
-            tries.push({ seller: coreT.map(noAi) }, { context: coreT.map(noAi) });
-        tries.push({ context: [...descr, ...(r.names || [])].map(noAi) });
+            tries.push({ seller: coreT.map(productWords) }, { context: coreT.map(productWords) });
+        tries.push({ context: [...descr, ...(r.names || [])].map(productWords) });
         for (const t of tries) {
             const again = (0, verticals_ts_3.explainSector)(t);
             if (again.vertical && again.vertical.id !== 'ai-native' && !notServices(again.vertical)) {
@@ -1143,6 +1147,12 @@ function crossLens(v) {
 }
 function lensWithBuyer(v, buyer, ...texts) {
     const open = !v || v.id === 'saas';
+    // One recognized function in a list of roles cannot supply measures for the whole audience.
+    if (open && buyer && namedTeams(buyer).length === 1) {
+        const roles = buyer.split(/[,;\/]|\s(?:and|or|&)\s/i).filter(part => isJobTitle(part) || /\b(?:founders?|owners?|heads?|leaders?|executives?|C[A-Z]{1,3}O[s]?|VPs?)\b/i.test(part));
+        if (roles.length > 1)
+            return lensOf(v, ...texts);
+    }
     if (open && buyer && severalTeams(buyer))
         return crossLens(v);
     const own = buyer && open ? overlayFn(v, 1, buyer) : null;
@@ -1177,7 +1187,8 @@ function overlayFn(v, min, ...texts) {
     return OVERLAY[v.id] ? functionHitsIn(OVERLAY[v.id], min, ...texts) : null;
 }
 function functionHitsIn(only, min, ...texts) {
-    const t = withoutSize(texts.filter(Boolean).join(' \n '));
+    // The editor in an application list does not identify an engineering buyer.
+    const t = withoutSize(texts.filter(Boolean).join(' \n ')).replace(/\bVS Code\b/gi, ' ');
     let best = null;
     let n = 0;
     for (const f of FUNCTIONS.filter((x) => !only || only.includes(x.id))) {
@@ -2923,11 +2934,15 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const clauseShort = lead.length ? (0, rw_impact2_ts_1.resultClause)([{ text: leadOf(lead[0].text, 100), label: lead[0].label }], kit) : null;
             // What the product does, as a clause that follows "that" and as a sentence of its own.
             const npLead = !B.headline && B.parts.length && ['np', 'noun'].includes((0, rw_impact2_ts_1.shapeOf)(B.parts[0].text, kit)) && !clauseLead ? (0, rw_impact2_ts_1.partsInline)(B.parts).map((x) => clean(x)).join(', ') : '';
+            // A benefit with its own subject and predicate cannot follow "get" or "can".
+            const fullBenefit = B.headline ? headShape === 'clause' : B.parts.length === 1 && (0, rw_impact2_ts_1.shapeOf)(oneBare, kit) === 'clause';
+            const benefitClause = fullBenefit && !args.key_benefit.includes('?') ? kit.lowerFirst(clean(B.headline || oneBare)) : '';
             const outcomeProof = /https?\\*:\/\//i.test(args.key_benefit) && (0, text_signals_ts_3.hasSignal)(args.key_benefit, /\b(?:measured|observed|customer result)\b/i);
             const hypothesisLabel = outcomeProof ? '' : 'Unproved value hypothesis: ';
             const resultThatRaw = headVerb ? `helps them ${bareHead}` : B.headline && headShape !== 'clause' ? `delivers ${kit.lowerFirst(clean(B.headline))}` : !B.headline && clauseLead ? `helps them ${clauseLead.includes(';') ? clauseOne || clauseLead : clauseLead}` : npLead ? `delivers ${kit.lowerFirst(npLead)}` : '';
             const resultThat = resultThatRaw.replace(/^delivers (have|get|ensure)\b/i, 'aims to help them $1');
-            const resultOwn = (() => (headShape === 'clause' && B.headline ? (0, rw_impact2_ts_1.sentence)(B.headline, kit) : !resultThat ? `The result ${P} is built for: ${clean(oneBare)}.` : ''))();
+            const resultOwn = benefitClause || resultThat ? '' : headShape === 'clause' && B.headline
+                ? (0, rw_impact2_ts_1.sentence)(B.headline, kit) : `The result ${P} is built for: ${clean(oneBare)}.`;
             const detail = (() => {
                 if (!B.parts.length || !B.headline)
                     return '';
@@ -2935,7 +2950,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
                     return `In practice, ${aud} can ${clauseAll}.`;
                 return `In practice: ${(0, rw_impact2_ts_1.partsInline)(B.parts).map((x) => clean(x)).join('; ')}.`;
             })();
-            const oneSentence = headVerb ? `${PC} helps ${aud} ${bareHead}.` : B.headline && headShape !== 'clause' ? `${PC} delivers ${kit.lowerFirst(clean(B.headline))}.` : clauseShort ? `${PC} helps ${aud} ${clauseShort}.` : (B.headline || oneBare ? `${PC} is built for ${aud}: ${leadOf(clean(B.headline || oneBare), 90)}.` : `${PC} is built for ${aud}.`);
+            const oneSentence = benefitClause ? `${PC} is built for ${aud}, so ${benefitClause}.` : headVerb ? `${PC} helps ${aud} ${bareHead}.` : B.headline && headShape !== 'clause' ? `${PC} delivers ${kit.lowerFirst(clean(B.headline))}.` : clauseShort ? `${PC} helps ${aud} ${clauseShort}.` : (B.headline || oneBare ? `${PC} is built for ${aud}: ${leadOf(clean(B.headline || oneBare), 90)}.` : `${PC} is built for ${aud}.`);
             const youCan = headVerb ? bareHead : clauseShort || '';
             // The difference: items at the semicolons; a recognition goes to the proof.
             const D = (0, rw_impact2_ts_1.parseDifference)(args.differentiation);
@@ -3024,6 +3039,8 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             out.push('---');
             // ---- the statement
             const firstSentence = (() => {
+                if (benefitClause)
+                    return catArt ? `For ${audGlossed}, ${P} is ${catArt}, so ${benefitClause}.` : oneSentence;
                 if (catArt && resultThat && catArt.length > 70)
                     return `For ${audGlossed}, ${P} is ${catArt}. It ${resultThat}.`;
                 if (catArt)
@@ -3131,17 +3148,17 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const evalPicked = evalOwn.length ? evalOwn : evalGroup === EVAL_FINANCE && evalConcern && !/\b(?:IT|technical|systems?|ERP|engineer\w*|architect\w*|data|integration\w*)\b/.test(evaluator) ? [] : evalPool;
             const evalWord = evalGroup === EVAL_FINANCE && evalOwn.length ? 'finance' : 'technical';
             const optA = (() => {
-                if (!needPcs.length || !clauseLead || !(startsWithP(diffMain) || startsWithP(diffLead)) || /^\[/.test(diffMain))
+                if (!needPcs.length || !(benefitClause || clauseLead) || !(startsWithP(diffMain) || startsWithP(diffLead)) || /^\[/.test(diffMain))
                     return null;
                 const needIf = needShape === 'verb' ? `you ${needBare}` : needShape === 'gerund' || needShape === 'noun' ? `you struggle with ${needLc}` : '';
                 if (!needIf || needLc.split(/\s+/).length > 22)
                     return null;
                 const pred = productMidSentence(plain(diffLead || diffMain), P).replace(/\.$/, '');
-                return fresh(`If ${needIf}, ${pred}, so you can ${clauseLead}.`);
+                return fresh(`If ${needIf}, ${pred}, so ${benefitClause || `you can ${clauseLead}`}.`);
             })();
             const optBTail = diffLead || (startsWithP(diffMain) ? diffMain : '');
             const optB = `${outShort || B.headline || oneBare ? `${capFirst(outShort || (0, rw_impact_ts_1.clip)(clean(B.headline || oneBare), 90))}.` : `${PC} is built for ${aud}.`} ${optBTail ? fresh(optBTail, `Under the hood: ${plain(optBTail)}`) : fresh(`Built for ${aud}.`, `Made for ${aud}.`)}`.trim();
-            const optM = startsWithP(diffLead || diffMain) && youCan && !/^\[/.test(diffMain) ? fresh(`${plain(diffLead || diffMain).replace(/\.$/, '')}, so ${aud} can ${youCan}.`) : '';
+            const optM = startsWithP(diffLead || diffMain) && (benefitClause || youCan) && !/^\[/.test(diffMain) ? fresh(`${plain(diffLead || diffMain).replace(/\.$/, '')}, so ${benefitClause || `${aud} can ${youCan}`}.`) : '';
             out.push(`## Message Hierarchy
 
 ### Level 1: Tagline
@@ -3203,10 +3220,10 @@ ${proofLines.length ? `> ${proofLines.join(' ')} Use each only as worded and sou
 ### Audience-Specific Messaging
 
 **For the champion (${champion}):**
-> ${youCan ? fresh(`${PC} gives you a way to ${youCan}${altBack ? `, instead of ${altBack}` : ''}.`, `${PC} gives you a way to ${youCan}.`) : fresh(`For you, the difference is this: ${plain(diffLead || diffMain)}`)}
+> ${benefitClause ? `With ${P}, ${benefitClause}.` : youCan ? fresh(`${PC} gives you a way to ${youCan}${altBack ? `, instead of ${altBack}` : ''}.`, `${PC} gives you a way to ${youCan}.`) : fresh(`For you, the difference is this: ${plain(diffLead || diffMain)}`)}
 
 **For the economic buyer (${signer}):**
-> ${youCan ? fresh(`${PC} lets your team ${youCan}.`, `With ${P}, your team can ${youCan}.`) : B.headline && headShape !== 'clause' ? fresh(`With ${P}, your team gets ${kit.lowerFirst(clean(B.headline))}.`, `Your team gets ${kit.lowerFirst(clean(B.headline))} with ${P}.`) : fresh(`${PC} is built for ${aud}.`)} ${m0 ? `Measure it in ${m0}${m1 ? ` and ${m1}` : ''}, ${measuresAreSector ? 'the figures this sector already watches' : m1 ? 'the figures in your own results' : 'the figure in your own results'}.` : 'Measure it in a figure your buyer already watches.'} They will also weigh ${commercial}.
+> ${benefitClause ? `The intended result is that ${benefitClause}.` : youCan ? fresh(`${PC} lets your team ${youCan}.`, `With ${P}, your team can ${youCan}.`) : B.headline && headShape !== 'clause' ? fresh(`With ${P}, your team gets ${kit.lowerFirst(clean(B.headline))}.`, `Your team gets ${kit.lowerFirst(clean(B.headline))} with ${P}.`) : fresh(`${PC} is built for ${aud}.`)} ${m0 ? `Measure it in ${m0}${m1 ? ` and ${m1}` : ''}, ${measuresAreSector ? 'the figures this sector already watches' : m1 ? 'the figures in your own results' : 'the figure in your own results'}.` : 'Measure it in a figure your buyer already watches.'} They will also weigh ${commercial}.
 
 **For the technical evaluator${evaluator === 'the technical evaluator' ? '' : ` (${evaluator})`}:**
 > ${[evalConcern, ...evalPicked.map((x, i) => fresh(x, i === 0 ? `For the ${evalWord} review: ${plain(x)}` : `Also: ${plain(x)}`, `And: ${plain(x)}`)), ...(catPlain ? [`${PC} is ${artOf(catPlain)}${catCovers ? ` that covers ${clean(catCovers)}` : ''}.`] : []), ...(prodList ? [`A reviewer can look at ${prodList}.`] : [])].filter(Boolean).join(' ')}
@@ -3625,7 +3642,7 @@ ${signOff}
 `);
             }
             if (chosen.has('sales_deck')) {
-                const problemSlide = SP.need ? (0, rw_impact2_ts_1.needPieces)(SP.need).slice(0, 2).map((p) => (0, rw_impact2_ts_1.sentence)((0, rw_impact_ts_1.clip)(p, 420), kit)).join(' ') : `What ${aud} deal with today${vocab.length >= 2 ? `, in the words of this sector: ${vocab.slice(0, 3).join(', ')}` : ''}`;
+                const problemSlide = SP.need ? (0, rw_impact2_ts_1.needPieces)(SP.need).slice(0, 2).map((p) => (0, rw_impact2_ts_1.sentence)((0, rw_impact_ts_1.clip)(p, 420), kit)).join(' ') : `To add: the problem ${aud} face today`;
                 sections.push(`## Sales Deck Execution
 
 ### Slide Structure
@@ -3634,23 +3651,21 @@ ${signOff}
 |-------|-------|---------|
 | 1 | Title | ${P}: ${heroLine} |
 | 2 | The Problem | ${problemSlide} |
-| 3 | Cost of Inaction | The cost of staying as things are, in the measures your buyer tracks: ${m0 ? [m0, m1].filter((x, i, a) => x && a.indexOf(x) === i).join('; ') : 'the main measures your buyer tracks'} |
+| 3 | Cost of Inaction | ${m0 ? `The cost of staying as things are, in the measures your buyer tracks: ${[m0, m1].filter((x, i, a) => x && a.indexOf(x) === i).join('; ')}` : 'To add: the cost of the current approach in a measure the buyer tracks'} |
 | 4 | The Solution | ${nextRes()} |
-| 5 | How It Works | ${feats.length ? feats.slice(0, 6).join('; ') : dItems.length ? dItems.slice(0, 3).map((d) => capFirst(clean((0, rw_impact_ts_1.takeLabel)(d).body.length > 150 ? leadOf((0, rw_impact_ts_1.takeLabel)(d).body, 120) : (0, rw_impact_ts_1.takeLabel)(d).body))).join('; ') : 'The three things your buyer must understand to say yes'} |
-| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : `${PC} against ${statusQuoDefaults(v, ctx.model)[0].replace(/^./, (c) => c.toLowerCase())}`}${dItems.length ? `: ${weRest(dLead || dMain)}` : `: ${kit.lowerFirst(clean(heroLine))}`} |
-| 7 | Results | ${resultProof.length ? resultProof.slice(0, 4).map((f) => (0, rw_impact2_ts_1.partText)(f)).join('; ') : proofYou || `${PC}: the result a customer measured, before and after`} |
-| 8 | Case Study | A customer story: the situation, the measure before, what changed and the measure now |
+| 5 | How It Works | ${feats.length ? feats.slice(0, 6).join('; ') : dItems.length ? dItems.slice(0, 3).map((d) => capFirst(clean((0, rw_impact_ts_1.takeLabel)(d).body.length > 150 ? leadOf((0, rw_impact_ts_1.takeLabel)(d).body, 120) : (0, rw_impact_ts_1.takeLabel)(d).body))).join('; ') : 'To add: how the product works'} |
+| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : 'To add: the alternative buyers use today'}${dItems.length ? `: ${weRest(dLead || dMain)}` : '. To add: what sets you apart'} |
+| 7 | Results | ${resultProof.length ? resultProof.slice(0, 4).map((f) => (0, rw_impact2_ts_1.partText)(f)).join('; ') : proofYou || 'To add: a measured customer result with its source'} |
+| 8 | Case Study | To add: a customer story with the measure before and after the change |
 | 9 | Commercials | ${capFirst(commercialT)} |
 | 10 | Next Steps | ${primary} |
 
 ### Key Slide: Differentiation
 \`\`\`
-${alt ? `Unlike ${alt.full}:` : 'Unlike the usual alternative:'}
+${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : 'To add: the alternative buyers use today'}
+${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : 'To add: what sets you apart'}
 
-${alt ? `They: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : `They: ${statusQuoDefaults(v, ctx.model)[0].replace(/^./, (c) => c.toLowerCase())} (the usual alternative in this sector)`}
-${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : `${P}: what your positioning statement says you offer`}
-
-Result: ${m0 ? `the figure your buyer already tracks (${m0}), from a real customer` : 'the figure your buyer already tracks, from a real customer'}
+To add: the figure your buyer already tracks${m0 ? ` (${m0})` : ''}, from a real customer
 \`\`\`
 `);
             }
@@ -3904,12 +3919,12 @@ ${SUGGESTED}
                 taglines.push(`"${capFirst(diffWide)}"`);
             const posLead = (args.current_positioning || args.product_description || '').split(/[:;]|\s-\s/)[0].trim();
             const posShort = posLead && !(0, text_signals_ts_1.claimRisk)(args.current_positioning || args.product_description || '').hold && shortClause(posLead, 9);
-            if (posShort && !taglines.some((t) => t.toLowerCase().includes(posShort.toLowerCase())))
+            if (posShort && !['base', 'third'].includes(kindOf(posShort)) && !taglines.some((t) => t.toLowerCase().includes(posShort.toLowerCase())))
                 taglines.push(`"${capFirst(posShort)}"`);
             // When no clause of 9 words or fewer exists, the first words of the differentiation and of the positioning (never ending on a joining word) are offered.
             for (const src of [differentiation, posLead]) {
                 const fw = src && !(0, text_signals_ts_1.claimRisk)(src).hold && !heldClaimSources.some(x => x.startsWith(src)) ? leadPhrase(src) : '';
-                if (fw && fw.split(/\s+/).length >= 3 && !taglines.some((t) => t.toLowerCase().includes(fw.toLowerCase())))
+                if (fw && !['base', 'third'].includes(kindOf(fw)) && fw.split(/\s+/).length >= 3 && !taglines.some((t) => t.toLowerCase().includes(fw.toLowerCase())))
                     taglines.push(`"${capFirst(fw)}"`);
             }
             const stop = new Set('the and for with who that this our your their its are was were been from they them you can will not but all any'.split(' '));

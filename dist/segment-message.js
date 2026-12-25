@@ -66,12 +66,6 @@ const canonical = (v) => Array.isArray(v) ? v.map(canonical) : v && typeof v ===
 const reviewReceipt = (brief) => (0, node_crypto_1.createHash)('sha256').update(JSON.stringify(['segment-message-v1', canonical(brief)])).digest('hex');
 exports.reviewReceipt = reviewReceipt;
 const alternativesFor = (b) => b.alternatives.some(x => /^(?:doing|do) nothing\.?$/i.test(x.trim())) ? b.alternatives : [...b.alternatives, 'Doing nothing'];
-function multipleSegments(segment) {
-    if (/[;\n]/.test(segment))
-        return true;
-    const join = segment.search(/\s(?:and|or)\s/i), context = segment.search(/\s(?:at|in|for)\s/i);
-    return join >= 0 && (context < 0 || join > context);
-}
 const responseText = (r) => r.content?.filter(c => c.type === 'text').map(c => c.text ?? '').join('\n') || '';
 function proofReview(b) {
     const p = b.proof, gaps = [];
@@ -117,8 +111,6 @@ async function runSegmentMessage(input, invoke) {
     const missing = briefSchema.required.filter(key => briefSchema.properties[key].type === 'string' && unknown(b[key]));
     if (missing.length)
         return { content: [{ type: 'text', text: `Supply ${missing.map(k => k.replace(/_/g, ' ')).join(', ')} in the conversation before mapping this segment.` }], isError: true };
-    if (b.segments.length !== 1 || multipleSegments(b.segments[0]))
-        return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
     if (unknown(b.segments[0]) || b.alternatives.some(unknown))
         return { content: [{ type: 'text', text: 'Name the segment and the real alternatives, including the current approach, before mapping.' }], isError: true };
     // Software questions follow the shared policy: GTM stack goes to the booking, other technology gets the plain decline (13 Nov 2026).
@@ -128,7 +120,10 @@ async function runSegmentMessage(input, invoke) {
     const sectorValues = ['logistics_tech', 'fintech', 'saas', 'vertical_saas', 'ai_native', 'ites', 'telecom', 'software', 'cybersecurity', 'other'];
     const sectorText = b.sector.trim().toLowerCase();
     const selected = sectorValues.includes(sectorText) ? sectorText : (0, verticals_ts_1.explainSector)({ seller: [b.sector] }).vertical?.id.replace(/-/g, '_');
-    const sectorArgs = selected ? { your_sector: selected } : {};
+    // Resolve free text once for both maps. Only seller evidence can fill a missing sector.
+    const inferred = selected ? null : (0, verticals_ts_1.explainSector)({ seller: [b.product_description, b.category, b.capability] });
+    const sector = selected || (inferred?.source === 'seller' ? inferred.vertical?.id.replace(/-/g, '_') : undefined);
+    const sectorArgs = sector ? { your_sector: sector } : {};
     const proof = proofReview(b), statusQuo = questions(b), alternatives = alternativesFor(b), receipt = (0, exports.reviewReceipt)(b);
     // The chat can resolve this opaque reference against the prior tool result.
     const resultRef = (0, node_crypto_1.createHash)('sha256').update(JSON.stringify(['segment-result-v1', canonical(a)])).digest('hex');

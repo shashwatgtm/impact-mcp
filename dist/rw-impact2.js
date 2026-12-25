@@ -61,7 +61,7 @@ function sentenceRaw(t, kit) {
 const EXTRA_VERBS = new Set('act free end accelerate allow consolidate centralise centralize standardise standardize extend gain drive maximise maximize minimise minimize optimise optimize strengthen widen empower equip predict disrupt keep deliver ship scale lift cut stop shorten simplify unify give take make let bring put reach build fix find see know push pull manage handle win land run track'.split(' '));
 const ADVERB = /^[a-z]+ly\s+/i;
 // Finite verbs that are rarely anything else: after a subject they make the phrase a clause.
-const STRONG = new Set('is are was were has have had can cannot will would should must may might does do did arrives arrive breaks break spreads spread comes come lacks lack wants want expects expect suffers suffer relies rely drifts drift captures happens happen causes cause piles pile hands hand fails fail loses lose spends spend juggles juggle bleeds bleed chases chase needs need leaves leave creates create forces force slows slow stays stay sits sit falls fall struggles struggle becomes become remains remain requires require includes include makes make takes take gives give let lets keeps keep shows show finds find knows know offers offer provides provide helps help connects connect combines combine delivers deliver automates automate supports support enables enable reduces reduce saves save raises raise runs run learns learn validates validate captures turns turn tracks track sends send sees see'.split(' '));
+const STRONG = new Set('works is are was were has have had can cannot will would should must may might does do did arrives arrive breaks break spreads spread comes come lacks lack wants want expects expect suffers suffer relies rely drifts drift captures happens happen causes cause piles pile hands hand fails fail loses lose spends spend juggles juggle bleeds bleed chases chase needs need leaves leave creates create forces force slows slow stays stay sits sit falls fall struggles struggle becomes become remains remain requires require includes include makes make takes take gives give let lets keeps keep shows show finds find knows know offers offer provides provide helps help connects connect combines combine delivers deliver automates automate supports support enables enable reduces reduce saves save raises raise runs run learns learn validates validate captures turns turn tracks track sends send sees see'.split(' '));
 // Words that can be a verb or a noun: they count as a verb only after a plural noun or a name ("teams manage", "AI agents run").
 const AFTER_PLURAL = new Set('manage handle run work move use rank track plan score test order price load pick pay bill hold grow rise cost lead end result miss wait try trust mean waste face go fall'.split(' '));
 const NEED_VERBS = new Set('bleed lose waste chase juggle spend struggle miss wait drown rely depend burn leak guess hunt scramble wrestle pay fight stitch patch copy re-key rekey retype chase reconcile'.split(' '));
@@ -317,6 +317,14 @@ function shortPhraseRaw(b, max, kit, min = 3) {
             const t = endStop(WS(c));
             if (ok(t) && (fig || !hasFigure(t)))
                 return t;
+            // Keep coordinated items together, even when the first clause exceeds the word target.
+            if (/,\s+(?!so\b|while\b|because\b|but\b)[^;.!?]+(?:,|\s(?:and|or)\s)/i.test(t)) {
+                const clause = t.split(/,?\s+(?:so|while|because|but)\s+/i)[0];
+                const list = clause.replace(/(\s(?:and|or)\s+[^,]+?)\s+(?:with|using|by)\s+.*$/i, '$1');
+                if (!bad.test(list) && (fig || !hasFigure(list)))
+                    return list;
+                continue;
+            }
             const f = (t.split(/,\s+|\s+and\s+(?=\S+\s+\S+\s+\S+)/)[0] || '').trim();
             if (f !== t && ok(f) && !openClause(f) && (fig || !hasFigure(f)))
                 return f;
