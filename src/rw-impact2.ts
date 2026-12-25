@@ -275,6 +275,7 @@ function channelHeadlineRaw(b: Benefit, channelBenefit: string, kit: Kit2): { ph
         ['verb', 'noun', 'np'].includes(shapeOf(part, kit));
       for (const part of topLevel(clause)) {
         const item = fits(part) ? part : firstConjunct(part);
+        if (item && item !== part && /^(?:give|offer|send|show|tell|let|help|grant|hand)\s+\S+(?:\s+\S+)?$/i.test(item)) continue;
         if (item && fits(item) && complete(item)) return { phrase: item, partial: true };
       }
       return whole(null);
