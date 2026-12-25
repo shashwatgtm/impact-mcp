@@ -43,7 +43,7 @@ export declare function firstParts(parts: Piece[], n?: number, max?: number): Pi
 export declare function shortPhrase(...a: Parameters<typeof shortPhraseRaw>): ReturnType<typeof shortPhraseRaw>;
 /** A short phrase (3 to max words) that can stand alone as a headline or tagline: the headline, a part, the start of a part cut at a comma, or its first clause. A phrase with a figure is a last
  *  resort (a headline carries no claim without its label). Never cut mid phrase; null when none exists. */
-declare function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min?: number, keepList?: boolean): string | null;
+declare function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min?: number, channelBenefit?: string): string | null;
 export declare function leadClause(...a: Parameters<typeof leadClauseRaw>): ReturnType<typeof leadClauseRaw>;
 /** The first clause of a long text (before its first "with", "so that", comma or "that" once 18 characters are in), or null when the text is short or has no such boundary. */
 declare function leadClauseRaw(text: string, max?: number, need?: boolean, tight?: boolean): string | null;

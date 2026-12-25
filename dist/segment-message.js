@@ -102,7 +102,8 @@ function firstSections(gaps, statusQuo) {
 }
 async function runSegmentMessage(input, invoke) {
     const segments = input?.brief?.segments;
-    if (Array.isArray(segments) && segments.length !== 1)
+    if (Array.isArray(segments) && (segments.length !== 1 ||
+        (typeof segments[0] === 'string' && /[;\r\n\u2028\u2029]/.test(segments[0]))))
         return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
     const errors = (0, chain_inputs_ts_1.validateChain)(input, exports.segmentMessageDefinition.inputSchema);
     if (errors.length)
