@@ -67,7 +67,7 @@ test('I4 the channel headline keeps the whole list even over nine words', async 
 test('I5 deck gaps are seller prompts and never a made up alternative or claim', async () => {
   const deck = (await call('translate_execution', C)).split('## Sales Deck Execution')[1].split('## Channel Priority')[0];
   assert.doesNotMatch(deck, /what your positioning statement says you offer|staying with the current provider|the usual alternative/i);
-  assert.match(deck, /^To add: what sets you apart$/m);
+  assert.match(deck, /^To add: what sets you apart \(write it after 'What sets it apart:' in the statement\)$/m);
   assert.match(deck, /^To add: the alternative/m);
   assert.match(deck, /Results \| To add:/);
 });
@@ -86,7 +86,7 @@ test('I6 a complete benefit follows so while a noun phrase follows get', async (
 });
 
 test('I6 audit taglines exclude bare verbs even in fallback phrases', async () => {
-  const tags = (await call('full_audit', A)).split('### Tagline Options')[1].split('---')[0];
+  const tags = (await call('full_audit', A)).split('### Tagline option')[1].split('---')[0];
   assert.match(tags, /Agencies sell hours/);
   assert.doesNotMatch(tags, /"(?:Ships?|Runs?|Offers?) /i);
 });

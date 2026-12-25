@@ -1336,7 +1336,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "5bdfc7c95a57fb823f02e9dd65c30b3c9c2e312c92100951bcbc03dfecb84f48"
+      "sha256": "2daba5e6f181369f5b74866c353be1ff9eab1e02cdf5177977e9d8b8c6b94bc4"
     },
     {
       "tool": "impact_translate_execution",
@@ -1346,7 +1346,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "bae8bc849cd2cf4dab88ee118a7b3053a31cf7275494665bdb4309bc4c192d73"
+      "sha256": "f3148006bb1ecba60c2754d97d72794d11e7ef1a454a3b6cadafcb97c9bad9da"
     },
     {
       "tool": "impact_translate_execution",
@@ -1356,7 +1356,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "95eeaa3cb3063ad651f4fbaa9ce0f0180ab7b231ae1b1a5b1a3b7bbbf69eef54"
+      "sha256": "1fb6e19e08c84de4b4a9811247941f2343b5b0befe157456468171e558625a6c"
     },
     {
       "tool": "impact_translate_execution",
@@ -1366,7 +1366,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "9d4ad257ff27ab64e4332b289e50461c800e8b5076fa07c3d052da2dc5aeb27c"
+      "sha256": "1ca4882ce94f858fd2ee8352b0b2caf8cb4e7e1a19456ed4b7a584733d4378d7"
     },
     {
       "tool": "impact_translate_execution",
@@ -1376,7 +1376,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "56468a0a136c1da9f037314ed662627654054833bf72ed45b8dc5f6e0625e1ba"
+      "sha256": "762b65981526ad701ce751c9adf01f3630c41791a1b580e9660d72c92885090d"
     },
     {
       "tool": "impact_translate_execution",
@@ -1386,7 +1386,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "fe2b45d4a223c607d66253f026eb7ebdb91885f27f3ca1a36ea32bad01d59734"
+      "sha256": "602cc1416daaa7f10d517da20ed0c968dd84932b534c99a4e7f74e3305de02ae"
     },
     {
       "tool": "impact_translate_execution",
@@ -1396,7 +1396,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "62059ad553c171f12fdabc75d1114dde439556a09de92e8bb2f0e7fd68af45b5"
+      "sha256": "4d643d42be92530194788f7f46c024bcccf2fc7191d273b7e45ee409f527548f"
     },
     {
       "tool": "impact_translate_execution",
@@ -1406,7 +1406,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "2dd7dc58a933953285980ad33062fc13a7b90e82a097e1152be6cb6f8f2e4aa2"
+      "sha256": "64a549186a4ed526fa32d9a2b87a905edb72612296d30a561f5c6befb7972859"
     },
     {
       "tool": "impact_translate_execution",
@@ -1416,7 +1416,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "7fcc526dfdf89e615d4a1e38647421327b90d23fbf6eee87e7192a09e7a21e70"
+      "sha256": "e87a2c37df7681a8d540e2a1a01f86389119054c25de0490ad0b753b6bd9a6d4"
     },
     {
       "tool": "impact_full_audit",
