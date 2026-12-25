@@ -17,6 +17,20 @@ The npm package below can lag behind the hosted server between releases; compare
 [![impact-mcp MCP server](https://glama.ai/mcp/servers/shashwatgtm/impact-mcp/badges/score.svg)](https://glama.ai/mcp/servers/shashwatgtm/impact-mcp)
 [![IMPACT MCP connector](https://glama.ai/mcp/connectors/io.github.shashwatgtm/impact-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.shashwatgtm/impact-mcp)
 
+## Reproduce the committed build
+
+A plain `npm run build` selects `current` and changes four tracked profile files.
+For the checked in `slice` build, run these commands after `npm ci`.
+
+```sh
+python3 scripts/build-chain-view.py
+HELIX_PROFILE=slice WAVE_PAYLOAD=meta WIDGET_UI_DOMAIN=on npm run build
+npm run check:current-dist
+```
+
+The last command rebuilds with the settings recorded in Git and compares every
+emitted file against HEAD. Run it after committing the generated files.
+
 ## Quick Start
 
 ```bash
