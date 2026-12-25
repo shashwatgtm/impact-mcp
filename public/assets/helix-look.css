@@ -42,7 +42,6 @@ html.hx-look {
 .hx-look .hx9-gh { background: var(--white); transition: box-shadow .25s; }
 .hx-look.lk-scrolled .hx9-gh { box-shadow: 0 8px 28px rgba(29,20,22,.08); }
 .hx-look .hx9-row1 { min-height: 68px; }
-.hx-look .hx9-mark { border-radius: 9px; color: var(--white); }
 .hx-look .hx9-word, .hx-look .hx-lock2 .hx-lock-b { font: 600 20px/1 var(--serif); letter-spacing: -.01em; text-transform: none; }
 .hx-look .hx9-nav { gap: 6px; }
 .hx-look .hx9-nav a { font: 500 15.5px/1 var(--display); letter-spacing: 0; text-transform: none; }
@@ -82,6 +81,8 @@ html.hx-look {
 /* ---- backgrounds, one rhythm ---- */
 .hx-look .hx-wash-top { background: var(--clay); }
 .hx-look .hx-wash { background: var(--clay); }
+.hx-look :is(.hx-wash, .hx-wash-top) :is(.hx-sub, .hx-prose, .hx-help) { color: var(--ink); }
+.hx-look .hx10-404 { width: fit-content; max-width: 100%; padding: 20px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--soft); }
 .hx-look .band-rose { background: var(--clay); }
 .hx-look .numbers.band-rose { background: var(--ox); color: var(--white); }
 .hx-look .band-rose .hx-wrap, .hx-look .band-rose > .hx-wrap { padding-top: var(--hx-gap); padding-bottom: var(--hx-gap); }

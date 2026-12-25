@@ -3,3 +3,6 @@
 # 12 Dec 2026 sync to live: these files keep the exact bytes (mixed or CRLF line endings) that the live deploy was built from.
 dist/index.js -text
 src/index.ts -text
+
+# Preserve the official hub artwork byte for byte.
+public/favicon.svg -text whitespace=cr-at-eol

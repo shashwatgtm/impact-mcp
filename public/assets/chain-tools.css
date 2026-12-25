@@ -1,3 +1,4 @@
+@import url("/assets/helix-mark.css?v=679823ea4a");
 @import url("/assets/fonts.css?v=6b81c7cf36");
 :root{color-scheme:light;--paper:#FBF7F1;--ink:#1D1416;--ox:#641220;--line:#EADFD6}
 *{box-sizing:border-box}
@@ -11,8 +12,7 @@ h3{font-size:1.5rem}
 .wrap{width:min(1120px,calc(100% - 48px));margin:auto}
 .top{background:#FFFDF9;border-bottom:1px solid var(--line)}
 .nav{display:flex;align-items:center;gap:28px;padding:17px 0;flex-wrap:wrap}
-.logo{font-size:1.2rem;font-weight:700;text-decoration:none;color:var(--ink)}
-.mark{display:inline-grid;place-items:center;background:var(--ox);color:#FFFDF9;border-radius:6px;width:32px;height:34px;margin-right:8px;font-family:Fraunces,serif}
+.logo{display:inline-flex;align-items:center;gap:10px;font-size:1.2rem;font-weight:700;text-decoration:none;color:var(--ink)}
 .links{display:flex;gap:24px;flex:1}
 .links a{text-decoration:none}
 .button{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;background:var(--ox);color:#FFFDF9;border-radius:10px;text-decoration:none;min-height:44px;font-weight:600}
@@ -32,6 +32,8 @@ h3{font-size:1.5rem}
 .flow{display:flex;flex-direction:column;gap:12px;padding:0;list-style:none}
 .flow li{padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:#FFFDF9;box-shadow:0 4px 14px rgba(29,20,22,.08)}
 .caption{font-size:.9rem;color:#5A4B4E}
+.hero .caption{width:fit-content;padding:6px 12px;background:#FFFDF9;color:var(--ink);border-radius:10px}
+.hero .caption:has(a){padding-block:0}
 code,pre{overflow-wrap:anywhere;white-space:pre-wrap;font-family:inherit}
 details{border-top:1px solid var(--line);padding:16px 0}
 summary{cursor:pointer;min-height:44px;font-weight:600}
@@ -40,8 +42,9 @@ footer{padding:36px 0;background:#F3EADF}
 .skip:focus{top:10px;background:#FFFDF9;padding:12px}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--ox);outline-offset:4px}
 @media(max-width:720px){.wrap{width:calc(100% - 32px)}
-.links{display:none}
-.nav{gap:12px;justify-content:space-between}
+.links{order:1;flex-basis:100%;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.logo{font-size:1rem}
+.nav{gap:6px 10px;padding:12px 0 6px;justify-content:space-between}
 .top .button{font-size:.85rem;padding:10px 12px}
 .hero-grid,.cards{grid-template-columns:1fr;gap:22px}
 .hero{padding:28px 0 38px}

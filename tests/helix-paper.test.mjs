@@ -18,7 +18,7 @@ function* files(dir) {
 const sky = ['#F2C6BF', '#F8E1DA', '#F3F0EB', '#D8E8EE', 'RGBA(176,52,44,.42)', 'RGBA(60,38,34,.22)'];
 const paper = new Set([
   '#FBF7F1', '#F3EADF', '#FFFDF9', '#1D1416', '#5A4B4E', '#641220', '#4D0D18',
-  '#EADFD6', '#E3D3CA', '#F6E1DD', '#C1121F', // rose status, signal red for the mark
+  '#EADFD6', '#E3D3CA', '#F6E1DD', // rose status
   'RGBA(29,20,22,.08)', // soft shadow
   ...sky,
 ]);
@@ -38,25 +38,27 @@ test('Helix Paper covers shipped styles, script colours and both compiled result
   function check(path, doc) {
     // Check literals in scripts as well as declarations. Canvas and shadow DOM use both.
     const source = doc.replace(/%23/gi, '#').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\\(["'])/g, '$1');
-    for (const match of doc.matchAll(oldFonts)) problems.add(path + ' ' + match[0]);
+    // Only the literal official rules may use signal red, white and Georgia.
+    const themed = source.replace(markRule, '').replace(markTheme, '');
+    for (const match of themed.matchAll(oldFonts)) problems.add(path + ' ' + match[0]);
     // The audit script decodes the numeric HTML entity for a pipe.
-    const paints = source.replace(/\|#124\|#96/g, '').replace(/"#124":\s*"\|"/g, '');
+    const paints = themed.replace(/\|#124\|#96/g, '').replace(/"#124":\s*"\|"/g, '');
     for (const [value] of paints.matchAll(colour)) {
       if (!paper.has(value.replace(/\s/g, '').toUpperCase())) problems.add(path + ' ' + value);
     }
-    for (const [, selector, declarations] of source.matchAll(/(?:^|[{}])([^{}]*)\{([^{}]+)(?=\})/g)) {
+    for (const [, selector, declarations] of themed.matchAll(/(?:^|[{}])([^{}]*)\{([^{}]+)(?=\})/g)) {
       const compact = declarations.toUpperCase().replace(/\s/g, '');
       if (sky.some(stop => compact.includes(stop))
           && !/\bhero\b|header h1/.test(selector)) problems.add(path + ' sky outside hero');
     }
-    for (const [, key, raw] of source.matchAll(/(?:^|[;{"'`])\s*(font(?:-family)?|--display|--serif)\s*:\s*([^;}<]+)/gi)) {
+    for (const [, key, raw] of themed.matchAll(/(?:^|[;{"'`])\s*(font(?:-family)?|--display|--serif)\s*:\s*([^;}<]+)/gi)) {
       const value = raw.replace(/["']/g, '').trim();
       // The shorthand places the family after the size and optional line height.
       const family = key === 'font' ? value.replace(/^.*(?:\d(?:px|rem|pt)|\))\s*(?:\/[.\d]+)?\s+(?=[A-Za-z])/, '') : value;
       if (!families.test(family)) problems.add(path + ' ' + value);
     }
     const paint = /(?:[;{"'`]\s*(?:[\w-]*color|background(?:-image)?|fill|stroke|(?:box|text)-shadow|outline|border(?:-top|-right|-bottom|-left)?)\s*:|(?:fillStyle|strokeStyle|color|background|fill|stroke)\s*=\s*["'])([^;{}<"']+)/gi;
-    for (const [, value] of source.matchAll(paint)) {
+    for (const [, value] of themed.matchAll(paint)) {
       // A literal colour keyword bypasses the hex/functional palette above.
       const words = value.replace(colour, '').replace(/var\([^)]+\)|url\([^)]+\)/g, '');
       for (const [word] of words.matchAll(/\b[a-z][a-z-]*\b/gi)) {
@@ -100,5 +102,74 @@ test('Paper fonts stay local and widget CSP hashes cover every inline block', ()
       const directive = policy.split(';').find(part => part.trim().startsWith(tag + '-src '));
       assert.ok(directive.includes("'sha256-" + digest + "'"), tag + ' CSP mismatch');
     }
+  }
+});
+
+// gtmhelix-main b53242a public/assets/helix.css and helix-look.css.
+// Keep the colour variable local so the logo cannot recolour page controls.
+const mark = '<span class="hx9-mark" aria-hidden="true">h</span>';
+const markRule = '.hx9-mark { width: 40px; height: 40px; display: grid; place-items: center; background: var(--signal); color: #FFFFFF; font: italic 700 30px/1 Georgia, "DejaVu Serif", serif; padding-bottom: 3px; }';
+const markTheme = '.hx9-mark { --signal: #C1121F; border-radius: 9px; }';
+const mobileMark = '.hx9-mark { width: 34px; height: 34px; font-size: 26px; }';
+const views = [CHAIN_RESULTS_HTML, WIDGET_HTML];
+
+test('B1 official mark in each public header and footer and both result headers', () => {
+  const css = read('public/assets/helix-mark.css').trim();
+  assert.equal(css, [markTheme, markRule, '@media (max-width: 900px) {', '  ' + mobileMark, '}'].join('\n'));
+  for (const file of files('public')) {
+    if (!file.endsWith('.html')) continue;
+    const html = read(file);
+    for (const tag of ['header', 'footer']) {
+      const areas = [...html.matchAll(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)</' + tag + '>', 'g'))];
+      // The sample reports have their own footers before the site footer.
+      const area = areas.at(tag === 'header' ? 0 : -1)?.[1];
+      assert.equal(area?.split(mark).length, 2, file + ' ' + tag);
+    }
+    assert.doesNotMatch(html, /class="mark"/);
+  }
+  for (const file of ['helix', 'chain-tools']) {
+    assert.match(read('public/assets/' + file + '.css'), /@import url\("\/assets\/helix-mark\.css\?v=[a-f0-9]+"\);/);
+  }
+  for (const view of views) {
+    assert.ok(view.includes(css));
+    assert.equal(view.match(/<header>([\s\S]*?)<\/header>/)[1].split(mark).length, 2);
+  }
+});
+
+test('B1 unchanged hub SVG and company ICO and Apple icon bytes', () => {
+  for (const [file, sha] of Object.entries({
+    'favicon.svg': '43403cc661d58cf12ec4c8bdfbf1a1f2aa8999b0cdfcb42f2cee04568a43c27b',
+    'favicon.ico': '51ca84ab6f66054702c28be90735bdf86e26c1a74dbbc10a9defb67cbaced28e',
+    'apple-touch-icon.png': 'd1caed5a0aaa89087377c923a117a8c68733725ddffe2cd2652bb4d8a3e820d3',
+  })) assert.equal(createHash('sha256').update(readFileSync('public/' + file)).digest('hex'), sha, file);
+});
+
+test('B2 plain navigation and one contact action remain available on small screens', () => {
+  const page = read('public/tools/build-segment-message/index.html');
+  for (const html of [page, ...views]) {
+    const header = html.match(/<header[^>]*>([\s\S]*?)<\/header>/)[1];
+    assert.ok(header.includes('<nav'));
+    const links = [...header.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)]
+      .map(([,href, label]) => [new URL(href, 'https://impact.gtmhelix.com').href, label]);
+    assert.deepEqual(links, [
+      ['https://impact.gtmhelix.com/#tools', 'All tools'],
+      ['https://gtmhelix.com/guides/', 'Guides'],
+      ['https://impact.gtmhelix.com/connect/', 'Connect'],
+      ['https://gtmhelix.com/lets-get-started/', 'Work with Shashwat'],
+    ]);
+    assert.equal(header.split('class="button"').length, 2);
+  }
+  assert.doesNotMatch(read('public/assets/chain-tools.css'), /\.links\s*\{[^}]*display:\s*none/);
+});
+
+test('M2 the segment caption and recovery links have opaque cream surfaces and sand carries ink', () => {
+  const caption = read('public/assets/chain-tools.css').match(/\.hero \.caption\s*\{([^}]+)\}/)?.[1];
+  assert.ok(caption?.includes('color:var(--ink)') && caption.includes('background:#FFFDF9'));
+  const look = read('public/assets/helix-look.css');
+  assert.match(look, /\.hx10-404 \{[^}]*background: var\(--white\)/);
+  assert.match(look, /\.hx-wash-top\) [^{]*\.hx-prose[^}]*color: var\(--ink\)/);
+  for (const view of views) {
+    assert.ok(/footer \{[^}]*color: var\(--ink\)[^}]*background: var\(--sand\)/.test(view));
+    assert.ok(/#status, #filter-status \{ color: var\(--ink\)/.test(view));
   }
 });
