@@ -32,6 +32,40 @@ def load(root):
     return pages
 
 
+def check_f1(dom, widget, path, width):
+    """Check the approved additions separately, then compare the original DOM digest."""
+    links = ["All tools", "Guides", "Connect"]
+    if widget:
+        brand = "Helix GTM Consulting"
+        labels = [*links, "Work with Shashwat"]
+        targets = [ORIGIN + "/#tools", "https://gtmhelix.com/guides/", ORIGIN + "/connect/",
+                   "https://gtmhelix.com/lets-get-started/"]
+        assert dom["links"][:4] == [["a", url, "_blank", "noopener noreferrer"] for url in targets]
+        del dom["links"][:4]
+        assert dom["fields"].pop(0) == [brand, None, None, None, None, None]
+        nav = "h" + brand + " " + " ".join(labels)
+        assert dom["sections"].pop(1) == ["nav", "", brand, None, nav]
+        header = dom["sections"][0]
+        assert header[4].startswith(nav + " ")
+        header[4] = brand + header[4].removeprefix(nav + " ")
+        text = ["\n  ", "h", brand] + [t for label in labels for t in ("\n  ", label)] + ["\n"]
+        assert dom["text"][:len(text)] == text
+        dom["text"][:len(text)] = [brand]
+        assert dom["painted"][:6] == ["h", brand, *labels]
+        dom["painted"][:6] = [brand]
+    elif path == "/tools/build-segment-message/":
+        footer = dom["sections"][-1]
+        assert footer[0] == "footer" and footer[4].startswith("hBuilt by ")
+        footer[4] = footer[4][1:]
+        for key in ["text", "painted"]:
+            pos = next(i for i, t in enumerate(dom[key]) if t.startswith("Built by Shashwat"))
+            assert dom[key].pop(pos - 1) == "h"
+        if width == 375:
+            pos = dom["painted"].index("All tools")
+            assert dom["painted"][pos:pos+3] == links
+            del dom["painted"][pos:pos+3]
+
+
 async def inspect(browser, public, widget, row, capture, verify):
     width = row["width"]
     path = row["source"]
@@ -87,6 +121,15 @@ async def inspect(browser, public, widget, row, capture, verify):
         if capture:
             await page.screenshot(path=capture / row["screenshot"], full_page=True, animations="disabled")
         if verify:
+            marks = await page.locator(".hx9-mark").evaluate_all("""els => els.map(e => {
+                const s = getComputedStyle(e);
+                return [s.width, s.height, s.borderRadius, s.backgroundColor, s.color, s.fontFamily,
+                        s.fontStyle, s.fontWeight, s.fontSize, s.paddingBottom];
+            })""")
+            size = "34px" if width == 375 else "40px"
+            assert marks == [[size, size, "9px", "rgb(193, 18, 31)", "rgb(255, 255, 255)",
+                              'Georgia, "DejaVu Serif", serif', "italic", "700",
+                              "26px" if width == 375 else "30px", "3px"]] * (1 if widget else 2), (path, marks)
             assert {f.strip('"') for f, _ in current["loaded"]} == {"Fraunces", "Instrument Sans"}
             button = page.locator("body > header .hx9-cta,body > header a.button,#full-toggle,#copy").first
             await button.hover()
@@ -104,6 +147,8 @@ async def inspect(browser, public, widget, row, capture, verify):
             for state in (current, expanded):
                 assert state["page"]["width"] == width, row["name"]
                 assert not state["issues"], (row["name"], state["issues"])
+            for view in [dom, dom["expanded"]] + ([dom["initial"]] if widget else []):
+                check_f1(view, widget, path, width)
         return digest(dom)
     finally:
         await context.close()
