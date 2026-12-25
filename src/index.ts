@@ -4081,9 +4081,9 @@ export function createServer(): Server {
   
     const requestText = typed?.request;
     const segmentStep = extra && SEGMENT_STEP in extra;
-    const advice = segmentStep ? undefined : softwareAdvice(typeof requestText === 'string'
-      ? requestText
-      : SOFTWARE_REQUEST_FIELDS[toolName].map(field => typed?.[field]));
+    const advice = segmentStep ? undefined : typeof requestText === 'string'
+      ? softwareAdvice(requestText)
+      : softwareAdvice(SOFTWARE_REQUEST_FIELDS[toolName].map(field => typed?.[field]), 'legacy');
     if (advice && typeof requestText !== 'string') return { content: [{ type: 'text', text: advice }] };
 
     try {

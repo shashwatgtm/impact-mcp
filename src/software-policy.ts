@@ -50,7 +50,9 @@ function requestTexts(value: unknown): string[] {
   return texts.length ? texts : strings(target_customer);
 }
 
-function softwareQuestions(texts: string[]): string[] {
+type RequestSource = 'request' | 'legacy';
+
+function softwareQuestions(texts: string[], source: RequestSource): string[] {
   // SEARCH_STYLE reads the sentence as typed (red team R2 finding A, 14 Nov
   // 2026). Removing the own-offering phrase first turned a seller's tagline
   // ("Best HR software for Indian startups") into a bare request.
@@ -58,8 +60,10 @@ function softwareQuestions(texts: string[]): string[] {
     .replace(/\b(?:Risks|Objections):[^\n]*/gi, '')
     .split(/(?<=[.!?;])\s+|\n/)).map(original => ({original, sentence: withoutOwnOffering(original)})).filter(({original, sentence}: {original: string; sentence: string}) => {
     if (!SOFTWARE.test(sentence)) return false;
-    // A quoted question or attributed comment is not a direct request.
-    if (/^\s*["“‘']|^\s*(?:customers?|buyers?|competitors?)\s+(?:keep\s+)?(?:ask(?:ed|s|ing)?|said|wrote)\b/i.test(original)) return false;
+    // Quotes in a legacy slot can wrap the caller's own direct question.
+    // Reported speech stays evidence regardless of the field.
+    if (source !== 'legacy' && /^\s*["“‘']/.test(original)) return false;
+    if (/^\s*(?:customers?|buyers?|competitors?)\s+(?:keep\s+)?(?:ask(?:ed|s|ing)?|said|wrote)\b/i.test(original)) return false;
     // A labelled differentiation statement is supplied positioning evidence.
     if (/^\s*What sets (?:it|us|them) apart\s*:/i.test(sentence)) return false;
     if (/\b(?:not asking|do not recommend|don't recommend|do not suggest|don't suggest|no software recommendations|do not choose|don't choose|do not compare|don't compare)\b/i.test(sentence)) return false;
@@ -98,8 +102,8 @@ const ANALYTICS = /\banalytics\b/i;
 const NON_GTM_ANALYTICS = /\b(?:security|threat|log|network|product|data|IoT|telemetry|video|clinical|healthcare|fraud|risk|supply[ -]chain|logistics|fleet|HR|people|workforce|BI|business intelligence|embedded|geospatial|location|streaming|operational|manufacturing|energy|machine|edge|big data|financial|spend|procurement|infrastructure|application|cloud)\s+analytics\b/i;
 const GTM_PRODUCT = /\b(?:HubSpot|Salesforce|Marketo|Clari|Gong|ZoomInfo|Apollo|6sense|Outreach|Salesloft|Demandbase|Gainsight|ChurnZero|Semrush|Ahrefs|ON24|PartnerStack|Crossbeam)\b/i;
 
-export function classifySoftwareQuestion(value: unknown): 'gtm' | 'outside' | 'none' {
-  const questions = softwareQuestions(requestTexts(value));
+export function classifySoftwareQuestion(value: unknown, source: RequestSource = 'request'): 'gtm' | 'outside' | 'none' {
+  const questions = softwareQuestions(requestTexts(value), source);
   if (!questions.length) return 'none';
   let gtm = false;
   for (const question of questions) {
@@ -119,8 +123,8 @@ export function classifySoftwareQuestion(value: unknown): 'gtm' | 'outside' | 'n
   return gtm ? 'gtm' : 'outside';
 }
 
-export function softwareAdvice(value: unknown): string | undefined {
-  const category = classifySoftwareQuestion(value);
+export function softwareAdvice(value: unknown, source: RequestSource = 'request'): string | undefined {
+  const category = classifySoftwareQuestion(value, source);
   return category === 'gtm' ? SOFTWARE_REFERRAL : category === 'outside' ? SOFTWARE_OUTSIDE_SCOPE : undefined;
 }
 

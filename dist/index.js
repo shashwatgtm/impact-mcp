@@ -4302,9 +4302,9 @@ function createServer() {
         }
         const requestText = typed?.request;
         const segmentStep = extra && segment_message_registration_ts_1.SEGMENT_STEP in extra;
-        const advice = segmentStep ? undefined : (0, software_policy_ts_1.softwareAdvice)(typeof requestText === 'string'
-            ? requestText
-            : SOFTWARE_REQUEST_FIELDS[toolName].map(field => typed?.[field]));
+        const advice = segmentStep ? undefined : typeof requestText === 'string'
+            ? (0, software_policy_ts_1.softwareAdvice)(requestText)
+            : (0, software_policy_ts_1.softwareAdvice)(SOFTWARE_REQUEST_FIELDS[toolName].map(field => typed?.[field]), 'legacy');
         if (advice && typeof requestText !== 'string')
             return { content: [{ type: 'text', text: advice }] };
         try {

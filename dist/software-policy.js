@@ -52,7 +52,7 @@ function requestTexts(value) {
     }
     return texts.length ? texts : strings(target_customer);
 }
-function softwareQuestions(texts) {
+function softwareQuestions(texts, source) {
     // SEARCH_STYLE reads the sentence as typed (red team R2 finding A, 14 Nov
     // 2026). Removing the own-offering phrase first turned a seller's tagline
     // ("Best HR software for Indian startups") into a bare request.
@@ -61,8 +61,11 @@ function softwareQuestions(texts) {
         .split(/(?<=[.!?;])\s+|\n/)).map(original => ({ original, sentence: withoutOwnOffering(original) })).filter(({ original, sentence }) => {
         if (!SOFTWARE.test(sentence))
             return false;
-        // A quoted question or attributed comment is not a direct request.
-        if (/^\s*["“‘']|^\s*(?:customers?|buyers?|competitors?)\s+(?:keep\s+)?(?:ask(?:ed|s|ing)?|said|wrote)\b/i.test(original))
+        // Quotes in a legacy slot can wrap the caller's own direct question.
+        // Reported speech stays evidence regardless of the field.
+        if (source !== 'legacy' && /^\s*["“‘']/.test(original))
+            return false;
+        if (/^\s*(?:customers?|buyers?|competitors?)\s+(?:keep\s+)?(?:ask(?:ed|s|ing)?|said|wrote)\b/i.test(original))
             return false;
         // A labelled differentiation statement is supplied positioning evidence.
         if (/^\s*What sets (?:it|us|them) apart\s*:/i.test(sentence))
@@ -106,8 +109,8 @@ const OUTSIDE_CATEGORY = /\b(?:data warehouses?|data lakes?|lakehouses?|SIEM|SOA
 const ANALYTICS = /\banalytics\b/i;
 const NON_GTM_ANALYTICS = /\b(?:security|threat|log|network|product|data|IoT|telemetry|video|clinical|healthcare|fraud|risk|supply[ -]chain|logistics|fleet|HR|people|workforce|BI|business intelligence|embedded|geospatial|location|streaming|operational|manufacturing|energy|machine|edge|big data|financial|spend|procurement|infrastructure|application|cloud)\s+analytics\b/i;
 const GTM_PRODUCT = /\b(?:HubSpot|Salesforce|Marketo|Clari|Gong|ZoomInfo|Apollo|6sense|Outreach|Salesloft|Demandbase|Gainsight|ChurnZero|Semrush|Ahrefs|ON24|PartnerStack|Crossbeam)\b/i;
-function classifySoftwareQuestion(value) {
-    const questions = softwareQuestions(requestTexts(value));
+function classifySoftwareQuestion(value, source = 'request') {
+    const questions = softwareQuestions(requestTexts(value), source);
     if (!questions.length)
         return 'none';
     let gtm = false;
@@ -130,8 +133,8 @@ function classifySoftwareQuestion(value) {
     }
     return gtm ? 'gtm' : 'outside';
 }
-function softwareAdvice(value) {
-    const category = classifySoftwareQuestion(value);
+function softwareAdvice(value, source = 'request') {
+    const category = classifySoftwareQuestion(value, source);
     return category === 'gtm' ? exports.SOFTWARE_REFERRAL : category === 'outside' ? exports.SOFTWARE_OUTSIDE_SCOPE : undefined;
 }
 function asksForSoftware(value) {

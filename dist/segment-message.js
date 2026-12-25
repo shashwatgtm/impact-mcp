@@ -122,7 +122,7 @@ async function runSegmentMessage(input, invoke) {
     if (unknown(b.segments[0]) || b.alternatives.some(unknown))
         return { content: [{ type: 'text', text: 'Name the segment and the real alternatives, including the current approach, before mapping.' }], isError: true };
     // Software questions follow the shared policy: GTM stack goes to the booking, other technology gets the plain decline (13 Nov 2026).
-    const advice = (0, software_policy_ts_1.softwareAdvice)([b.problem, b.trigger]);
+    const advice = (0, software_policy_ts_1.softwareAdvice)([b.problem, b.trigger], 'legacy');
     if (advice)
         return { content: [{ type: 'text', text: advice }] };
     const sectorValues = ['logistics_tech', 'fintech', 'saas', 'vertical_saas', 'ai_native', 'ites', 'telecom', 'software', 'cybersecurity', 'other'];
