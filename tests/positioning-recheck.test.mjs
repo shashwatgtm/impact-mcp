@@ -114,3 +114,27 @@ test('N4 distinguishes procurement from opening or merging pull requests', () =>
   }
   assert.ok(!namedTeams('publishers pull requests for proposals').includes('engineering'));
 });
+
+test('N5 skips a cut recipient phrase and preserves complete action headlines', async () => {
+  for (const [benefit, expected] of [
+    ['pay employees in 150 countries, file local taxes automatically and keep every contract compliant with changing labour law in each market',
+      'File local taxes automatically'],
+    ['pay employees in 150 countries, file local taxes automatically and keep every contract compliant',
+      'File local taxes automatically and keep every contract compliant'],
+    ['pay employees in many countries, file local taxes automatically and keep every contract compliant with changing labour law in each market',
+      'Pay employees in many countries'],
+    ['cut cloud costs by 40%, rightsize idle instances automatically and alert finance owners before any monthly budget is breached in any region',
+      'Rightsize idle instances automatically'],
+    ['save 10 hours a week, route every inbound lead to the right rep in seconds and book meetings straight onto their calendars without back and forth email',
+      'Route every inbound lead to the right rep in seconds'],
+    ['trusted by 2,000 teams, sync (inventory and orders) across stores and give buyers a live view of stock in every warehouse and channel worldwide',
+      'Sync (inventory and orders) across stores'],
+  ]) checkPartial(await translate(benefit), expected);
+
+  const text = await translate('reconcile bank feeds in 40 currencies, give finance teams and operations leaders a single live view of cash across every entity worldwide');
+  const fallback = 'The product for operations leaders';
+  assert.equal(headline(text), fallback);
+  assert.ok(text.includes('- **The message**: ' + fallback + '\n'));
+  assert.ok(text.includes('| 1 | Title | the product: ' + fallback + ' |'));
+  assert.ok(!text.includes(hint));
+});
