@@ -3417,7 +3417,7 @@ ${signOff}
 | 3 | Cost of Inaction | ${m0 ? `The cost of staying as things are, in the measures your buyer tracks: ${[m0, m1].filter((x, i, a) => x && a.indexOf(x) === i).join('; ')}` : 'To add: the cost of the current approach in a measure the buyer tracks'} |
 | 4 | The Solution | ${nextRes()} |
 | 5 | How It Works | ${feats.length ? feats.slice(0, 6).join('; ') : dItems.length ? dItems.slice(0, 3).map((d) => capFirst(clean(takeLabel(d).body.length > 150 ? leadOf(takeLabel(d).body, 120) : takeLabel(d).body))).join('; ') : 'To add: how the product works'} |
-| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : 'To add: the alternative buyers use today'}${dItems.length ? `${alt ? '' : `. ${P}`}: ${weRest(dLead || dMain)}` : '. To add: what sets you apart'} |
+| 6 | Differentiation | ${alt ? `Why ${P} rather than ${alt.label}` : 'To add: the alternative buyers use today'}${dItems.length ? `${alt ? '' : `. ${PC}`}: ${weRest(dLead || dMain)}` : '. To add: what sets you apart'} |
 | 7 | Results | ${resultProof.length ? resultProof.slice(0, 4).map((f) => partText(f)).join('; ') : proofYou || 'To add: a measured customer result with its source'} |
 | 8 | Case Study | To add: a customer story with the measure before and after the change |
 | 9 | Commercials | ${capFirst(commercialT)} |
@@ -3425,7 +3425,7 @@ ${signOff}
 
 ### Key Slide: Differentiation
 \`\`\`
-${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : dItems.length ? 'To add: the alternative buyers use today. Complete "They: ..." with a verified description of that option.' : 'To add: the alternative buyers use today'}
+${alt ? `Unlike ${alt.full}:\n\nThey: ${alt.full}${altGapOf(alt) ? `; ${altGapOf(alt)}` : ''}` : dItems.length ? 'To add: the alternative buyers use today (They: what does that option offer the buyer?)' : 'To add: the alternative buyers use today'}
 ${dItems.length ? `${P}: ${weRest(dLead || dMain)}` : 'To add: what sets you apart'}
 
 To add: the figure your buyer already tracks${m0 ? ` (${m0})` : ''}, from a real customer
