@@ -747,7 +747,7 @@ function weClauseRaw(diff) {
     return `offer ${lowerFirst(t)}`;
 }
 function repeatsDifference(line, difference) {
-    const normalize = (text) => text.toLowerCase().replace(/["“”.,!?]+/g, '').replace(/\s+/g, ' ').trim();
+    const normalize = (text) => text.toLowerCase().replace(/[\p{P}\s]+/gu, ' ').trim();
     return normalize(line) === normalize(difference);
 }
 function shortClause(...a) { return (0, piece_wrap_ts_1.pieceOf)(shortClauseRaw(...a)); }
@@ -3084,7 +3084,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             // ---- message hierarchy
             const outShort = (0, rw_impact2_ts_1.shortPhrase)(B, 9, kit, 2);
             const diffShortSrc = (0, rw_impact_ts_1.takeLabel)(diffItems[0]).body;
-            const diffShort = (() => { const sc = shortClause(diffShortSrc, 6); return sc && !repeatsDifference(sc, args.differentiation) && !hasFiniteVerb(sc) && !(sc.length < diffShortSrc.length && /(?:ed|ing)$/i.test(sc.split(/\s+/).pop() || '')) ? sc.replace(/[\s:;,.]+$/, '') : null; })();
+            const diffShort = (() => { const sc = shortClause(diffShortSrc, 6); return sc && !hasFiniteVerb(sc) && !(sc.length < diffShortSrc.length && /(?:ed|ing)$/i.test(sc.split(/\s+/).pop() || '')) ? sc.replace(/[\s:;,.]+$/, '') : null; })();
             const tagAud0 = shortAudience(shortText(noNotes(args.target_customer)));
             const audWordsLc = aud.toLowerCase().split(/\s+/).map((x) => x.replace(/s$/, ''));
             const tagSharesAud = tagAud0.toLowerCase().split(/\s+/).some((x) => x.length >= 4 && audWordsLc.includes(x.replace(/s$/, '')));
@@ -3094,10 +3094,14 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const tags = [];
             if (outShort && !repeatsDifference(outShort, args.differentiation))
                 tags.push(`| **Outcome** | "${capFirst(outShort)}" | Clarity |`);
-            if (diffShort && !SUPERLATIVE.test(diffItems[0]))
-                tags.push(`| **Differentiator** | "${capFirst(diffShort)}" | Uniqueness |`);
-            else if (diffShort)
-                tags.push(`| **Differentiator** | [Only if true and provable: "${capFirst(diffShort)}"] | Uniqueness |`);
+            if (diffShort) {
+                const echo = repeatsDifference(diffShort, args.differentiation);
+                const line = echo ? `${diffShort} for ${tagAud}` : diffShort;
+                if (!echo || (line.split(/\s+/).length <= 9 && !/\bfor\b/i.test(diffShort))) {
+                    const quoted = `"${capFirst(line)}"`;
+                    tags.push(`| **Differentiator** | ${SUPERLATIVE.test(diffItems[0]) ? `[Only if true and provable: ${quoted}]` : quoted} | Uniqueness |`);
+                }
+            }
             if (tagAud.split(/\s+/).length <= 7)
                 tags.push(`| **Audience** | "Built for ${tagAud}" | Targeting |`);
             if (needPcs.length && needShape === 'verb' && needLc.split(/\s+/).length <= 10)
@@ -3421,8 +3425,11 @@ ${rows.join('\n')}
             // The benefit parser can split a list into parts even before phrase selection.
             const offer = clean(args.key_benefit).replace(/[ \t]+/g, ' ');
             if (heroPhrase && offer.startsWith(heroPhrase + ',')) {
-                heroPhrase = offer.split(/\s+/).length <= 13 && !/[;\n\d]|[.!?]\s/.test(offer) && !B.claims.length && !(0, rw_impact_ts_1.takeLabel)(offer).label
-                    ? offer : null;
+                const subject = heroPhrase.split(/\s+(?:for|that|which)\s+/i)[0];
+                const shortSubject = named && subject.split(/\s+/).length === 2 ? `${subject} with ${P}` : subject;
+                const words = shortSubject.split(/\s+/).length;
+                const whole = offer.split(/\s+/).length <= 13 && !/[;\n\d]|[.!?]\s/.test(offer) && !B.claims.length && !(0, rw_impact_ts_1.takeLabel)(offer).label;
+                heroPhrase = whole ? offer : subject !== heroPhrase && words >= 3 && words <= 12 ? shortSubject : null;
             }
             const catPlainT = SP.category ? SP.category.split(/\s*[;,]\s*/)[0].replace(/\s*\([^)]*\)\s*/g, ' ').trim() : '';
             const heroLine = heroPhrase ? capFirst(heroPhrase) : catPlainT ? `${capFirst(catPlainT)} for ${aud}` : `${PC} for ${aud}`;
