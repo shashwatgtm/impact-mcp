@@ -22,7 +22,7 @@
   }
   function banner() {
     if (d.getElementById("hx-consent")) return;
-    if (!d.getElementById("hx-consent-css")) { var st = d.createElement("link"); st.id = "hx-consent-css"; st.rel = "stylesheet"; st.href = "/assets/consent.css?v=c1"; d.head.appendChild(st); }
+    if (!d.getElementById("hx-consent-css")) { var st = d.createElement("link"); st.id = "hx-consent-css"; st.rel = "stylesheet"; st.href = "/assets/consent.css?v=6421a70430"; d.head.appendChild(st); }
     var b = d.createElement("div"); b.id = "hx-consent"; b.setAttribute("role", "region"); b.setAttribute("aria-label", "Cookie choice");
     var p = d.createElement("p");
     p.appendChild(d.createTextNode("We use Google Analytics cookies to count visits, only if you accept. "));
