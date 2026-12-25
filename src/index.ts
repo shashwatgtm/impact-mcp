@@ -3693,7 +3693,10 @@ ${SUGGESTED}
       if (diffWide && diffWide !== diffShort && !['base', 'third'].includes(kindOf(diffWide))) taglines.push(`"${capFirst(diffWide)}"`);
       const posLead = (args.current_positioning || args.product_description || '').split(/[:;]|\s-\s/)[0].trim();
       const posShort = posLead && !claimRisk(args.current_positioning || args.product_description || '').hold && shortClause(posLead, 9);
-      if (posShort && !['base', 'third'].includes(kindOf(posShort)) && !taglines.some((t) => t.toLowerCase().includes(posShort.toLowerCase()))) taglines.push(`"${capFirst(posShort)}"`);
+      // Some words such as "clear" can also be adjectives. Preserve an intact
+      // supplied line in that case, never a clipped predicate from a longer claim.
+      const suppliedPhrase = posShort && posShort === clean(args.current_positioning || '') && NOUNISH.has(posShort.split(/\s+/)[0].toLowerCase());
+      if (posShort && (suppliedPhrase || !['base', 'third'].includes(kindOf(posShort))) && !taglines.some((t) => t.toLowerCase().includes(posShort.toLowerCase()))) taglines.push(`"${capFirst(posShort)}"`);
       // When no clause of 9 words or fewer exists, the first words of the differentiation and of the positioning (never ending on a joining word) are offered.
       for (const src of [differentiation, posLead]) {
         const fw = src && !claimRisk(src).hold && !heldClaimSources.some(x=>x.startsWith(src)) ? leadPhrase(src) : '';
