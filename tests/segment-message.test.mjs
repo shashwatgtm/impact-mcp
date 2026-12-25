@@ -30,9 +30,9 @@ test('gap 1: cannot skip the pause, reuse a changed brief, or omit human confirm
  ])assert.equal((await runSegmentMessage(args,invoke)).isError,true);
  assert.equal((await message(known,{...choices,champion_segment:'Security leads at insurers'})).isError,true);
 });
-test('gap 2: array length decides whether a segment is accepted',async()=>{
- for(const segments of [['banks and insurers'],['banks; software firms']])assert.deepEqual(data(await map({...known,segments})).brief.segments,segments);
- for(const segments of [[],['banks','insurers']]){const r=await map({...known,segments});assert.equal(r.isError,true);assert.match(r.content[0].text,/One segment per run/);}
+test('gap 2: one segment per run allows conjunctions but rejects explicit separators',async()=>{
+ for(const segments of [['banks and insurers'],['banks, insurers'],['banks/insurers']])assert.deepEqual(data(await map({...known,segments})).brief.segments,segments);
+ for(const segments of [[],['banks','insurers'],['banks; software firms'],['banks\nsoftware firms']]){const r=await map({...known,segments});assert.equal(r.isError,true);assert.match(r.content[0].text,/One segment per run/);}
 });
 test('gap 3: illustrative results never reach value inputs, message inputs or buyer lines, including spelled figures',async()=>{
  for(const result of ['Illustrative pilot: 12 days down to 1 day','Illustrative pilot: twelve days down to one day']){
