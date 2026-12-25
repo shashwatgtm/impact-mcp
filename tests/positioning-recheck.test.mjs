@@ -72,8 +72,45 @@ test('N2 restores the engineering champion for Sourcegraph and preserves control
   assert.equal(await role('Sourcegraph code search across every repository in the company'),
     'Engineering or Platform Lead (read from the team your problem text names: engineering)');
 });
-for (const term of ['code search', 'codebase', 'codebases', 'repository', 'repositories', 'pull request', 'pull requests']) {
+for (const [term, example] of [
+  ['code search'], ['codebase'], ['codebases'],
+  ['repository', 'Git repository'], ['repositories', 'source repositories'],
+  ['pull request', 'pull request reviews'], ['pull requests', 'review pull requests'],
+]) {
   test('N2 recognizes engineering work described by ' + term, () => {
-    assert.ok(namedTeams(term).includes('engineering'));
+    assert.ok(namedTeams(example ?? term).includes('engineering'));
+    if (example) assert.ok(!namedTeams(term).includes('engineering'));
   });
 }
+
+test('N3 tries the first action of a long final pair after skipping a figure', async () => {
+  checkPartial(await translate('pay employees in 150 countries, file local taxes automatically and keep every contract compliant'),
+    'File local taxes automatically and keep every contract compliant');
+  checkPartial(await translate('pay employees in many countries, file local taxes automatically and keep every contract compliant with changing labour law in each market'),
+    'Pay employees in many countries');
+  checkPartial(await translate('pay employees in 150 countries, file local taxes automatically and keep every contract compliant with changing labour law in each market'),
+    'File local taxes automatically');
+});
+test('N3 ignores and inside parentheses when checking the first action', async () => {
+  checkPartial(await translate('pay employees in 150 countries, file local taxes (state and federal) automatically and keep every contract compliant with changing labour law in each market'),
+    'File local taxes (state and federal) automatically');
+});
+
+test('N4 distinguishes clinical records from Git hosting and code review', async () => {
+  for (const description of ['Code review tool that comments on pull requests', 'Git repository hosting for software teams']) {
+    assert.ok(namedTeams(description).includes('engineering'), description);
+  }
+  const clinical = 'Clinical document repository for hospital records teams';
+  assert.ok(!namedTeams(clinical).includes('engineering'));
+  assert.equal(await role(clinical), 'The department head who owns this problem');
+});
+test('N4 preserves sales and HR teams without inferring engineering from documents', () => {
+  assert.deepEqual(namedTeams('a repository of approved sales collateral'), ['sales']);
+  assert.deepEqual(namedTeams('policy repository for HR teams'), ['people', 'risk']);
+});
+test('N4 distinguishes procurement from opening or merging pull requests', () => {
+  for (const description of ['open a pull request', 'merge pull requests']) {
+    assert.ok(namedTeams(description).includes('engineering'), description);
+  }
+  assert.ok(!namedTeams('publishers pull requests for proposals').includes('engineering'));
+});
