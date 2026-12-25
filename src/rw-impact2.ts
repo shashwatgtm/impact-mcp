@@ -224,40 +224,56 @@ export function firstParts(parts: Piece[], n = 230, max = 3): Piece[] {
   return out;
 }
 
-export function shortPhrase(...a: Parameters<typeof shortPhraseRaw>): ReturnType<typeof shortPhraseRaw> { return pieceOf(shortPhraseRaw(...a)); }
-/** A short phrase (3 to max words) that can stand alone as a headline or tagline: the headline, a part, the start of a part cut at a comma, or its first clause. A phrase with a figure is a last
- *  resort (a headline carries no claim without its label). Never cut mid phrase; null when none exists. */
-function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3, channelBenefit?: string): string | null {
-  // what a customer reports or says is a quote, not a headline of the product
-  const reported = /^(?:an?\s+|one\s+|the\s+)?(?:\w+\s+)?customers?\s+(?:report|reports|say|says|state|states|call|calls|describe|describes)\b/i;
-  const cands = [b.headline, ...b.parts.flatMap((p) => (p.lead ? [p.lead, p.text] : [p.text]))].filter((x) => !!x && !reported.test(x.trim()));
-  const bad = /\b(?:for|with|to|of|and|a|the|by|in|that|from|at|or)$/i;
-  const ok = (t: string): boolean => { const n = t.split(/\s+/).length; return n >= min && n <= max && !bad.test(t) && !/^(?:from|with|by|so|to)\b/i.test(t) && !/[:;,]$/.test(t); };
+// what a customer reports or says is a quote, not a headline of the product
+const CUSTOMER_QUOTE = /^(?:an?\s+|one\s+|the\s+)?(?:\w+\s+)?customers?\s+(?:report|reports|say|says|state|states|call|calls|describe|describes)\b/i;
+const INCOMPLETE_END = /\b(?:for|with|to|of|and|a|the|by|in|that|from|at|or)$/i;
+
+/** Keep the seller reminder separate from the headline used in buyer copy. */
+export function channelHeadline(...a: Parameters<typeof channelHeadlineRaw>): ReturnType<typeof channelHeadlineRaw> { return pieceOf(channelHeadlineRaw(...a)); }
+function channelHeadlineRaw(b: Benefit, channelBenefit: string, kit: Kit2): { phrase: string | null; partial: boolean } {
+  const whole = (phrase: string | null) => ({ phrase, partial: false });
   // The benefit parser separates parallel actions. Read the original first
   // benefit before selecting any one of those actions as the channel headline.
-  if (channelBenefit && !b.headline && b.parts.length) {
+  if (!b.headline && b.parts.length) {
     const first = endStop(splitSemi(WS(channelBenefit))[0] || '');
     const clause = first.split(/,?\s+(?:so|while|because|but)\s+|,\s+(?:from|with|using)\s+/i)[0];
-    if (first.startsWith(b.parts[0].text.split(',')[0]) && !reported.test(first) &&
+    if (first.startsWith(b.parts[0].text.split(',')[0]) && !CUSTOMER_QUOTE.test(first) &&
         /,\s+[^;.!?]+(?:,|\s(?:and|or)\s)/i.test(clause)) {
-      const fits = (s: string) => s.split(/\s+/).length <= 12 && !bad.test(s) && !hasFigure(s) && !takeLabel(s).label;
-      if (fits(first)) return first;
-      if (fits(clause)) return clause;
+      const fits = (s: string) => s.split(/\s+/).length <= 12 && !INCOMPLETE_END.test(s) && !hasFigure(s) && !takeLabel(s).label;
+      if (fits(first)) return whole(first);
+      if (fits(clause)) return whole(clause);
       // Repeated audience qualifiers can be omitted when the audience is
       // already on the page. Keep every benefit in the same order.
       const items = clause.split(/,\s+(?:and |or )?|\s+(?:and|or)\s+/i);
       if (!hasFigure(clause) && items.every(item => /\sfor\s+\S+$/i.test(item))) {
         const compact = clause.replace(/\sfor\s+[^,\s]+(?=,|\s+(?:and|or)\s+|$)/gi, '');
-        if (fits(compact)) return compact;
+        if (fits(compact)) return whole(compact);
       }
       const list = clause.replace(/(\s(?:and|or)\s+[^,]+?)\s+(?:across|for|with|using|by|from)\s+.*$/i, '$1');
-      if (fits(list)) return list;
+      if (fits(list)) return whole(list);
       // A list can qualify a standalone lead ("one integration for ...").
-      // Never return the first item of a list without such a lead.
       const lead = clause.split(/\s+(?:for|including|across|with|using|that|which)\s+/i)[0];
-      return !lead.includes(',') && fits(lead) ? lead : null;
+      if (!lead.includes(',') && fits(lead)) return whole(lead);
+
+      // Preserve a coordinated final item and skip claims, figures and fragments.
+      // Only an item used in place of the full list needs a seller reminder.
+      const item = topLevel(clause).find(part =>
+        fits(part) && part.split(/\s+/).length >= 3 && !CUSTOMER_QUOTE.test(part) &&
+        !/^(?:from|with|by|so|to|for|in|on|at|while|because|but)\b/i.test(part) &&
+        !/\b(?:an|into|across|without|which|who|whose|where|using|than|through|via)$/i.test(part) &&
+        ['verb', 'noun', 'np'].includes(shapeOf(part, kit)));
+      return item ? { phrase: item, partial: true } : whole(null);
     }
   }
+  return whole(shortPhrase(b, 9, kit));
+}
+
+export function shortPhrase(...a: Parameters<typeof shortPhraseRaw>): ReturnType<typeof shortPhraseRaw> { return pieceOf(shortPhraseRaw(...a)); }
+/** A short phrase (3 to max words) that can stand alone as a headline or tagline: the headline, a part, the start of a part cut at a comma, or its first clause. A phrase with a figure is a last
+ *  resort (a headline carries no claim without its label). Never cut mid phrase; null when none exists. */
+function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3): string | null {
+  const cands = [b.headline, ...b.parts.flatMap((p) => (p.lead ? [p.lead, p.text] : [p.text]))].filter((x) => !!x && !CUSTOMER_QUOTE.test(x.trim()));
+  const ok = (t: string): boolean => { const n = t.split(/\s+/).length; return n >= min && n <= max && !INCOMPLETE_END.test(t) && !/^(?:from|with|by|so|to)\b/i.test(t) && !/[:;,]$/.test(t); };
   // a cut at a comma must not leave a relative clause open ("One fabric that connects network" from "... connects network, cloud, security and IoT")
   const openClause = (f: string): boolean => /\b(?:that|which|who|where)\s+\w+/i.test(f);
   const pass = (fig: boolean): string | null => {
@@ -273,7 +289,7 @@ function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min = 3, channelBene
     return null;
   };
   const whole = (fig: boolean): string | null => {
-    for (const c of cands) { const t = endStop(WS(c)); const n = t.split(/\s+/).length; if (n >= min && n <= max + 4 && !bad.test(t) && !/^(?:from|with|by|so|to)\b/i.test(t) && (fig || !hasFigure(t))) return t; }
+    for (const c of cands) { const t = endStop(WS(c)); const n = t.split(/\s+/).length; if (n >= min && n <= max + 4 && !INCOMPLETE_END.test(t) && !/^(?:from|with|by|so|to)\b/i.test(t) && (fig || !hasFigure(t))) return t; }
     return null;
   };
   // a whole first part of a few words more than the limit beats a later part that carries a figure
