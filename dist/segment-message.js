@@ -71,10 +71,12 @@ function multipleSegments(segment) {
         return true;
     const join = segment.search(/\s(?:and|or)\s/i), context = segment.search(/\s(?:at|in|for)\s/i);
     // A single role can qualify a coordinated description of its firms.
-    // A second role with its own context still starts another segment.
+    // A trailing location can describe both firms. A second role can stand alone.
     const of = segment.search(/\s+of\s+/i);
     if (of >= 0 && of < join && (context < 0 || of < context)) {
-        return /\s(?:of|at|in|for)\s/i.test(segment.slice(join));
+        const second = segment.slice(join).split(/\s+in\s+/i, 1)[0];
+        return /\s(?:of|at|for)\s/i.test(second)
+            || /\b(?:C[A-Z]{1,3}Os?|VPs?|chiefs?|officers?|presidents?|directors?|heads?|managers?|leads?|founders?|owners?|analysts?)\b/i.test(second);
     }
     return join >= 0 && (context < 0 || join > context);
 }

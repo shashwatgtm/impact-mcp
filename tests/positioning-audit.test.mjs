@@ -17,13 +17,14 @@ const translate = extra => run('translate_execution', { ...copy, positioning_sta
 const restore = blockNetwork();
 test.after(restore);
 
+const map = segment => run('build_segment_message', { stage: 'map', brief: {
+  product: product_name, product_description, segments: [segment], problem, category: 'GTM consulting',
+  alternatives: ['Agencies'], desired_outcome: key_benefit, capability,
+  trigger: 'leadership team disagrees on the buyer', measure: 'ROI on GTM and marketing investments',
+  sector: 'GTM consulting', agreed_claim: claim, proof: { kind: 'none' },
+} });
+
 test('I1 accepts a shared of modifier and still rejects independent segments', async () => {
-  const map = segment => run('build_segment_message', { stage: 'map', brief: {
-    product: product_name, product_description, segments: [segment], problem, category: 'GTM consulting',
-    alternatives: ['Agencies'], desired_outcome: key_benefit, capability,
-    trigger: 'leadership team disagrees on the buyer', measure: 'ROI on GTM and marketing investments',
-    sector: 'GTM consulting', agreed_claim: claim, proof: { kind: 'none' },
-  } });
   for (const segment of ['CMOs of growth stage B2B and ITeS firms', 'CMOs of growth stage B2B firms']) {
     assert.match(await map(segment), /Workshop starting claim, supplied for review/);
   }
@@ -91,4 +92,61 @@ test('I6 a tagline cannot just echo the differentiator', async () => {
       assert.ok(!section.toLowerCase().includes('"' + difference.toLowerCase().replace(/\.$/, '') + '"'));
     }
   }
+});
+
+test('Major 1 keeps shared locations and rejects a second role without its own qualifier', async () => {
+  for (const place of ['', ' in India', ' in Singapore']) {
+    assert.match(await map('CMOs of growth stage B2B and ITeS firms' + place), /Workshop starting claim, supplied for review/);
+  }
+  for (const pair of ['Heads of sales and finance directors', 'CMOs of banks and retail CEOs',
+    'CMOs of banks and CEOs of retailers', 'Heads of operations and finance managers in India']) {
+    assert.match(await map(pair), /One segment per run/);
+  }
+});
+
+test('Major 2 keeps support questions and measures only for a support audience or workflow', async () => {
+  const audience = roles => roles + ' of growth stage B2B and ITeS firms';
+  for (const role of ['founders', 'analysts', 'cofounders']) {
+    for (const roles of [role + ' and Customer Success heads', 'Customer Success heads and ' + role]) {
+      const text = await translate({ target_customer: audience(roles) });
+      assert.doesNotMatch(text, /tickets or renewals|first response time/i);
+    }
+  }
+  for (const input of [{ target_customer: audience('Customer Success heads') },
+    { target_customer: audience('founders and Customer Success heads'), key_benefit: 'resolve support tickets faster' }]) {
+    const text = await translate(input);
+    assert.match(text, /tickets or renewals/i);
+    assert.match(text, /first response time/i);
+  }
+});
+
+test('Major 3 checks the supplied offer before using it on the differentiation slide', async () => {
+  const slide = async positioning_statement => {
+    const text = await translate({ positioning_statement, key_benefit: 'Choose a buyer' });
+    return text.split('### Key Slide: Differentiation')[1].split('## Product Demo')[0];
+  };
+  for (const statement of ['We ship tools \u2014 we train teams.', 'We ship seamless innovative tools.',
+    'We ship tools for client FixtureOnly.', 'We ship tools for FixtureOnly.',
+    'We ship the only tools.', 'Agency hours.']) {
+    const section = await slide(statement);
+    assert.ok(section.includes(product_name + ': Choose a buyer\n'));
+    assert.ok(!section.includes(statement));
+  }
+  const held = await translate({ positioning_statement: 'We ship unverified tools.', key_benefit: 'Choose a buyer' });
+  assert.match(held, /Claim review before drafting/);
+  assert.doesNotMatch(held, /Key Slide: Differentiation/);
+  const selected = await slide('We ship tools. We serve a client.');
+  assert.ok(selected.includes(product_name + ': We ship tools.\n'));
+  assert.doesNotMatch(selected, /We serve a client/);
+  assert.ok((await slide(claim)).includes(product_name + ': We ship GTM tools.\n'));
+  assert.ok((await slide('What sets it apart: weekly reviews.')).includes(product_name + ': weekly reviews.\n'));
+});
+
+test('Major 4 asks a complete question and keeps the action in the first email body', async () => {
+  const email = async extra => (await translate(extra)).split('### Email 1:')[1].split('### Email 2:')[0];
+  const first = await email({});
+  assert.equal(first.match(/\*\*Subject\*\*: (.+)/)[1], 'How would you work on the two or three GTM problems that matter?');
+  assert.match(first.split('Hello,')[1], /work on the two or three GTM problems that matter\./);
+  assert.match(await email({ key_benefit: 'Choose a buyer' }), /\*\*Subject\*\*: How would you choose a buyer\?\n/);
+  assert.match(await email({ key_benefit: 'Fewer delays' }), /\*\*Subject\*\*: A question about fewer delays\n/);
 });

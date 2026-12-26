@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { guardInputs, holdBuyerCopy } from './input-evidence.ts';
+import { guardInputs, holdBuyerCopy, hasAbsoluteClaim } from './input-evidence.ts';
 import { attachSegmentMessage } from './segment-message-registration.ts';
 import { attachChainResults } from './chain-results.ts';
 import { pinpointEvidenceReview, readsAsProductType } from './value-evidence.ts';
@@ -806,6 +806,17 @@ function nameOfRaw(c: string): string {
 // A claim of being first or only is never stated as fact: it is wrapped as "[Only if true and provable: ...]".
 const SUPERLATIVE = /\b(?:first and only|world's first|industry's first|the only|first[- ]ever|the first)\b/i;
 const gateClaim = (claimed: string, sentence: string): string => claimRisk(claimed).hold ? `[Claim held for evidence: ${q(claimed)}]` : (SUPERLATIVE.test(claimed) && !/^\[Only if/.test(sentence) ? `[Only if true and provable: ${sentence}]` : sentence);
+const GENERIC_POSITIONING = /\b(smarter way|smarter|leading|best-in-class|world-class|cutting-edge|next-generation|innovative|seamless|powerful|robust|all-in-one|revolutionary|solution|platform)\b/gi;
+// An unparsed statement can contain attribution, names or claims. Only carry
+// a plain offer into the slide. Leave other sentences out of buyer copy.
+function checkedSlideOffer(statement: string): string | undefined {
+  const line = statement.split(/(?<=[.!?])\s+/).find(s => /^we\s/i.test(s));
+  if (!line || line.length > 180 || line.match(GENERIC_POSITIONING)) return;
+  if (claimRisk(statement).hold || SUPERLATIVE.test(statement) || hasAbsoluteClaim(statement)) return;
+  if (!/^[Ww]e (?:ship|build|offer|provide|deliver|make|create)(?: (?:[a-z]+|GTM|CRM|API|B2B|AI))+\.?$/.test(line)) return;
+  if (/\b(?:clients?|customers?|partners?|named|called|for|to|with|by|at)\b/i.test(line)) return;
+  return line;
+}
 function joinList(...a: Parameters<typeof joinListRaw>): ReturnType<typeof joinListRaw> { return pieceOf(joinListRaw(...a)); }
 const joinListRaw = (xs0: string[], word: 'and' | 'or'): string => {
   // a label that is part of another label ("billing systems" inside "legacy enterprise billing systems") or a repeat is dropped
@@ -996,7 +1007,7 @@ function lensWithBuyer(v: Vertical | null, buyer: string | undefined, ...texts: 
   // One support role in a list of buyers is not evidence of a support workflow.
   if (own?.id === 'customer' && buyer && v?.subtype !== 'customer-service') {
     const roles = buyer.split(/[,;&]|\b(?:and|or)\b/i);
-    const otherRole = roles.some(role => /\b(?:co[- ]?founders?|owners?|C[A-Z]{1,3}Os?|presidents?|partners?|directors?|managers?|heads?)\b/i.test(role)
+    const otherRole = roles.some(role => /\b(?:(?:co[- ]?)?founders?|analysts?|owners?|C[A-Z]{1,3}Os?|presidents?|partners?|directors?|managers?|heads?)\b/i.test(role)
       && !namedTeams(role).includes('customer'));
     if (roles.length > 1 && otherRole && !namedTeams(...texts).includes('customer')) return crossLens(v);
   }
@@ -3361,9 +3372,13 @@ Outline: the customer's situation, what they measured before, what changed, what
           }
           return best;
         };
-        const subjVerb = ['verb', 'clause'].includes(shapeOf(subject, kit));
+        // Use the full action before the noun phrase path can drop a relative clause.
+        const teamAction = clean(B.headline || oneBare).match(/^your team\s+(.+)$/i)?.[1];
+        const teamClause = !!teamAction && kit.kindOf(teamAction) === 'third';
+        const subjVerb = teamClause || ['verb', 'clause'].includes(shapeOf(subject, kit));
         const subjCut = ((): string => { const c = kit.lowerFirst(subject).split(/\s+(?:that|which|with|for|who|using|across)\s+|[,;:]/)[0].trim(); return c.split(/\s+/).length >= 3 ? c : ''; })();
-        const qFull = verbBen && youShort ? `How would you ${noBrackets(youShort)}?` : '';
+        const qFull = teamClause ? `How would you ${baseForm(teamAction, kit)}?`
+          : verbBen && youShort ? `How would you ${noBrackets(youShort)}?` : '';
         const qCut = verbBen && youShort && trimQ(youShort, 66) ? `How would you ${trimQ(youShort, 66)}?` : '';
         const subjCands: [string, number][] = [[qFull, 80], [qCut, 80], [!subjVerb && subject.trim() ? `A question about ${kit.lowerFirst(subject)}` : '', 70], [!subjVerb && subjCut ? `A question about ${subjCut}` : '', 70], [P !== 'the product' ? `A question about ${P}` : '', 70], [`A question for ${aud}`, 70]];
         const subj1 = (subjCands.find(([x, n]) => x && subjOk(x, n)) || ['A quick question', 0])[0];
@@ -3418,9 +3433,8 @@ ${signOff}
       }
 
       if (chosen.has('sales_deck')) {
-        const offerLine = statement.split(/(?<=[.!?])\s+/).find(line => /^we\s/i.test(line)) || statement;
         const slideDifference = dItems.length ? weRest(dLead || dMain)
-          : offerLine.length <= 180 ? gateClaim(statement, offerLine) : heroLine;
+          : checkedSlideOffer(statement) || (heroPhrase ? heroLine : `${PC} for ${aud}`);
         const problemSlide = SP.need ? needPieces(SP.need).slice(0, 2).map((p) => sentence(clip(p, 420), kit)).join(' ') : `What ${aud} deal with today${vocab.length >= 2 ? `, in the words of this sector: ${vocab.slice(0, 3).join(', ')}` : ''}`;
         sections.push(`## Sales Deck Execution
 
@@ -3723,7 +3737,7 @@ ${SUGGESTED}
       const targetWords = wordsOf(args.target_customer);
       const curWords = wordsOf(cur);
       const yn = (b: boolean) => (b ? 'Yes' : 'No');
-      const genericHits = [...new Set((cur.match(/\b(smarter way|smarter|leading|best-in-class|world-class|cutting-edge|next-generation|innovative|seamless|powerful|robust|all-in-one|revolutionary|solution|platform)\b/gi) || []).map((w) => w.toLowerCase()))];
+      const genericHits = [...new Set((cur.match(GENERIC_POSITIONING) || []).map((w) => w.toLowerCase()))];
       const checks = cur ? `| Word check on your current positioning | Result |
 |---|---|
 | Names the buyer (shares a word with your target customer) | ${yn(targetWords.some((w) => curWords.includes(w)))} |
