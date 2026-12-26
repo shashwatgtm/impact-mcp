@@ -104,10 +104,10 @@ html.hx-look {
 /* ---- the numbers, on the one oxblood band ---- */
 .hx-look .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
 .hx-look .stat, .hx-look .hx-calm .numbers .stat { border-left: 1px solid #E3D3CA; padding: 2px 20px 4px 22px; }
-.hx-look .stat .idx { color: #F6E1DD; margin-bottom: 10px; }
+.hx-look .stat .idx { color: var(--rose); margin-bottom: 10px; }
 .hx-look .stat b { font: 500 var(--stat)/1 var(--serif); letter-spacing: -.035em; color: var(--white); font-variant-numeric: lining-nums; }
-.hx-look .stat .cap { font-size: 16px; line-height: 1.4; margin-top: 10px; color: #F6E1DD; }
-.hx-look .numbers .srcnote { font: 400 13.5px/1.5 var(--display); color: #F6E1DD; margin-top: 22px; max-width: 96ch; }
+.hx-look .stat .cap { font-size: 16px; line-height: 1.4; margin-top: 10px; color: var(--rose); }
+.hx-look .numbers .srcnote { font: 400 13.5px/1.5 var(--display); color: var(--rose); margin-top: 22px; max-width: 96ch; }
 
 /* ---- [02] who runs it ---- */
 .hx-look .sh-grid { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(28px, 5vw, 72px); }
@@ -263,10 +263,10 @@ html.hx-look {
    Blue overlay back; benefit line under the headline; helix carried through the folds; cookie bar easy
    to see; no index numbers; the decisions as clear cards.
    ===================================================================================================== */
-/* The four sky stops and two dot colours are confined to the hero. */
-.hx-look .hx-hero { background: linear-gradient(165deg, #F2C6BF 0%, #F8E1DA 38%, #F3F0EB 62%, #D8E8EE 100%); }
-.hx-look .hx-hero::before { background-image: radial-gradient(circle, rgba(176,52,44,.42) 1.2px, transparent 1.7px); }
-.hx-look .hx-hero::after { background-image: radial-gradient(circle, rgba(60,38,34,.22) 1px, transparent 1.4px); }
+/* Use the same Paper surfaces and dot layers as the shared hero. */
+.hx-look .hx-hero { background: linear-gradient(165deg, var(--line) 0%, var(--clay) 38%, var(--paper) 62%, var(--white) 100%); }
+.hx-look .hx-hero::before { opacity: .42; background-image: radial-gradient(circle, var(--ox) 1.2px, transparent 1.7px); }
+.hx-look .hx-hero::after { opacity: .22; background-image: radial-gradient(circle, var(--ink) 1px, transparent 1.4px); }
 
 /* the benefit line under the headline */
 .hx-look .lk-benefit { margin: clamp(10px, 1.2vw, 16px) 0 0; font: italic 480 clamp(21px, 2.3vw, 31px)/1.25 var(--serif); letter-spacing: -.012em; color: var(--ox); text-wrap: balance; }
@@ -496,7 +496,7 @@ html.hx-look #hx-consent button, html.hx-look #hx-consent .hx-a, html.hx-look #h
 .hx-look .stat .cap { color: var(--muted); }
 .hx-look .numbers .stat, .hx-look .hx-calm .numbers .stat { border-left-color: #E3D3CA; }
 .hx-look .numbers .stat b { color: var(--white); }
-.hx-look .numbers .stat .cap { color: #F6E1DD; }
+.hx-look .numbers .stat .cap { color: var(--rose); }
 .hx-look .hx10-split .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; }
 .hx-look .hx10-split .stat b { font-size: clamp(42px, 4.4vw, 64px); }
 
@@ -702,9 +702,9 @@ html.hx-look .gd-hub .gd-filter.lk-shut:hover .gd-pills input:checked + label sp
    ===================================================================================================== */
 
 /* hero: these sites use .hero where gtmhelix.com uses .hx-hero */
-.hx-look .hero { background: linear-gradient(165deg, #F2C6BF 0%, #F8E1DA 38%, #F3F0EB 62%, #D8E8EE 100%); padding: clamp(24px, 3.2vw, 44px) 0 clamp(30px, 3.6vw, 48px); }
-.hx-look .hero::before { background-image: radial-gradient(circle, rgba(176,52,44,.42) 1.2px, transparent 1.7px); }
-.hx-look .hero::after { background-image: radial-gradient(circle, rgba(60,38,34,.22) 1px, transparent 1.4px); }
+.hx-look .hero { background: linear-gradient(165deg, var(--line) 0%, var(--clay) 38%, var(--paper) 62%, var(--white) 100%); padding: clamp(24px, 3.2vw, 44px) 0 clamp(30px, 3.6vw, 48px); }
+.hx-look .hero::before { opacity: .42; background-image: radial-gradient(circle, var(--ox) 1.2px, transparent 1.7px); }
+.hx-look .hero::after { opacity: .22; background-image: radial-gradient(circle, var(--ink) 1px, transparent 1.4px); }
 .hx-look .hero h1 { font-size: clamp(36px, 4.8vw, 66px); max-width: 20ch; }
 .hx-look .hero .eyebrow { margin: 0 0 12px; }
 .hx-look .hero .hx-lead { max-width: 52ch; }

@@ -58,7 +58,7 @@ header h1 {
   margin: 0;
   padding: clamp(24px, 5vw, 44px) var(--gutter);
   font-size: clamp(1.75rem, 4vw, 2.5rem);
-  background: linear-gradient(165deg, #F2C6BF, #F8E1DA 38%, #F3F0EB 62%, #D8E8EE);
+  background: linear-gradient(165deg, var(--line), var(--sand) 38%, var(--paper) 62%, var(--cream));
 }
 header h1::before, header h1::after {
   content: "";
@@ -68,12 +68,14 @@ header h1::before, header h1::after {
   pointer-events: none;
 }
 header h1::before {
-  background-image: radial-gradient(circle, rgba(176,52,44,.42) 1.2px, transparent 1.7px);
+  opacity: .42;
+  background-image: radial-gradient(circle, var(--ox) 1.2px, transparent 1.7px);
   background-size: 7px 7px;
   mask-image: radial-gradient(38% 42% at 96% 8%, var(--ink), transparent 75%);
 }
 header h1::after {
-  background-image: radial-gradient(circle, rgba(60,38,34,.22) 1px, transparent 1.4px);
+  opacity: .22;
+  background-image: radial-gradient(circle, var(--ink) 1px, transparent 1.4px);
   background-size: 5px 5px;
   mask-image: radial-gradient(30% 30% at 2% 96%, var(--ink), transparent 70%);
 }

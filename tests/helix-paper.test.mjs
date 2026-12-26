@@ -15,11 +15,10 @@ function* files(dir) {
   }
 }
 
-const sky = ['#F2C6BF', '#F8E1DA', '#F3F0EB', '#D8E8EE', 'RGBA(176,52,44,.42)', 'RGBA(60,38,34,.22)'];
+const sky = ['#F2C6BF', '#F8E1DA', '#F3F0EB', '#D8E8EE'];
 const paper = new Set([
   '#FBF7F1', '#F3EADF', '#FFFDF9', '#1D1416', '#5A4B4E', '#641220', '#4D0D18',
-  '#EADFD6', '#E3D3CA', '#F6E1DD', // rose status
-  'RGBA(29,20,22,.08)', // soft shadow
+  '#EADFD6', '#E3D3CA',
   ...sky,
 ]);
 const colour = /(?<!&)#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|(?:ok)?l(?:ab|ch)|color(?:-mix)?|light-dark)\([^)]*\)/gi;
@@ -33,6 +32,59 @@ const paintWords = new Set(`
 const families = /^(?:Fraunces(?:,\s*serif)?|Instrument Sans(?:,\s*sans-serif)?|inherit|var\(--(?:display|serif)\))$/i;
 const oldFonts = /IBM\s*Plex\s*Mono|VT323|Archivo|Unbounded|monospace|system-ui|Georgia|\bArial\b|Times New Roman|Segoe UI|Consolas/gi;
 
+// The existing 8% ink shadow is not a general purpose palette entry.
+function outsidePaper(css) {
+  const paints = css.replace(/(?:box-shadow|--shadow)\s*:[^;{}]*/gi,
+    declaration => declaration.replaceAll('rgba(29,20,22,.08)', '#1D1416'));
+  return [...paints.matchAll(colour)].map(([value]) => value)
+    .filter(value => !paper.has(value.toUpperCase()));
+}
+
+test('M3 palette rejects the former dot and label paints, even in inline declarations', () => {
+  assert.equal(paper.size, 13);
+  for (const token of paper) assert.deepEqual(outsidePaper('color:' + token.toLowerCase()), []);
+  for (const paint of ['rgba(176,52,44,.42)', 'rgba(60,38,34,.22)', '#f6e1dd', '#C1121F', '#FFF', '#000']) {
+    assert.deepEqual(outsidePaper('<span style="background:' + paint + '">'), [paint]);
+  }
+  assert.deepEqual(outsidePaper('box-shadow:0 4px 16px rgba(29,20,22,.08)'), []);
+  assert.deepEqual(outsidePaper('color:rgba(29,20,22,.08)'), ['rgba(29,20,22,.08)']);
+});
+
+const heroStyles = [
+  ['site', read('public/assets/helix.css')],
+  ['page overrides', read('public/assets/helix-look.css')],
+  ['segment', read('public/assets/chain-tools.css')],
+  ['widget template', read('scripts/widget-paper.css')],
+  ['Full Audit v2', WIDGET_HTML],
+  ['chain results', CHAIN_RESULTS_HTML],
+];
+for (const [name, source] of heroStyles) {
+  test('M3 Paper gradient and dot layers in ' + name, () => {
+    const css = source.replace(/\s/g, '');
+    const gradients = css.match(/linear-gradient\(165deg,[^;}]+/g) ?? [];
+    assert.ok(gradients.length, 'missing hero gradient');
+    for (const gradient of gradients) {
+      assert.match(gradient, /^linear-gradient\(165deg,var\(--line\)(?:0%)?,var\(--(?:clay|sand)\)38%,var\(--paper\)62%,var\(--(?:white|cream)\)(?:100%)?\)$/);
+    }
+    for (const [side, token, alpha] of [['before', 'ox', '.42'], ['after', 'ink', '.22']]) {
+      const layers = css.split('}').filter(rule =>
+        (rule.includes('hero::' + side) || rule.includes('headerh1::' + side)) &&
+        rule.includes('radial-gradient(circle,var(--' + token + ')'));
+      assert.equal(layers.length, gradients.length);
+      assert.ok(layers.every(rule => rule.includes('opacity:' + alpha)));
+    }
+  });
+}
+
+test('M3 home chips and FAQ labels use sand without changing the oxblood foreground', () => {
+  assert.match(read('public/assets/helix.css'), /--rose:\s*var\(--clay\)/);
+  const look = read('public/assets/helix-look.css');
+  for (const selector of ['.hx11-chip', '.hx-card-kicker']) {
+    const rule = look.split('}').find(part => part.includes(selector + ' {'));
+    assert.match(rule, /background: var\(--rose\); color: var\(--ox-d\)/);
+  }
+});
+
 test('Helix Paper covers shipped styles, script colours and both compiled result views', () => {
   const problems = new Set();
   function check(path, doc) {
@@ -43,9 +95,7 @@ test('Helix Paper covers shipped styles, script colours and both compiled result
     for (const match of themed.matchAll(oldFonts)) problems.add(path + ' ' + match[0]);
     // The audit script decodes the numeric HTML entity for a pipe.
     const paints = themed.replace(/\|#124\|#96/g, '').replace(/"#124":\s*"\|"/g, '');
-    for (const [value] of paints.matchAll(colour)) {
-      if (!paper.has(value.replace(/\s/g, '').toUpperCase())) problems.add(path + ' ' + value);
-    }
+    for (const value of outsidePaper(paints)) problems.add(path + ' ' + value);
     for (const [, selector, declarations] of themed.matchAll(/(?:^|[{}])([^{}]*)\{([^{}]+)(?=\})/g)) {
       const compact = declarations.toUpperCase().replace(/\s/g, '');
       if (sky.some(stop => compact.includes(stop))
