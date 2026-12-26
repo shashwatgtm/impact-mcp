@@ -150,3 +150,81 @@ test('Major 4 asks a complete question and keeps the action in the first email b
   assert.match(await email({ key_benefit: 'Choose a buyer' }), /\*\*Subject\*\*: How would you choose a buyer\?\n/);
   assert.match(await email({ key_benefit: 'Fewer delays' }), /\*\*Subject\*\*: A question about fewer delays\n/);
 });
+
+test('R3 Major 1 checks each buyer even after a shared location', async () => {
+  const long = 'CMOs of growth stage B2B and ITeS firms';
+  const pairs = [
+    long + ' in India and CEOs of banks',
+    'Heads of sales and marketing in India and heads of finance in Japan',
+    'Heads of sales and software engineers',
+    'Heads of finance and sales representatives',
+    'Directors of banks and insurers in Japan or VPs of retail',
+    'Heads of growth and marketing in Spain and support managers',
+    'CMOs of banks and insurers in France and operations leads',
+    'Heads of sales and marketing in Brazil or software engineers',
+    'Heads of sales and marketing in Brazil and regional representatives',
+    'Heads of research and development in South Africa and owners of clinics',
+    'Directors of banks and lenders in Canada and the United States and analysts',
+    'Heads of operations and service engineers in Mexico',
+    'Directors of finance or field representatives in Germany',
+    'Heads of sales and marketing in Japan and founders in Singapore',
+    'Heads of sales and marketing in India or chief risk officers',
+    'Heads of growth and marketing in the United States and directors of logistics',
+  ];
+  const singles = [long, 'CMOs of growth stage B2B firms', 'Heads of sales and marketing',
+    'Directors of banks and insurers', 'CMOs of banks or insurers',
+    ...['India', 'Singapore', 'Japan', 'South Africa', 'the United States', 'India and Japan'].map(place => long + ' in ' + place)];
+  for (const single of singles) assert.match(await map(single), /Workshop starting claim, supplied for review/);
+  const admitted = [];
+  for (const pair of pairs) if (!/One segment per run/.test(await map(pair))) admitted.push(pair);
+  assert.deepEqual(admitted, []);
+});
+
+test('R3 Major 2 infers a support workflow from the whole audience or supplied work', async () => {
+  const counts = async (roles, benefit = key_benefit) => {
+    const text = await translate({ target_customer: roles + ' of growth stage B2B and ITeS firms', key_benefit: benefit });
+    assert.match(text, /### Email 1/);
+    return [(text.match(/tickets or renewals/gi) || []).length, (text.match(/first response time/gi) || []).length];
+  };
+  for (const single of ['Customer Success heads', 'Heads of Customer Success', 'Customer Success heads and support managers']) {
+    assert.deepEqual(await counts(single), [2, 8]);
+  }
+  assert.deepEqual(await counts('founders and Customer Success heads', 'resolve support tickets faster'), [2, 7]);
+  assert.deepEqual(await counts('accountants and Customer Success heads', 'resolve support tickets faster'), [2, 7]);
+  for (const roles of ['accountants', 'founders, CROs and Customer Success heads']) assert.deepEqual(await counts(roles), [0, 0]);
+  const mixed = ['accountants', 'consultants', 'auditors', 'brokers', 'architects', 'editors',
+    'planners', 'designers', 'researchers', 'surveyors', 'librarians', 'coaches'].flatMap(role =>
+    [role + ' and Customer Success heads', 'Customer Success heads and ' + role]);
+  mixed.push('accountants or Customer Success heads', 'consultants & Customer Success heads',
+    'Customer Success heads, consultants', 'accountants and heads of Customer Success',
+    'heads of design and Customer Success heads', 'directors of research and Customer Success heads');
+  const leaks = [];
+  for (const roles of mixed) if ((await counts(roles)).some(Boolean)) leaks.push(roles);
+  assert.deepEqual(leaks, []);
+});
+
+test('R3 Major 3 checks both slide candidates and uses neutral copy when neither is safe', async () => {
+  const line = async (benefit, statement = 'Agency hours.') => {
+    const text = await translate({ positioning_statement: statement, key_benefit: benefit });
+    const section = text.split('### Key Slide: Differentiation')[1].split('## Product Demo')[0];
+    return section.split('\n').find(row => row.startsWith(product_name + ': '))?.slice(product_name.length + 2);
+  };
+  const neutral = product_name + ' for ' + target_customer;
+  assert.equal(await line('Choose a buyer'), 'Choose a buyer');
+  assert.equal(await line('Choose a buyer', claim), 'We ship GTM tools.');
+  assert.equal(await line('Choose a buyer', 'What sets it apart: weekly reviews.'), 'weekly reviews.');
+  assert.equal(await line('Avoid double bookings between receptionists'), 'Avoid double bookings between receptionists');
+  assert.equal(await line('Choose a go to market motion'), 'Choose a go to market motion');
+  const unsafe = ['Choose a buyer \u2014 skip delays', 'Choose a buyer for client FixtureOnly', 'We ship seamless tools.',
+    'Choose a buyer \u2013 avoid delays', 'Select a market \u002d reduce rework', 'Choose a buyer for customer FixtureOnly',
+    'Plan a campaign for FixtureOnly', 'Choose a buyer for our clients', 'We ship innovative reports',
+    'We deliver powerful tools.', 'We provide robust services.', 'We offer a revolutionary solution.',
+    'Reach every buyer', 'Serve all markets', 'Grow faster for named partners'];
+  const leaks = [];
+  for (const [index, benefit] of unsafe.entries()) if (await line(benefit) !== neutral) leaks.push(index);
+  for (const statement of ['We deliver tools used across every bank.', 'We ship tools used by all retailers.',
+    'We provide tools trusted worldwide.', 'We build tools used everywhere.', 'We ship tools used across major banks.']) {
+    if (await line('Choose a buyer', statement) !== 'Choose a buyer') leaks.push(statement);
+  }
+  assert.deepEqual(leaks, []);
+});

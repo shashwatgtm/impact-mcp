@@ -76,9 +76,12 @@ function multipleSegments(segment: string): boolean {
   // A trailing location can describe both firms. A second role can stand alone.
   const of = segment.search(/\s+of\s+/i);
   if (of >= 0 && of < join && (context < 0 || of < context)) {
-    const second = segment.slice(join).split(/\s+in\s+/i, 1)[0];
-    return /\s(?:of|at|for)\s/i.test(second)
-      || /\b(?:C[A-Z]{1,3}Os?|VPs?|chiefs?|officers?|presidents?|directors?|heads?|managers?|leads?|founders?|owners?|analysts?)\b/i.test(second);
+    // A location only qualifies its own phrase. Resume at each conjunction.
+    const roles = /\b(?:C[A-Z]{1,3}Os?|VPs?|chiefs?|officers?|presidents?|directors?|heads?|managers?|leads?|founders?|owners?|analysts?|engineers?|representatives?)\b/i;
+    return segment.slice(join).split(/\s+(?:and|or)\s+/i).some(part => {
+      const subject = part.split(/\s+in\s+/i, 1)[0];
+      return /\s(?:of|at|for)\s/i.test(subject) || roles.test(subject);
+    });
   }
   return join >= 0 && (context < 0 || join > context);
 }

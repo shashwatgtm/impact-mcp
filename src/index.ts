@@ -807,14 +807,22 @@ function nameOfRaw(c: string): string {
 const SUPERLATIVE = /\b(?:first and only|world's first|industry's first|the only|first[- ]ever|the first)\b/i;
 const gateClaim = (claimed: string, sentence: string): string => claimRisk(claimed).hold ? `[Claim held for evidence: ${q(claimed)}]` : (SUPERLATIVE.test(claimed) && !/^\[Only if/.test(sentence) ? `[Only if true and provable: ${sentence}]` : sentence);
 const GENERIC_POSITIONING = /\b(smarter way|smarter|leading|best-in-class|world-class|cutting-edge|next-generation|innovative|seamless|powerful|robust|all-in-one|revolutionary|solution|platform)\b/gi;
-// An unparsed statement can contain attribution, names or claims. Only carry
-// a plain offer into the slide. Leave other sentences out of buyer copy.
-function checkedSlideOffer(statement: string): string | undefined {
+// Apply the same checks to an offer and to the benefit that can replace it.
+// Keep ordinary compounds, but reject punctuation dashes and attribution.
+function safeSlideText(text: string): boolean {
+  if (!text || text.length > 180 || text.match(GENERIC_POSITIONING)) return false;
+  if (claimRisk(text).hold || SUPERLATIVE.test(text) || hasAbsoluteClaim(text)) return false;
+  if (/[\u2012-\u2015]|(?:^|\s)-|-(?:\s|$)|--/.test(text)) return false;
+  if (/\b(?:clients?|customers?|partners?|named|called|trusted|endorsed|used (?:across|by|at)|every|everyone|everywhere|worldwide|all|always|never|universally)\b/i.test(text)) return false;
+  // A proper name cannot be assumed to have permission for publication.
+  return !/\p{Lu}/u.test(text.replace(/\b(?:GTM|CRM|API|B2B|AI)\b/g, '').slice(1));
+}
+function slideOfferCandidate(statement: string): string | undefined {
   const line = statement.split(/(?<=[.!?])\s+/).find(s => /^we\s/i.test(s));
-  if (!line || line.length > 180 || line.match(GENERIC_POSITIONING)) return;
+  if (!line || line.length > 180) return;
   if (claimRisk(statement).hold || SUPERLATIVE.test(statement) || hasAbsoluteClaim(statement)) return;
   if (!/^[Ww]e (?:ship|build|offer|provide|deliver|make|create)(?: (?:[a-z]+|GTM|CRM|API|B2B|AI))+\.?$/.test(line)) return;
-  if (/\b(?:clients?|customers?|partners?|named|called|for|to|with|by|at)\b/i.test(line)) return;
+  if (/\b(?:for|to|with|by|at)\b/i.test(line)) return;
   return line;
 }
 function joinList(...a: Parameters<typeof joinListRaw>): ReturnType<typeof joinListRaw> { return pieceOf(joinListRaw(...a)); }
@@ -1006,10 +1014,14 @@ function lensWithBuyer(v: Vertical | null, buyer: string | undefined, ...texts: 
   const own = buyer && open ? overlayFn(v, 1, buyer) : null;
   // One support role in a list of buyers is not evidence of a support workflow.
   if (own?.id === 'customer' && buyer && v?.subtype !== 'customer-service') {
-    const roles = buyer.split(/[,;&]|\b(?:and|or)\b/i);
-    const otherRole = roles.some(role => /\b(?:(?:co[- ]?)?founders?|analysts?|owners?|C[A-Z]{1,3}Os?|presidents?|partners?|directors?|managers?|heads?)\b/i.test(role)
-      && !namedTeams(role).includes('customer'));
-    if (roles.length > 1 && otherRole && !namedTeams(...texts).includes('customer')) return crossLens(v);
+    // Only strip a shared firm description after the support role. Earlier
+    // qualifiers can belong to another buyer, as in "heads of design".
+    const support = buyer.search(own.re);
+    const context = buyer.slice(support).search(/\s+(?:of|at|in|for)\s+/i);
+    const audience = context < 0 ? buyer : buyer.slice(0, support + context);
+    const roles = audience.split(/[,;&/]|\b(?:and|or)\b/i).filter(role => role.trim());
+    if (roles.length > 1 && !namedTeams(...texts).includes('customer')
+      && roles.some(role => !namedTeams(role).includes('customer'))) return crossLens(v);
   }
   if (!own) {
     // no single team named as the buyer: a product for teams in general is not handed to one team by a word in a feature list or a customer example
@@ -3433,8 +3445,11 @@ ${signOff}
       }
 
       if (chosen.has('sales_deck')) {
-        const slideDifference = dItems.length ? weRest(dLead || dMain)
-          : checkedSlideOffer(statement) || (heroPhrase ? heroLine : `${PC} for ${aud}`);
+        const difference = dItems.length ? weRest(dLead || dMain) : slideOfferCandidate(statement);
+        // A shortened headline must come from a safe supplied benefit, not a generated label.
+        const suppliedBenefit = heroPhrase && offer.toLowerCase().includes(heroPhrase.toLowerCase());
+        const slideDifference = difference && safeSlideText(difference) ? difference
+          : suppliedBenefit && safeSlideText(offer) && safeSlideText(heroLine) ? heroLine : `${PC} for ${aud}`;
         const problemSlide = SP.need ? needPieces(SP.need).slice(0, 2).map((p) => sentence(clip(p, 420), kit)).join(' ') : `What ${aud} deal with today${vocab.length >= 2 ? `, in the words of this sector: ${vocab.slice(0, 3).join(', ')}` : ''}`;
         sections.push(`## Sales Deck Execution
 
