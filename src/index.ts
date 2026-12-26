@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { guardInputs, holdBuyerCopy, hasAbsoluteClaim } from './input-evidence.ts';
+import { buyerPhrases } from './audience.ts';
 import { attachSegmentMessage } from './segment-message-registration.ts';
 import { attachChainResults } from './chain-results.ts';
 import { pinpointEvidenceReview, readsAsProductType } from './value-evidence.ts';
@@ -1014,12 +1015,8 @@ function lensWithBuyer(v: Vertical | null, buyer: string | undefined, ...texts: 
   const own = buyer && open ? overlayFn(v, 1, buyer) : null;
   // One support role in a list of buyers is not evidence of a support workflow.
   if (own?.id === 'customer' && buyer && v?.subtype !== 'customer-service') {
-    // Only strip a shared firm description after the support role. Earlier
-    // qualifiers can belong to another buyer, as in "heads of design".
-    const support = buyer.search(own.re);
-    const context = buyer.slice(support).search(/\s+(?:of|at|in|for)\s+/i);
-    const audience = context < 0 ? buyer : buyer.slice(0, support + context);
-    const roles = audience.split(/[,;&/]|\b(?:and|or)\b/i).filter(role => role.trim());
+    // Inspect all buyers before deciding which team can supply the workflow.
+    const roles = buyerPhrases(buyer);
     if (roles.length > 1 && !namedTeams(...texts).includes('customer')
       && roles.some(role => !namedTeams(role).includes('customer'))) return crossLens(v);
   }
