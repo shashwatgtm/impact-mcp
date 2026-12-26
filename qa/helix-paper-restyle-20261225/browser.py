@@ -66,7 +66,33 @@ def check_f1(dom, widget, path, width):
             del dom["painted"][pos:pos+3]
 
 
-async def inspect(browser, public, widget, row, capture, verify):
+async def check_m3(page, path, widget, baseline):
+    """Probe the actual gradient and both pseudo elements, including CSS overrides."""
+    hero = page.locator("header h1" if widget else ".hx-hero, .hero").first
+    gradient, before, after = await hero.evaluate("""el => {
+        const layer = side => {
+            const style = getComputedStyle(el, side);
+            return [style.backgroundImage, style.opacity];
+        };
+        return [getComputedStyle(el).backgroundImage, layer('::before'), layer('::after')];
+    }""")
+    stops = (["242, 198, 191", "248, 225, 218", "243, 240, 235", "216, 232, 238"] if baseline else
+             ["234, 223, 214", "243, 234, 223", "251, 247, 241", "255, 253, 249"])
+    assert gradient.startswith("linear-gradient(165deg, ") and all(f"rgb({c})" in gradient for c in stops), (path, gradient)
+    if baseline:
+        assert "rgba(176, 52, 44, 0.42)" in before[0] and "rgba(60, 38, 34, 0.22)" in after[0], (path, before, after)
+    else:
+        assert "rgb(100, 18, 32)" in before[0] and before[1] == "0.42", (path, before)
+        assert "rgb(29, 20, 22)" in after[0] and after[1] == "0.22", (path, after)
+    if path in ["/", "/faq/"]:
+        labels = page.locator(".chip" if path == "/" else ".hx-card-kicker")
+        fills = await labels.evaluate_all("els => els.map(el => getComputedStyle(el).backgroundColor)")
+        assert ("rgb(246, 225, 221)" if baseline else "rgb(243, 234, 223)") in fills, (path, fills)
+        if not baseline:
+            assert "rgb(246, 225, 221)" not in fills
+
+
+async def inspect(browser, public, widget, row, capture, verify, f1_base=False):
     width = row["width"]
     path = row["source"]
     csp = next(line.split(": ", 1)[1] for line in (public / "_headers").read_text().splitlines()
@@ -108,6 +134,8 @@ async def inspect(browser, public, widget, row, capture, verify):
           }));
           await new Promise(requestAnimationFrame);
         }""")
+        if verify or f1_base:
+            await check_m3(page, path, widget, f1_base)
         current = await page.evaluate(INSPECT)
         dom = current["dom"]
         if widget:
@@ -147,6 +175,7 @@ async def inspect(browser, public, widget, row, capture, verify):
             for state in (current, expanded):
                 assert state["page"]["width"] == width, row["name"]
                 assert not state["issues"], (row["name"], state["issues"])
+        if verify or f1_base:
             for view in [dom, dom["expanded"]] + ([dom["initial"]] if widget else []):
                 check_f1(view, widget, path, width)
         return digest(dom)
@@ -159,6 +188,7 @@ async def main():
     parser.add_argument("base", type=Path)
     parser.add_argument("head", type=Path)
     parser.add_argument("--capture", type=Path, help="Optional directory for fresh screenshots")
+    parser.add_argument("--f1-base", action="store_true", help="Compare the M3 palette against dc74ca29")
     args = parser.parse_args()
     roots = [args.base.resolve(), args.head.resolve()]
     cases = [load(root) for root in roots]
@@ -172,7 +202,7 @@ async def main():
             async with semaphore:
                 for i, expected in enumerate(("dom_before", "dom_after")):
                     actual = await inspect(browser, roots[i] / "public", cases[i][row["source"]],
-                                           row, args.capture if i else None, bool(i))
+                                           row, args.capture if i else None, bool(i), args.f1_base and not i)
                     assert actual == row[expected], (row["name"], expected, actual)
                 assert row["dom_before"] == row["dom_after"]
                 print(row["name"], "matched", flush=True)
