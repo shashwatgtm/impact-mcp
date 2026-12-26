@@ -940,19 +940,38 @@ function nameOfRaw(c) {
 const SUPERLATIVE = /\b(?:first and only|world's first|industry's first|the only|first[- ]ever|the first)\b/i;
 const gateClaim = (claimed, sentence) => (0, text_signals_ts_1.claimRisk)(claimed).hold ? `[Claim held for evidence: ${q(claimed)}]` : (SUPERLATIVE.test(claimed) && !/^\[Only if/.test(sentence) ? `[Only if true and provable: ${sentence}]` : sentence);
 const GENERIC_POSITIONING = /\b(smarter way|smarter|leading|best-in-class|world-class|cutting-edge|next-generation|innovative|seamless|powerful|robust|all-in-one|revolutionary|solution|platform)\b/gi;
-// Apply the same checks to an offer and to the benefit that can replace it.
-// Keep ordinary compounds, but reject punctuation dashes and attribution.
+// The slide is buyer copy. Only reuse a work instruction, a plain offer
+// or a description of a deliverable. Free text has no proof or naming permission.
+// A closed vocabulary also covers names written in lower case and unknown verbs.
+const SLIDE_ACTION = /^(?:(?:we )?(?:ship|build|offer|provide|deliver|make|create)|review|check|compare|choose|select|identify|use|map|plan|prepare|schedule|organise|organize|list|prioritise|prioritize|track|manage|draft|write|avoid|collect|share|record|route|assign|align|document|coordinate|monitor|sort|classify|inspect|validate|test|update|edit|publish|your team (?:works on|reviews|checks|plans|uses|manages)) /i;
+const SLIDE_TERMS = new Set(('a an the your our one two three or and between to go on in ' +
+    'daily weekly monthly quarterly regular shared manual local free short new current single next right key standard scheduled routine joint internal external ' +
+    'sales marketing market product delivery buying research business support customer team buyer account order invoice ' +
+    'service data field document process project campaign launch message content pricing planning workflow risk testing technical quality audit security compliance ' +
+    'go-to-market one-page follow-up real-time step-by-step self-service api gtm crm b2b ai').split(' '));
+const SLIDE_OBJECT = /^(?:tools?|services?|products?|workshops?|reviews?|checks?|checklists?|plans?|schedules?|calendars?|drafts?|proposals?|reports?|forms?|templates?|guides?|documents?|files?|records?|tasks?|steps?|workflows?|handoffs?|processes|process|requests?|orders?|deliveries|delivery|invoices?|bookings?|appointments?|receptionists?|teams?|buyers?|audiences?|accounts?|segments?|markets?|messages?|motions?|priorities|problems?|options?|actions?|decisions?|projects?|campaigns?|briefs?|notes?|issues?|questions?|feedback|data|research|pricing|inventory|work)$/;
 function safeSlideText(text) {
     if (!text || text.length > 180 || text.match(GENERIC_POSITIONING))
         return false;
     if ((0, text_signals_ts_1.claimRisk)(text).hold || SUPERLATIVE.test(text) || (0, input_evidence_ts_1.hasAbsoluteClaim)(text))
         return false;
-    if (/[\u2012-\u2015]|(?:^|\s)-|-(?:\s|$)|--/.test(text))
+    const phrase = text.trim().replace(/\.$/, '');
+    const action = phrase.match(SLIDE_ACTION)?.[0] || '';
+    const object = phrase.slice(action.length).replace(/ that matter$/, '');
+    const words = object.split(/\s+/);
+    if (!SLIDE_OBJECT.test(words[words.length - 1].toLowerCase()))
         return false;
-    if (/\b(?:clients?|customers?|partners?|named|called|trusted|endorsed|used (?:across|by|at)|every|everyone|everywhere|worldwide|all|always|never|universally)\b/i.test(text))
-        return false;
-    // A proper name cannot be assumed to have permission for publication.
-    return !/\p{Lu}/u.test(text.replace(/\b(?:GTM|CRM|API|B2B|AI)\b/g, '').slice(1));
+    return words.every((word, i) => {
+        if (/^(?:GTM|CRM|API|B2B|AI)$/.test(word))
+            return true;
+        // Distinguish an unwanted duplicate from a promise to double a result.
+        if (word === 'double')
+            return /^avoid /i.test(action);
+        // Only a known action or a common descriptor can start a sentence.
+        if (!action && !i)
+            word = word.replace(/^[A-Z]/, c => c.toLowerCase());
+        return SLIDE_TERMS.has(word) || SLIDE_OBJECT.test(word);
+    });
 }
 function slideOfferCandidate(statement) {
     const line = statement.split(/(?<=[.!?])\s+/).find(s => /^we\s/i.test(s));
@@ -3685,7 +3704,10 @@ ${signOff}
 `);
             }
             if (chosen.has('sales_deck')) {
-                const difference = dItems.length ? weRest(dLead || dMain) : slideOfferCandidate(statement);
+                // Validate the source before the sentence builder can change its case or shorten it.
+                const difference = dItems.length
+                    ? (safeSlideText(dItems[0]) ? weRest(dLead || dMain) : undefined)
+                    : slideOfferCandidate(statement);
                 // A shortened headline must come from a safe supplied benefit, not a generated label.
                 const suppliedBenefit = heroPhrase && offer.toLowerCase().includes(heroPhrase.toLowerCase());
                 const slideDifference = difference && safeSlideText(difference) ? difference
