@@ -3,7 +3,7 @@
 // having to enumerate job titles or discard the rest of a qualified list.
 const connector = /[,;&/]|\b(?:and|or|plus|as well as|alongside|together with|along with|in addition to|paired with|versus|vs)\b/i;
 const qualifier = /\s+(?:of|at|in|for)\s+/i;
-const organisation = /\b(?:banks?|insurers?|retailers?|manufacturers?|wholesalers?|distributors?|lenders?|credit unions?|firms?|companies|businesses|enterprises?|organisations?|organizations?|startups?|agencies|institutions?|providers?|hospitals?|clinics?|schools?|universities|charities|stores?|shops?|factories|warehouses?|departments?)$/i;
+const organisation = /\b(?:banks?|insurers?|retailers?|manufacturers?|wholesalers?|distributors?|lenders?|credit unions?|firms?|companies|businesses|enterprises?|organisations?|organizations?|startups?|agencies|institutions?|providers?|schools?|universities|charities|stores?|shops?|factories|warehouses?|departments?)$/i;
 const discipline = /^(?:sales|finance|accounting|marketing|logistics|procurement|supply chain|operations|strategy|research|development|engineering|product|design|technology|IT|HR|security|risk|compliance|safety|health|talent|culture|learning|training|legal|analytics|communications|customer success|support)$/i;
 
 // Capitalisation alone cannot distinguish a place from a title.

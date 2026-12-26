@@ -819,7 +819,7 @@ const SLIDE_TERMS = new Set((
   'service data field document process project campaign launch message content pricing planning workflow risk testing technical quality audit security compliance ' +
   'go-to-market one-page follow-up real-time step-by-step self-service api gtm crm b2b ai'
 ).split(' '));
-const SLIDE_OBJECT = /^(?:tools?|services?|products?|workshops?|reviews?|checks?|checklists?|plans?|schedules?|calendars?|drafts?|proposals?|reports?|forms?|templates?|guides?|documents?|files?|records?|tasks?|steps?|workflows?|handoffs?|processes|process|requests?|orders?|deliveries|delivery|invoices?|bookings?|appointments?|receptionists?|teams?|buyers?|audiences?|accounts?|segments?|markets?|messages?|motions?|priorities|problems?|options?|actions?|decisions?|projects?|campaigns?|briefs?|notes?|issues?|questions?|feedback|data|research|pricing|inventory|work)$/;
+const SLIDE_OBJECT = /^(?:tools?|services?|products?|workshops?|reviews?|checks?|checklists?|plans?|schedules?|calendars?|drafts?|proposals?|reports?|forms?|templates?|guides?|documents?|files?|records?|tasks?|steps?|workflows?|handoffs?|processes|process|requests?|orders?|deliveries|delivery|invoices?|bookings?|meetings?|receptionists?|teams?|buyers?|audiences?|accounts?|segments?|markets?|messages?|motions?|priorities|problems?|options?|actions?|decisions?|projects?|campaigns?|briefs?|notes?|issues?|questions?|feedback|data|research|pricing|inventory|work)$/;
 function safeSlideText(text: string): boolean {
   if (!text || text.length > 180 || text.match(GENERIC_POSITIONING)) return false;
   if (claimRisk(text).hold || SUPERLATIVE.test(text) || hasAbsoluteClaim(text)) return false;
