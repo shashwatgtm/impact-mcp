@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.reviewReceipt = exports.segmentMessageDefinition = exports.SEGMENT_MESSAGE_TOOL = void 0;
 exports.containsFigure = containsFigure;
 exports.runSegmentMessage = runSegmentMessage;
+const audience_ts_1 = require("./audience.js");
 const node_crypto_1 = require("node:crypto");
 const chain_inputs_ts_1 = require("./chain-inputs.js");
 const software_policy_ts_1 = require("./software-policy.js");
@@ -69,19 +70,7 @@ const alternativesFor = (b) => b.alternatives.some(x => /^(?:doing|do) nothing\.
 function multipleSegments(segment) {
     if (/[;\n]/.test(segment))
         return true;
-    const join = segment.search(/\s(?:and|or)\s/i), context = segment.search(/\s(?:at|in|for)\s/i);
-    // A single role can qualify a coordinated description of its firms.
-    // A trailing location can describe both firms. A second role can stand alone.
-    const of = segment.search(/\s+of\s+/i);
-    if (of >= 0 && of < join && (context < 0 || of < context)) {
-        // A location only qualifies its own phrase. Resume at each conjunction.
-        const roles = /\b(?:C[A-Z]{1,3}Os?|VPs?|chiefs?|officers?|presidents?|directors?|heads?|managers?|leads?|founders?|owners?|analysts?|engineers?|representatives?)\b/i;
-        return segment.slice(join).split(/\s+(?:and|or)\s+/i).some(part => {
-            const subject = part.split(/\s+in\s+/i, 1)[0];
-            return /\s(?:of|at|for)\s/i.test(subject) || roles.test(subject);
-        });
-    }
-    return join >= 0 && (context < 0 || join > context);
+    return (0, audience_ts_1.buyerPhrases)(segment).length > 1;
 }
 const responseText = (r) => r.content?.filter(c => c.type === 'text').map(c => c.text ?? '').join('\n') || '';
 function proofReview(b) {

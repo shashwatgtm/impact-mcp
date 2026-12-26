@@ -1,3 +1,4 @@
+import { buyerPhrases } from './audience.ts';
 import { createHash } from 'node:crypto';
 import { type Node, textField as t, validateChain, httpsUrl } from './chain-inputs.ts';
 import { softwareAdvice } from './software-policy.ts';
@@ -71,19 +72,7 @@ export const reviewReceipt = (brief: SegmentBrief): string => createHash('sha256
 const alternativesFor = (b: SegmentBrief) => b.alternatives.some(x => /^(?:doing|do) nothing\.?$/i.test(x.trim())) ? b.alternatives : [...b.alternatives, 'Doing nothing'];
 function multipleSegments(segment: string): boolean {
   if (/[;\n]/.test(segment)) return true;
-  const join = segment.search(/\s(?:and|or)\s/i), context = segment.search(/\s(?:at|in|for)\s/i);
-  // A single role can qualify a coordinated description of its firms.
-  // A trailing location can describe both firms. A second role can stand alone.
-  const of = segment.search(/\s+of\s+/i);
-  if (of >= 0 && of < join && (context < 0 || of < context)) {
-    // A location only qualifies its own phrase. Resume at each conjunction.
-    const roles = /\b(?:C[A-Z]{1,3}Os?|VPs?|chiefs?|officers?|presidents?|directors?|heads?|managers?|leads?|founders?|owners?|analysts?|engineers?|representatives?)\b/i;
-    return segment.slice(join).split(/\s+(?:and|or)\s+/i).some(part => {
-      const subject = part.split(/\s+in\s+/i, 1)[0];
-      return /\s(?:of|at|for)\s/i.test(subject) || roles.test(subject);
-    });
-  }
-  return join >= 0 && (context < 0 || join > context);
+  return buyerPhrases(segment).length > 1;
 }
 const responseText = (r: { content?: { type: string; text?: string }[] }) => r.content?.filter(c => c.type === 'text').map(c => c.text ?? '').join('\n') || '';
 function proofReview(b: SegmentBrief) {
