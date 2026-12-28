@@ -368,7 +368,7 @@ const YOUR_SECTOR_ID: Record<string, string> = { logistics_tech: 'logistics-tech
 let forcedSector: string | undefined;
 function setYourSector(value: unknown): void { forcedSector = typeof value === 'string' && (YOUR_SECTOR_VALUES as readonly string[]).includes(value) ? value : undefined; }
 function forcedVertical(): Vertical | null { return forcedSector && forcedSector !== 'other' ? VERTICALS.find((x) => x.id === YOUR_SECTOR_ID[forcedSector!]) ?? null : null; }
-interface Read { core?: unknown[]; later?: unknown[]; names?: unknown[]; context?: unknown[]; role?: unknown[]; buyer?: unknown[]; }
+interface Read { productName?: string; problem?: unknown[]; core?: unknown[]; later?: unknown[]; names?: unknown[]; context?: unknown[]; role?: unknown[]; buyer?: unknown[]; }
 // Run 42B: the ONE gate for sub industry notes. A sub industry (an entry of SUBTYPES: its vocabulary, buyer roles, measures, objections, proof shape, usual model)
 // is returned only when the seller's own category or product description contains that sub industry's own words: its name, or at least two different
 // keywords (distinctive words) or two different phrases from its match list. Otherwise null, and every caller uses only the sector's general notes (or neutral B2B wording where a line has no general form).
@@ -395,19 +395,20 @@ function gateSubIndustry(v: Vertical | null, sellerText: string): Vertical | nul
   if (!v || !v.subtype || subIndustryFor(v, sellerText)) return v;
   return VERTICALS.find((x) => x.id === v.id) ?? v;
 }
-function readContext(explicitModel: unknown, r: Read): { v: Vertical | null; model: BusinessModel | null; line: string } {
+function readContext(explicitModel: unknown, r: Read): { v: Vertical | null; invoice: InvoiceReading; model: BusinessModel | null; line: string } {
   // A brand name is not a sector word ("Brightfield Software" is not a software product): it is taken out of the other texts before they are read.
-  const nameList = (r.names || []).filter((x): x is string => typeof x === 'string' && x.trim().length >= 3).map((x) => x.trim());
+  const names = r.names ?? (r.productName === undefined ? [] : [r.productName]);
+  const nameList = names.filter((x): x is string => typeof x === 'string' && x.trim().length >= 3).map((x) => x.trim());
   const brand = /\b[A-Z][\w-]*\s+(?:Software|Technologies|Systems|Solutions|Labs|Infotech)\b/g; // "Brightfield Software" is a company name, not a product word
   const strip = (x: unknown): unknown => (typeof x === 'string' ? nameList.reduce((t, nm) => t.split(new RegExp(nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi')).join(' '), x).replace(brand, ' ') : x);
   const coreT = (r.core || []).map(strip), laterT = (r.later || []).map(strip);
   const later0 = laterT;
   const descr = [...coreT, ...laterT];
-  const full: ReaderInput = { seller: [...descr, ...(r.names || [])], context: r.context, role: r.role, buyer: r.buyer };
+  const full: ReaderInput = { seller: [...descr, ...names], context: r.problem ? [...r.problem, ...(r.context || [])] : r.context, role: r.role, buyer: r.buyer };
   const coreOnly = coreT.length ? explainSector({ seller: coreT }) : null;
   // Run 42b: the seller's own words decide the sector. The seller's text (core, later, names) is read first; the deal text, the job titles and the customers' industries
   // (what the shared reader sees in context, role and buyer) only ever fill a gap, and a gap is not filled by a guess: the answer then uses neutral B2B wording.
-  const sellerOnly = explainSector({ seller: [...descr, ...(r.names || [])] });
+  const sellerOnly = explainSector({ seller: [...descr, ...names] });
   let ex = coreOnly && coreOnly.vertical ? coreOnly : sellerOnly.vertical ? sellerOnly : { ...sellerOnly, vertical: null };
   const coreLabel = coreT.filter((x): x is string => typeof x === 'string').map(x => sellerSectorLabel(x)).find(x => x.id);
   if (!forcedSector && coreLabel?.id) ex = {...ex, vertical: VERTICALS.find(v => v.id === coreLabel.id) || null, source:'seller'} as typeof ex;
@@ -432,7 +433,7 @@ function readContext(explicitModel: unknown, r: Read): { v: Vertical | null; mod
       ? noAi(x.replace(/\bfor\s+(?:[\w-]+\s+){0,3}(?:\w+ers|banks|firms|companies|enterprises|teams|organizations)\b.*$/i, '')) : x;
     const tries: ReaderInput[] = [];
     if (coreT.length) tries.push({ seller: coreT.map(productWords) }, { context: coreT.map(productWords) });
-    tries.push({ context: [...descr, ...(r.names || [])].map(productWords) });
+    tries.push({ context: [...descr, ...names].map(productWords) });
     for (const t of tries) {
       const again = explainSector(t);
       if (again.vertical && again.vertical.id !== 'ai-native' && !notServices(again.vertical)) { ex = { ...again, source: 'seller' } as typeof ex; break; }
@@ -445,7 +446,7 @@ function readContext(explicitModel: unknown, r: Read): { v: Vertical | null; mod
     const money = /\b(?:pay\w*|bank\w*|lend\w*|loan\w*|credit|billing|invoic\w*|expense\w*|spend|insur\w*|financ\w*|fintech|wealth|invest\w*|treasury|accounting|account\w*|card\w*|fraud|tax|procure\w*|commerce|checkout)\b/i;
     if (heads.length && heads.every((h) => !money.test(h) && h.trim().split(/\s+/).length >= 2)) ex = { ...ex, vertical: null } as typeof ex;
   }
-  const ownWords = [...descr, ...(r.names || [])].filter((x): x is string => typeof x === 'string').join(' | ');
+  const ownWords = [...descr, ...names].filter((x): x is string => typeof x === 'string').join(' | ');
   const v0 = gateSubIndustry(ex.vertical, ownWords);
   // The model is read from what the product is (core) first; the capability and positioning text can mention "tools" or "cloud" in any business.
   const first = coreT.length ? detectModel(explicitModel, { seller: coreT }) : null;
@@ -465,13 +466,15 @@ function readContext(explicitModel: unknown, r: Read): { v: Vertical | null; mod
   // A seller that manages money gets the investment roles and measures, not the sector's own (shared sector file, profileFor).
   if (m.how === 'sector') m = { model: null, how: 'unknown' };
   if (m.how !== 'input' && nonRecurringBilling(sellerText)) m = { model: null, how: 'unknown' };
-  const v = forcedSector ? (m.model === 'investment' ? profileFor(v0, m.model, full) : v0) : gateSubIndustry(profileFor(v0, m.model, full), ownWords);
+  const profile = forcedSector ? (m.model === 'investment' ? profileFor(v0, m.model, full) : v0) : gateSubIndustry(profileFor(v0, m.model, full), ownWords);
+  const invoice = invoiceReading(profile, [r.productName, ...(r.core || []), ...(r.later || []), ...(r.problem || [])].join('\n'));
+  const v = invoice === 'payables' && profile && /billing/i.test(profile.name) ? VERTICALS.find(x => x.id === 'saas')! : profile;
   const from = ex.source === 'context' ? ' (from the deal text, because your own description names no sector)' : ex.source === 'role' ? ' (from the job titles, because your own description names no sector)' : ex.source === 'buyer' ? ' (from who you sell to, because your own description names no sector)' : '';
   const sector = forcedSector ? (v ? `from your choice: ${v.name}` : 'from your choice of other, so the wording stays neutral') : v ? `read from your inputs as ${v.name}${from}` : 'not clear from your inputs (name the industry in plain words for sector notes)';
   const model = m.model
     ? `${MODEL_NAME[m.model]} (${m.how === 'input' ? 'from your answer' : m.how === 'sector' ? 'the usual model in this sector, assumed; confirm how you charge' : 'read from your inputs; confirm how you charge'})`
     : 'not stated. Tell us how you charge and the plan will adjust';
-  return { v, model: m.model, line: billingLine(explicitModel, {seller: descr}, `*Sector: ${sector}. Business model: ${model}.*${!m.model ? "\n\nAny priced offer below requires a written quote and buyer agreement." : ""}`) };
+  return { v, invoice, model: m.model, line: billingLine(explicitModel, {seller: descr}, `*Sector: ${sector}. Business model: ${model}.*${!m.model ? "\n\nAny priced offer below requires a written quote and buyer agreement." : ""}`) };
 }
 // The measures of a sector. The AI native list in the data file is written for customer-service automation (resolution, handling time),
 // so for AI native only the measures that fit any AI product are shown (accuracy on the buyer's own data, and escalation to a person).
@@ -943,8 +946,23 @@ export function committeeParts(v: Vertical): Committee {
 // ---- Run 20 round 1: the function that owns a problem, read from the user's own words -------------------------------------------------
 // Used where the sector's committee is generic (SaaS, no sector): the roles come from the team the problem text names, with no statistic.
 interface FunctionRoles { id: string; re: RegExp; champion: string; buyer: string; tech: string; measures: string[]; blocker: string; questions: string[]; proof: string; vocab: string[]; }
+const FINANCE: FunctionRoles = { id: 'finance', re: /\b(financ\w*|billing|invoic\w*|reconcil\w*|revenue recognition|collections?|accounts? (?:payable|receivable)|month-end|ledger|treasury|expenses?|accounting|cash flow)\b/gi, champion: 'Finance Controller or Head of Billing Operations', buyer: 'CFO', tech: 'the finance systems owner (ERP and billing) and IT', measures: ['days to close the books', 'billing errors found after invoicing', 'manual reconciliation effort', 'audit findings'], blocker: 'a finance-systems change in the middle of a close, and the audit trail', questions: ['How many days does the close take today, and which step takes longest?', 'Where are invoices, payments and the ledger matched by hand today, and by whom?', 'Which billing errors were found only after an invoice went out?'], proof: 'Close time, billing errors or reconciliation effort before and after for one team, signed off by the finance lead.', vocab: ['month-end close', 'reconciliation', 'invoicing', 'revenue recognition', 'audit trail', 'ERP posting'] };
+const PAYABLES: FunctionRoles = {
+  id: 'accounts payable',
+  re: /\b(?:accounts[- ]payable|payables|(?:supplier|vendor|purchase)[- ](?:invoices?|invoicing)|invoices?[- ](?:(?:do(?:es)? not )?match(?:es|ing)?|from (?:suppliers?|vendors?)|exceptions?|approvals?|capture|coding|processing)|(?:match(?:es|ing)?|exceptions?|approvals?|capture|coding|processing)[- ](?:of )?(?:an? |the |each )?invoices?|(?:two|three)[- ]way[- ]match)\b/i,
+  champion: 'Head of Accounts Payable or Finance Controller', buyer: 'CFO', tech: 'the owner of the ERP and IT',
+  measures: ['share of invoices matched without a person', 'match exceptions per 100 invoices', 'invoice approval time', 'duplicate or wrong payments found'],
+  blocker: 'a change to supplier payments in the middle of a close, and the quality of the purchase order data',
+  questions: [
+    'How many supplier invoices arrive in a month, and what share needs a person before it can be paid?',
+    'What are the three most frequent reasons for a match exception?',
+    'How long does an invoice wait for approval, and with whom?',
+  ],
+  proof: "Match exceptions, approval time or cost per invoice before and after for one entity, on the buyer's own supplier invoices, signed off by the finance controller.",
+  vocab: ['supplier invoice', 'purchase order', 'goods receipt', 'two way and three way match', 'match exception', 'approval routing', 'duplicate invoice', 'payment run', 'ERP posting'],
+};
 const FUNCTIONS: FunctionRoles[] = [
-  { id: 'finance', re: /\b(financ\w*|billing|invoic\w*|reconcil\w*|revenue recognition|collections?|accounts? (?:payable|receivable)|month-end|ledger|treasury|expenses?|accounting|cash flow)\b/gi, champion: 'Finance Controller or Head of Billing Operations', buyer: 'CFO', tech: 'the finance systems owner (ERP and billing) and IT', measures: ['days to close the books', 'billing errors found after invoicing', 'manual reconciliation effort', 'audit findings'], blocker: 'a finance-systems change in the middle of a close, and the audit trail', questions: ['How many days does the close take today, and which step takes longest?', 'Where are invoices, payments and the ledger matched by hand today, and by whom?', 'Which billing errors were found only after an invoice went out?'], proof: 'Close time, billing errors or reconciliation effort before and after for one team, signed off by the finance lead.', vocab: ['month-end close', 'reconciliation', 'invoicing', 'revenue recognition', 'audit trail', 'ERP posting'] },
+  FINANCE,
   { id: 'sales', re: /\b(sales|pipeline|quota|win rates?|reps?|sellers?|revenue (?:teams?|leaders?|leadership|operations)|go-to-market|account executives?|leads?|deals?|prospects?|selling|outbound)\b/gi, champion: 'Head of Sales Operations or Revenue Operations', buyer: 'Chief Revenue Officer', tech: 'the CRM administrator and sales operations', measures: ['pipeline coverage', 'win rate', 'sales cycle length', 'rep ramp time'], blocker: 'rep adoption and CRM data quality', questions: ['How is the pipeline reviewed today, and how late is the view?', 'Where do reps lose time between a lead and a first call?', 'Which number does the sales head answer for each quarter?'], proof: 'Win rate or sales cycle length for one team before and after, from the CRM, with the sales head signing it off.', vocab: ['pipeline', 'win rate', 'quota attainment', 'sales cycle', 'CRM hygiene', 'forecast call'] },
   { id: 'marketing', re: /\b(marketing|campaigns?|brand|demand gen\w*|attribution|content|seo|webinars?)\b/gi, champion: 'Head of Marketing or Demand Generation', buyer: 'CMO', tech: 'marketing operations', measures: ['marketing-sourced pipeline', 'cost per qualified lead', 'attribution coverage'], blocker: 'overlap with the marketing tools already in place', questions: ['How is a campaign tied to pipeline today?', 'Which reports does marketing build by hand each month?', 'Which channel would you cut first if you could see the cost per qualified lead?'], proof: 'Cost per qualified lead or marketing-sourced pipeline for one campaign before and after.', vocab: ['pipeline contribution', 'attribution', 'cost per qualified lead', 'campaign', 'lead scoring'] },
   { id: 'customer', re: /\b(support|customer success|customer experience|tickets?|churn|retention|renewals?|csat|nps)\b/gi, champion: 'Head of Customer Success or Support', buyer: 'Chief Customer Officer or COO', tech: 'support operations and the owner of the help-desk tools', measures: ['first response time', 'time to resolution', 'renewal rate', 'customer satisfaction'], blocker: 'agent workload during the change and tool overlap', questions: ['How long does a first response take today, and who feels it first?', 'Which tickets or renewals slip because of the tools in use?', 'Which number does support or success answer for each month?'], proof: 'First response time or renewal rate for one team before and after, from the help desk or CRM.', vocab: ['first response time', 'time to resolution', 'renewal', 'customer satisfaction', 'escalation'] },
@@ -958,11 +976,33 @@ const FUNCTIONS: FunctionRoles[] = [
   { id: 'people', re: /\b(hiring|recruit\w*|employees?|hr|payroll|attrition|talent|onboarding)\b/gi, champion: 'Head of HR or People Operations', buyer: 'CHRO', tech: 'the HR systems owner', measures: ['time to hire', 'attrition', 'payroll errors'], blocker: 'employee data privacy', questions: ['How long does a hire or a payroll run take today, and which step is slowest?', 'Where do errors or delays reach employees?', 'Which HR systems must this connect to?'], proof: 'Time to hire or payroll errors for one team before and after.', vocab: ['time to hire', 'attrition', 'payroll run', 'onboarding', 'HRIS'] },
   { id: 'risk', re: /\b(audit\w*|risk|regulat\w*|policy|policies|controls?)\b/gi, champion: 'Head of Risk and Compliance', buyer: 'CFO or Chief Risk Officer', tech: 'internal audit and IT', measures: ['audit findings', 'policy breaches', 'time to prepare an audit'], blocker: 'evidence the auditors will accept', questions: ['Which controls are tested by hand today, and how often?', 'How long does an audit take to prepare?', 'Which findings came back last time?'], proof: 'Audit findings or time to prepare an audit before and after, accepted by internal audit.', vocab: ['audit finding', 'control test', 'policy breach', 'evidence', 'risk register'] },
 ];
+// Invoice wording only refines the general software committee. Keep the shared reader's specialist profiles.
+type InvoiceReading = 'standard' | 'payables' | 'incidental' | 'general';
+function invoiceReading(v: Vertical | null, seller: string): InvoiceReading {
+  if (v && (v.id !== 'saas' || v.subtype || /investment management/.test(v.name))) return 'standard';
+  if (!v && !/\b(?:software|saas|platform|app|tool|suite)\b/i.test(seller)) return 'standard';
+  const text = seller.replace(/[ \t]+/g, ' ');
+  // Only an independent occurrence of invoicing counts as billing.
+  const rest = text.replace(/\b(?:supplier|vendor|purchase)[- ]invoicing\b/gi, ' ');
+  if (/\b(?:billing|invoicing|dunning|proration|revenue recognition|quote[- ]to[- ]cash|subscription management|recurring invoices)\b/i.test(rest)) return 'standard';
+  if (PAYABLES.re.test(text)) return 'payables';
+  if (/\binvoices?\b/i.test(text)) {
+    const other = text.replace(/\binvoices?\b/gi, ' ');
+    if (!/\bclose\b/i.test(other) && !hasSignal(other, FINANCE.re, 'team_finance')) return 'incidental';
+  }
+  return 'general';
+}
+
+// An invoice in the buyer's industry is not a named finance team.
+function teamText(buyer: string, invoice: InvoiceReading): string {
+  return invoice === 'standard' ? buyer : buyer.replace(/\binvoices?\b/gi, ' ');
+}
+
 // What a tool shows as the sector's measures, discovery questions and proof: for a general SaaS committee with a named team, the team's own;
 // otherwise the sector's (AI native measures limited to those that fit any AI product).
 export interface Lens { fn: FunctionRoles | null; metrics: string[]; questions: string[]; proof: string; vocab: string[]; }
-function lensOf(v: Vertical | null, ...texts: (string | undefined)[]): Lens {
-  const fn = overlayFn(v, 2, ...texts);
+function lensOf(v: Vertical | null, invoice: InvoiceReading, ...texts: (string | undefined)[]): Lens {
+  const fn = overlayFn(v, 2, invoice, ...texts);
   if (fn) return { fn, metrics: fn.measures, questions: fn.questions, proof: fn.proof, vocab: v && v.id !== 'saas' ? [...fn.vocab, ...v.vocabulary] : fn.vocab };
   return { fn: null, metrics: v ? metricsOf(v) : [], questions: v ? v.discovery : [], proof: v ? v.proofShape : '', vocab: v ? v.vocabulary : [] };
 }
@@ -986,24 +1026,26 @@ const CROSS_NOTE = 'The input names several teams, or a product for teams in gen
 function crossLens(v: Vertical | null): Lens {
   return { fn: CROSS_TEAM, metrics: CROSS_TEAM.measures, questions: CROSS_TEAM.questions, proof: CROSS_TEAM.proof, vocab: v && v.id !== 'saas' ? [...CROSS_TEAM.vocab, ...v.vocabulary] : CROSS_TEAM.vocab };
 }
-function lensWithBuyer(v: Vertical | null, buyer: string | undefined, ...texts: (string | undefined)[]): Lens {
+function lensWithBuyer(v: Vertical | null, invoice: InvoiceReading, buyer: string | undefined, ...texts: (string | undefined)[]): Lens {
   const open = !v || v.id === 'saas';
+  if (buyer) buyer = teamText(buyer, invoice);
   // One recognized function in a list of roles cannot supply measures for the whole audience.
   if (open && buyer && namedTeams(buyer).length === 1) {
     const roles = buyer.split(/[,;\/]|\s(?:and|or|&)\s/i).filter(part =>
       isJobTitle(part) || /\b(?:founders?|owners?|heads?|leaders?|executives?|C[A-Z]{1,3}O[s]?|VPs?)\b/i.test(part));
-    if (roles.length > 1) return lensOf(v, ...texts);
+    if (roles.length > 1) return lensOf(v, invoice, ...texts);
   }
   if (open && buyer && severalTeams(buyer)) return crossLens(v);
-  const own = buyer && open ? overlayFn(v, 1, buyer) : null;
+  const named = buyer && open ? overlayFn(v, 1, 'standard', buyer) : null;
+  const own = named === FINANCE && invoice === 'payables' ? PAYABLES : named;
   if (!own) {
     // no single team named as the buyer: a product for teams in general is not handed to one team by a word in a feature list or a customer example
     if (open && !(buyer && namedTeams(buyer).length === 1) && texts.some((x) => !!x && GENERAL_TEAMS.test(x))) return crossLens(v);
-    return lensOf(v, ...texts, buyer);
+    return lensOf(v, invoice, ...texts, buyer);
   }
   return { fn: own, metrics: own.measures, questions: own.questions, proof: own.proof, vocab: v && v.id !== 'saas' ? [...own.vocab, ...v.vocabulary] : own.vocab };
 }
-const fnTeam = (f: FunctionRoles): string => f.id === 'cross team' ? 'teams in general' : `a ${fnName(f)} team`;
+const fnTeam = (f: FunctionRoles): string => f.id === 'cross team' ? 'teams in general' : f === PAYABLES ? 'an accounts payable team' : `a ${fnName(f)} team`;
 const fnName = (f: FunctionRoles): string => f.id.replace('customer', 'customer success or support').replace('workplace', 'IT and employee service desk').replace(/^it$/, 'IT infrastructure');
 // The view of a team (finance, sales, ...) when the sector's committee is general: its measures, a proof that lands and its own questions.
 function teamBlock(f: FunctionRoles, v: Vertical | null = null): string {
@@ -1011,21 +1053,30 @@ function teamBlock(f: FunctionRoles, v: Vertical | null = null): string {
     `- **Discovery questions in this team's language:**\n${numbered(f.questions).split('\n').map((l) => `  ${l}`).join('\n')}`].join('\n');
 }
 // The function a text points to: the one with the most word hits; a tie goes to the earlier one in the table. null when no function word is found.
-export function functionOf(...texts: (string | undefined)[]): FunctionRoles | null { return functionHits(1, ...texts); }
-function functionHits(min: number, ...texts: (string | undefined)[]): FunctionRoles | null { return functionHitsIn(null, min, ...texts); }
+export function functionOf(...texts: (string | undefined)[]): FunctionRoles | null { return functionHitsIn(null, 1, invoiceReading(null, texts.join('\n')), ...texts); }
+function functionHits(min: number, ...texts: (string | undefined)[]): FunctionRoles | null { return functionHitsIn(null, min, 'standard', ...texts); }
 // Which functions a sector may borrow: a general committee (SaaS, no sector) any; developer tools only the API owner; IT services only modernization.
 const OVERLAY: Partial<Record<VerticalId, string[]>> = { software: ['api'], ites: ['modernization'] };
-function overlayFn(v: Vertical | null, min: number, ...texts: (string | undefined)[]): FunctionRoles | null {
+function overlayFn(v: Vertical | null, min: number, invoice: InvoiceReading, ...texts: (string | undefined)[]): FunctionRoles | null {
   if (v && v.id === 'saas' && /billing/i.test(v.name)) return null; // the shared billing profile already holds the finance roles, measures and questions
   // run 21c round 5: a seller read as customer service software keeps the customer team's roles (an "employee service" module must not hand the audit to HR)
   if (v && v.id === 'saas' && v.subtype === 'customer-service') return FUNCTIONS.find((x) => x.id === 'customer') ?? null;
-  if (!v || v.id === 'saas') return functionHitsIn(null, min, ...texts);
-  return OVERLAY[v.id] ? functionHitsIn(OVERLAY[v.id]!, min, ...texts) : null;
+  if (!v || v.id === 'saas') return functionHitsIn(null, min, invoice, ...texts);
+  return OVERLAY[v.id] ? functionHitsIn(OVERLAY[v.id]!, min, 'standard', ...texts) : null;
 }
-function functionHitsIn(only: string[] | null, min: number, ...texts: (string | undefined)[]): FunctionRoles | null {
+function functionHitsIn(only: string[] | null, min: number, invoice: InvoiceReading, ...texts: (string | undefined)[]): FunctionRoles | null {
   const t = withoutSize(texts.filter(Boolean).join(' \n '));
   let best: FunctionRoles | null = null; let n = 0;
-  for (const f of FUNCTIONS.filter((x) => !only || only.includes(x.id))) { const r = readSignal(t,f.re,SIGNALS['team_'+f.id]); const hits = r.state === 'affirmed' ? Math.max(r.evidence.reduce((n,c)=>n+(c.match(f.re)||[]).length,0), SIGNALS['team_'+f.id] && hasSignal(t,SIGNALS['team_'+f.id]) ? min : 0) : 0; if (hits > n) { best = f; n = hits; } }
+  if (invoice === 'payables') return PAYABLES;
+  for (const f of FUNCTIONS) {
+    if ((only && !only.includes(f.id)) || (f === FINANCE && invoice === 'incidental')) continue;
+    const signal = SIGNALS['team_' + f.id];
+    const r = readSignal(t, f.re, signal);
+    if (r.state !== 'affirmed') continue;
+    const count = r.evidence.reduce((total, clause) => total + (clause.match(f.re) || []).length, 0);
+    const hits = Math.max(count, signal && hasSignal(t, signal) ? min : 0);
+    if (hits > n) { best = f; n = hits; }
+  }
   return n >= min ? best : null;
 }
 
@@ -1469,13 +1520,18 @@ ${SUGGESTED}
       const problem = args.problem_solved;
       const pq = q(shortText(problem, 150));
       // The sector is read from what the product does (core) first, then the deal text and the target companies.
-      const v = readContext(undefined, { core: [args.product_description], names: [company], context: [problem], buyer: [targetType] }).v;
+      const { v, invoice } = readContext(undefined, { core: [args.product_description], names: [company], problem: [problem], buyer: [targetType] });
       // A generic committee (SaaS, or no sector) takes its roles from the team the problem text names.
       const money = !!v && /investment management/.test(v.name); // a seller that manages money: the investment profile of the shared sector file
       // The team the user named as the buyer (target_company_type) wins over the team a count of words in the problem text points to.
       const ownerRun = !money && !!targetType && OWNER_RUN.test(targetType) && (!v || v.id === 'vertical-saas');
-      const givenFn = !money && !ownerRun && targetType && (!v || v.id === 'saas' || v.id === 'ai-native' || v.id === 'vertical-saas') ? (namedTeams(targetType).length >= 2 ? CROSS_TEAM : functionOf(targetType.replace(/\bfinanc\w*\s+(?:services?|institutions?|sector|industry|firms?|companies|research|analy\w+|markets?|advis\w+|news|data|content)\b/gi, ' '))) : null;
-      const fn = money ? null : givenFn ? givenFn : ownerRun ? null : !v ? functionHits(1, problem, args.product_description) : v.id === 'ai-native' ? (functionOf(problem) ?? functionHits(2, args.product_description)) : overlayFn(v, 2, problem);
+      const targetTeam = teamText(targetType, invoice);
+      const givenFn = !money && !ownerRun && targetTeam && (!v || v.id === 'saas' || v.id === 'ai-native' || v.id === 'vertical-saas') ? (namedTeams(targetTeam).length >= 2 ? CROSS_TEAM : functionHits(1, targetTeam.replace(/\bfinanc\w*\s+(?:services?|institutions?|sector|industry|firms?|companies|research|analy\w+|markets?|advis\w+|news|data|content)\b/gi, ' '))) : null;
+      const fn = money || ownerRun ? null
+        : givenFn ? (givenFn === FINANCE && invoice === 'payables' ? PAYABLES : givenFn)
+        : !v ? overlayFn(v, 1, invoice, problem, args.product_description)
+        : v.id === 'ai-native' ? (functionHits(1, problem) ?? functionHits(2, args.product_description))
+        : overlayFn(v, 2, invoice, problem);
       // An AI native product, or no sector, with a buyer industry named: the roles of that industry's teams.
       // Run 42B (set M): the buyer's industry gives the roles only when the input names exactly one such industry; a list of several leaves the sector's general committee, never one industry's roles.
       const ind = !fn && !money && !ownerRun && (!v || v.id === 'ai-native') && INDUSTRIES.filter((i) => i.re.test(targetType)).length <= 1 ? industryOf(targetType) : null;
@@ -1710,7 +1766,7 @@ ${SUGGESTED}
       const strengthItems = statedStrengths.filter(x=>!heldStrengths.includes(x));
       const rc = readContext(undefined, { core: [args.category, args.your_product], later: [args.your_strengths], context: [args.competitor_weaknesses] });
       const v = rc.v;
-      const lz = lensOf(v, args.your_product, args.category, args.competitor_weaknesses);
+      const lz = lensOf(v, rc.invoice, args.your_product, args.category, args.competitor_weaknesses);
       const nsw = (t: string): string => (rc.model === 'saas' || rc.model === null ? t : noSeatWords(t));
       const vendors = named.filter((c) => !STATUS_QUO.test(nameOf(c)) && nameOf(c).toLowerCase() !== 'status quo' && nameOf(c).toLowerCase() !== 'do nothing');
       const statusQuo = named.filter((c) => !vendors.includes(c));
@@ -1959,10 +2015,10 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const catMid = quotedCat ? category : mid(category);
       const catPlainMid = quotedCat ? catPlain : mid(catPlain);
       const catRest = noNotes(catSource).split(/\s*[:;]\s*/).slice(1).join('; ');
-      const ctx = readContext(args.business_model, { core: [args.category], later: [args.unique_capability], names: [args.product_name], context: [args.key_outcome], buyer: [args.target_customer] });
+      const ctx = readContext(args.business_model, { core: [args.category], later: [args.unique_capability], productName: args.product_name, problem: [args.key_outcome], buyer: [args.target_customer] });
       const v = ctx.v;
       const notes = {...MODEL_NOTES[ctx.model || 'unknown'], commercial: /Business model: not stated/.test(ctx.line) ? MODEL_NOTES.unknown.commercial : MODEL_NOTES[ctx.model || 'unknown'].commercial};
-      const lz = lensWithBuyer(v, args.target_customer, args.category, args.key_outcome, args.unique_capability);
+      const lz = lensWithBuyer(v, ctx.invoice, args.target_customer, args.category, args.key_outcome, args.unique_capability);
       const com = v ? committeeParts(v) : null;
       // A role read from the sector's committee sentence is used only when it reads as a role (a sentence with a colon or a full stop is not one).
       const signer = (lz.fn ? lz.fn.buyer : com ? roleOk(com.signer) : '') || 'the budget owner';
@@ -2658,9 +2714,9 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const brand = brandOnly(named);
       const P = genericProductName((brand && !isCommonWord(brand) ? brand : '') || plainName(named, runningName(named.replace(/\s*\([^)]*\)/g, ''))) || 'the product');
       const PC = capFirst(P);
-      const ctx = readContext(args.business_model, { core: [args.product_category], later: [args.differentiation], names: [args.product_name], context: [args.key_benefit, args.customer_need], buyer: [args.target_customer] });
+      const ctx = readContext(args.business_model, { core: [args.product_category], later: [args.differentiation], productName: args.product_name, problem: [args.key_benefit, args.customer_need], buyer: [args.target_customer] });
       const v = ctx.v;
-      const lz = lensWithBuyer(v, args.target_customer, args.product_category, args.customer_need, args.key_benefit);
+      const lz = lensWithBuyer(v, ctx.invoice, args.target_customer, args.product_category, args.customer_need, args.key_benefit);
       // Relevance: a sector note is used as it is when the inputs share words with it; when they share none, the note belongs to another kind of work and the user's own figures and words are used instead.
       // what the product does (category, problem, result, alternative, difference), not who buys it: the audience's words would make every measure about developers fit a developer tool
       const inputStems = stemSet(args.customer_need || '', args.product_category || '', args.key_benefit, args.competitor || '', args.differentiation);
@@ -3093,14 +3149,14 @@ ${rows.join('\n')}
       const statement = args.positioning_statement;
       const nameList = [P === 'the product' ? '' : P, named.replace(/\s*\([^)]*\)/g, '').trim(), named, (named.split(/[\s,]+/)[0] || '')].filter((x, i, a) => x && x.length >= 2 && a.indexOf(x) === i);
       const SP = parseStatement(statement, nameList);
-      const ctx = readContext(args.business_model, { core: [SP.category && /systematic strateg(?:y|ies)/i.test(SP.category) && /investment|asset allocators|pensions|wealth managers/i.test(args.target_customer) ? SP.category.replace(/systematic strateg/i, 'systematic investment strateg') : SP.category || statement], later: [statement.match(/\b(?:is|are)\s+(?:an?|the)\s+/i) ? statement.replace(/^[^]*?\b(?:is|are)\s+(?:an?|the)\s+/i, '') : undefined], names: [args.product_name], context: [statement, args.key_benefit], buyer: [args.target_customer] });
+      const ctx = readContext(args.business_model, { core: [SP.category && /systematic strateg(?:y|ies)/i.test(SP.category) && /investment|asset allocators|pensions|wealth managers/i.test(args.target_customer) ? SP.category.replace(/systematic strateg/i, 'systematic investment strateg') : SP.category || statement], later: [statement.match(/\b(?:is|are)\s+(?:an?|the)\s+/i) ? statement.replace(/^[^]*?\b(?:is|are)\s+(?:an?|the)\s+/i, '') : undefined], productName: args.product_name, problem: [statement, args.key_benefit], buyer: [args.target_customer] });
       const v = ctx.v;
       const notes = {...MODEL_NOTES[ctx.model || 'unknown'], commercial: /Business model: not stated/.test(ctx.line) ? MODEL_NOTES.unknown.commercial : MODEL_NOTES[ctx.model || 'unknown'].commercial};
       // a bundle of several service lines (network, cloud, security, voice, IoT) is sold like a service, not with a site survey, which suits plain connectivity
       const kindHits = ['network', 'cloud', 'secur', 'interaction|communicat|cpaas|voice|messaging', 'iot', 'collaborat', 'analytic', 'software|platform'].filter((k) => new RegExp(k, 'i').test(`${SP.category} ${named} ${args.key_benefit}`)).length;
       const ctas0 = callsToAction(v, ctx.model);
       const ctas = kindHits >= 3 && /site survey/i.test(ctas0[0]) ? MODEL_NOTES.services.cta.slice() : ctas0;
-      const lz = lensWithBuyer(v, args.target_customer, args.key_benefit, statement);
+      const lz = lensWithBuyer(v, ctx.invoice, args.target_customer, args.key_benefit, statement);
       const proofSector0 = ctx.model && ctx.model !== 'saas' ? noSeatWords(lz.proof) : lz.proof;
       // Relevance: a sector note is used when the statement, the problem and the benefit share words with it; otherwise the user's own words and figures are used.
       const inputStems = stemSet(SP.need, SP.category, SP.alt, SP.diff.join(' '), args.key_benefit);
@@ -3594,10 +3650,10 @@ ${SUGGESTED}
       const feedbackLimited = (x:string) => claimRisk(x).hold || readSignal(x,/\b(?:unmeasured|not (?:yet )?measured|no measurements?|not recorded|unknown)\b/i).state === 'affirmed';
       const heldFeedback = allFeedback.filter(feedbackLimited);
       const feedbackItems = allFeedback.filter((x) => !isCompanyClaim(x) && !feedbackLimited(x));
-      const ctx = readContext(args.business_model, { core: [args.product_description], later: [args.key_differentiation, args.current_positioning], names: [args.company_name], context: [args.problem_solved, args.customer_feedback], buyer: [args.target_customer] });
+      const ctx = readContext(args.business_model, { core: [args.product_description], later: [args.key_differentiation, args.current_positioning], names: [args.company_name], problem: [args.problem_solved], context: [args.customer_feedback], buyer: [args.target_customer] });
       const v = ctx.v;
       const notes = {...MODEL_NOTES[ctx.model || 'unknown'], commercial: /Business model: not stated/.test(ctx.line) ? MODEL_NOTES.unknown.commercial : MODEL_NOTES[ctx.model || 'unknown'].commercial};
-      const lz = lensWithBuyer(v, args.target_customer, args.problem_solved, args.product_description);
+      const lz = lensWithBuyer(v, ctx.invoice, args.target_customer, args.problem_solved, args.product_description);
       const vocab = lz.vocab;
       const committee = lz.fn ? { signer: lz.fn.buyer, champion: lz.fn.champion, championInferred: false, users: null, reviewers: [] } as Committee : v ? committeeParts(v) : null;
 
