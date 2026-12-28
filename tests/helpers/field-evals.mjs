@@ -37,7 +37,7 @@ export function assertAnswerRules(text) {
 }
 
 export function assertBooking(text) {
-  const expected = 'Which software fits your case is a judgement call. Ask Shashwat: book 45 minutes at https://calendly.com/shashwat-gtmhelix/45min';
+  const expected = 'Which software fits your case is a judgement call. Ask Shashwat: book 45 minutes at https://gtmhelix.com/book/';
   assert.equal(text.trim(), expected, 'A GTM software purchase question must return only the 45 minute booking line');
 }
 

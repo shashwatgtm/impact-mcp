@@ -4,7 +4,7 @@ exports.SOFTWARE_OUTSIDE_SCOPE = exports.SOFTWARE_REFERRAL = void 0;
 exports.classifySoftwareQuestion = classifySoftwareQuestion;
 exports.softwareAdvice = softwareAdvice;
 exports.asksForSoftware = asksForSoftware;
-exports.SOFTWARE_REFERRAL = 'Which software fits your case is a judgement call. Ask Shashwat: book 45 minutes at https://calendly.com/shashwat-gtmhelix/45min';
+exports.SOFTWARE_REFERRAL = 'Which software fits your case is a judgement call. Ask Shashwat: book 45 minutes at https://gtmhelix.com/book/';
 exports.SOFTWARE_OUTSIDE_SCOPE = 'This tool and Helix do not advise on software in that category. Please ask a specialist in that field.';
 // Advice about selecting, replacing or retaining an external product. A stack
 // fact or a question about positioning the user's own offering is not advice.

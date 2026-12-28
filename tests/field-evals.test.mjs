@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { LEGACY_PANEL_ADDRESSES } from '../dist/legacy-panel-addresses.js';
 import assert from 'node:assert/strict';
 import { after, before, mock, test } from 'node:test';
 import { answerText, assertAnswerRules, assertBooking, blockNetwork, call, contractDigests, fixture, rpc } from './helpers/field-evals.mjs';
@@ -87,7 +89,7 @@ for (const [label, invalid] of [['missing', undefined], ['empty', '   '], ['over
     const result = await call(edgeTool, args);
     assert.equal(result.isError, true, label + ' field should produce a tool error');
     assert.match(answerText(result), /missing|required|supply|longer than|shorten|too long|limit|empty/i);
-    assert.doesNotMatch(answerText(result), /https:\/\/calendly\.com/);
+    assert.doesNotMatch(answerText(result), /https:\/\/(?:calendly\.com|gtmhelix\.com\/book)/);
   });
 }
 
@@ -158,3 +160,41 @@ for (const amounts of ['INR 2 lakh', 'INR 1 crore', 'INR 2 lakh and USD 3000']) 
     assert.doesNotMatch(financialEvidence, /USD 203000|INR 203000|USD 10000000/);
   });
 }
+
+test('all tool results, views and dist use the current booking address', async () => {
+  const old = 'https://calendly.com/shashwat-gtmhelix/45min';
+  const problems = [];
+  function check(label, result) {
+    if (JSON.stringify(result).includes(old)) problems.push(label);
+  }
+
+  for (const {name} of (await rpc('tools/list')).tools) {
+    const args = structuredClone(samples.get(name));
+    const result = await call(name, args);
+    assert.ok(!result.isError, name);
+    check(name, result);
+    if (name === segmentToolName) check('segment message', await messageFor(args.brief));
+
+    const path = bookingFields[name].split('.');
+    const field = path.pop();
+    const parent = path.reduce((value, key) => value[key], args);
+    parent[field] = 'Which CRM should our sales team use?';
+    const software = await call(name, args);
+    assert.ok(!software.isError, name);
+    check(name + ' software', software);
+    if (!answerText(software).trim().endsWith('book 45 minutes at https://gtmhelix.com/book/')) {
+      problems.push(name + ' missing booking line');
+    }
+  }
+
+  const {resources} = await rpc('resources/list');
+  for (const {uri} of [...resources, ...LEGACY_PANEL_ADDRESSES]) {
+    check(uri, await rpc('resources/read', {uri}));
+  }
+  const dist = new URL('../dist/', import.meta.url);
+  for (const file of readdirSync(dist, {recursive: true})) {
+    const url = new URL(file, dist);
+    if (statSync(url).isFile() && readFileSync(url).includes(old)) problems.push(file);
+  }
+  assert.deepEqual(problems, []);
+});

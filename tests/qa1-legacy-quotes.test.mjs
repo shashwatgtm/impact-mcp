@@ -14,7 +14,7 @@ test.after(async () => {
   await server.close();
 });
 const sha = text => createHash('sha256').update(text).digest('hex');
-const booking = 'Which software fits your case is a judgement call. Ask Shashwat: book 45 minutes at https://calendly.com/shashwat-gtmhelix/45min';
+const booking = 'Which software fits your case is a judgement call. Ask Shashwat: book 45 minutes at https://gtmhelix.com/book/';
 const outside = 'This tool and Helix do not advise on software in that category. Please ask a specialist in that field.';
 const question = 'Which CRM should we buy?';
 const quoted = '"Which CRM should we buy?"';
@@ -39,8 +39,8 @@ for (const [name, field] of Object.entries({
 })) {
   test('M1 quoted CRM question in ' + name + '.' + field + ' retains the release response', async () => {
     const expected = name === 'impact_full_audit'
-      ? '953844b976b1a3874977355c8fcd31b52cf6bf615d837f5d26ce6db5632df33d'
-      : 'd27f8bc9c21908afbadcb9e34c1d876194a6b82c7b81ae48aef9abfb3754fdf8';
+      ? 'ada67cede393280dcb754a5a3b43ac611074bb68f3f562093ccf9e29670453ae'
+      : 'dd6041229c0ffd34c00d82cd9004f7e8820376b8ae7c84e7f0b20ae89d16e5a6';
     for (const value of [question, quoted]) {
       const result = await call(name, { ...inputs[name], [field]: value });
       assert.deepEqual(result.content, [{ type: 'text', text: booking }]);
