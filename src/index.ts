@@ -17,7 +17,7 @@ import { BUILD_PROFILE } from './build-profile.ts';
 import { attachWidgets } from './widget-layer.ts';
 import { readerLabel, readerIssue, claimRisk, outcomeReading, claimOwnerConflict } from './text-signals.ts';
 import { sellerSectorLabel, sectorChoiceNotice } from './text-signals.ts';
-import { signal, hasSignal, readSignal, SIGNALS } from './text-signals.ts';
+import { clauses, signal, hasSignal, readSignal, SIGNALS } from './text-signals.ts';
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -467,7 +467,8 @@ function readContext(explicitModel: unknown, r: Read): { v: Vertical | null; inv
   if (m.how === 'sector') m = { model: null, how: 'unknown' };
   if (m.how !== 'input' && nonRecurringBilling(sellerText)) m = { model: null, how: 'unknown' };
   const profile = forcedSector ? (m.model === 'investment' ? profileFor(v0, m.model, full) : v0) : gateSubIndustry(profileFor(v0, m.model, full), ownWords);
-  const invoice = invoiceReading(profile, [r.productName, ...(r.core || []), ...(r.later || []), ...(r.problem || [])].join('\n'));
+  const product = [r.productName, ...(r.core || []), ...(r.later || [])].join('\n');
+  const invoice = invoiceReading(profile, product, (r.problem || []).join('\n'));
   const v = invoice === 'payables' && profile && /billing/i.test(profile.name) ? VERTICALS.find(x => x.id === 'saas')! : profile;
   const from = ex.source === 'context' ? ' (from the deal text, because your own description names no sector)' : ex.source === 'role' ? ' (from the job titles, because your own description names no sector)' : ex.source === 'buyer' ? ' (from who you sell to, because your own description names no sector)' : '';
   const sector = forcedSector ? (v ? `from your choice: ${v.name}` : 'from your choice of other, so the wording stays neutral') : v ? `read from your inputs as ${v.name}${from}` : 'not clear from your inputs (name the industry in plain words for sector notes)';
@@ -947,9 +948,16 @@ export function committeeParts(v: Vertical): Committee {
 // Used where the sector's committee is generic (SaaS, no sector): the roles come from the team the problem text names, with no statistic.
 interface FunctionRoles { id: string; re: RegExp; champion: string; buyer: string; tech: string; measures: string[]; blocker: string; questions: string[]; proof: string; vocab: string[]; }
 const FINANCE: FunctionRoles = { id: 'finance', re: /\b(financ\w*|billing|invoic\w*|reconcil\w*|revenue recognition|collections?|accounts? (?:payable|receivable)|month-end|ledger|treasury|expenses?|accounting|cash flow)\b/gi, champion: 'Finance Controller or Head of Billing Operations', buyer: 'CFO', tech: 'the finance systems owner (ERP and billing) and IT', measures: ['days to close the books', 'billing errors found after invoicing', 'manual reconciliation effort', 'audit findings'], blocker: 'a finance-systems change in the middle of a close, and the audit trail', questions: ['How many days does the close take today, and which step takes longest?', 'Where are invoices, payments and the ledger matched by hand today, and by whom?', 'Which billing errors were found only after an invoice went out?'], proof: 'Close time, billing errors or reconciliation effort before and after for one team, signed off by the finance lead.', vocab: ['month-end close', 'reconciliation', 'invoicing', 'revenue recognition', 'audit trail', 'ERP posting'] };
+const INVOICE_MATCH = /\b(?:match(?:es|ing)?(?:[- ]\w+){0,2}[- ]invoices?|invoices?[- ](?:do(?:es)? not )?match(?:es|ing)?)\b/i;
 const PAYABLES: FunctionRoles = {
   id: 'accounts payable',
-  re: /\b(?:accounts[- ]payable|payables|(?:supplier|vendor|purchase)[- ](?:invoices?|invoicing)|invoices?[- ](?:(?:do(?:es)? not )?match(?:es|ing)?|from (?:suppliers?|vendors?)|exceptions?|approvals?|capture|coding|processing)|(?:match(?:es|ing)?|exceptions?|approvals?|capture|coding|processing)[- ](?:of )?(?:an? |the |each )?invoices?|(?:two|three)[- ]way[- ]match)\b/i,
+  re: new RegExp([
+    INVOICE_MATCH.source,
+    /\b(?:accounts[- ]payable|payables|ap[- ]automation|(?:two|three)[- ]way[- ]match(?:ing)?)\b/.source,
+    /\b(?:supplier|vendor|purchase)[- ](?:invoices?|invoicing)\b/.source,
+    /\binvoices?[- ](?:from (?:suppliers?|vendors?)|exceptions?|(?:for )?approvals?|automation|capture|coding|processing)\b/.source,
+    /\b(?:exceptions?|approvals?|approving|capture|coding|processing)[- ](?:of )?(?:an? |the |each )?invoices?\b/.source,
+  ].join('|'), 'i'),
   champion: 'Head of Accounts Payable or Finance Controller', buyer: 'CFO', tech: 'the owner of the ERP and IT',
   measures: ['share of invoices matched without a person', 'match exceptions per 100 invoices', 'invoice approval time', 'duplicate or wrong payments found'],
   blocker: 'a change to supplier payments in the middle of a close, and the quality of the purchase order data',
@@ -978,14 +986,29 @@ const FUNCTIONS: FunctionRoles[] = [
 ];
 // Invoice wording only refines the general software committee. Keep the shared reader's specialist profiles.
 type InvoiceReading = 'standard' | 'payables' | 'incidental' | 'general';
-function invoiceReading(v: Vertical | null, seller: string): InvoiceReading {
+// Remove excluded capabilities, while keeping problems such as "invoices do not match".
+function invoiceEvidence(text: string): string {
+  return clauses(text).map(clause => clause.replace(/\b(?:do(?:es)? not|do(?:es)?n['’]t|never) (?:handle|process|support|cover|include)\b.*/i, '')).join('\n');
+}
+function invoiceReading(v: Vertical | null, product: string, problem = ''): InvoiceReading {
+  const offer = product.replace(/[ \t]+/g, ' ');
+  const issue = problem.replace(/[ \t]+/g, ' ');
+  const text = offer + '\n' + issue;
   if (v && (v.id !== 'saas' || v.subtype || /investment management/.test(v.name))) return 'standard';
-  if (!v && !/\b(?:software|saas|platform|app|tool|suite)\b/i.test(seller)) return 'standard';
-  const text = seller.replace(/[ \t]+/g, ' ');
+  if (!v && !/\b(?:software|saas|platform|app|tool|suite)\b/i.test(text)) return 'standard';
   // Only an independent occurrence of invoicing counts as billing.
   const rest = text.replace(/\b(?:supplier|vendor|purchase)[- ]invoicing\b/gi, ' ');
   if (/\b(?:billing|invoicing|dunning|proration|revenue recognition|quote[- ]to[- ]cash|subscription management|recurring invoices)\b/i.test(rest)) return 'standard';
-  if (PAYABLES.re.test(text)) return 'payables';
+  const work = invoiceEvidence(offer);
+  const evidence = work + '\n' + invoiceEvidence(issue);
+  if (/\b(?:accounts?[- ]receivable|receivables|cash[- ]application|customer[- ](?:invoices?|payments?)|outgoing[- ]invoices?)\b/i.test(evidence)) return 'standard';
+  if (PAYABLES.re.test(evidence)) {
+    // A different product can mention an invoice as an example in the problem.
+    // Preserve its usual committee even when the problem alone falls below the team threshold.
+    if (!PAYABLES.re.test(work) && !INVOICE_MATCH.test(evidence) &&
+        namedTeams(work.replace(/\bworkflows?\b/gi, ' ')).some(id => id !== 'finance')) return 'standard';
+    return 'payables';
+  }
   if (/\binvoices?\b/i.test(text)) {
     const other = text.replace(/\binvoices?\b/gi, ' ');
     if (!/\bclose\b/i.test(other) && !hasSignal(other, FINANCE.re, 'team_finance')) return 'incidental';
@@ -995,7 +1018,9 @@ function invoiceReading(v: Vertical | null, seller: string): InvoiceReading {
 
 // An invoice in the buyer's industry is not a named finance team.
 function teamText(buyer: string, invoice: InvoiceReading): string {
-  return invoice === 'standard' ? buyer : buyer.replace(/\binvoices?\b/gi, ' ');
+  if (invoice === 'standard' || /\b(?:invoices? (?:clerks?|teams?|departments?|managers?|heads?)|(?:heads?|managers?) of (?:the )?invoices?)\b/i.test(buyer)) return buyer;
+  return /\b(?:compan(?:y|ies)|firms?|business(?:es)?|enterprises?|organi[sz]ations?|vendors?|providers?)\b/i.test(buyer)
+    ? buyer.replace(/\binvoices?\b/gi, ' ') : buyer;
 }
 
 // What a tool shows as the sector's measures, discovery questions and proof: for a general SaaS committee with a named team, the team's own;
@@ -1067,7 +1092,6 @@ function overlayFn(v: Vertical | null, min: number, invoice: InvoiceReading, ...
 function functionHitsIn(only: string[] | null, min: number, invoice: InvoiceReading, ...texts: (string | undefined)[]): FunctionRoles | null {
   const t = withoutSize(texts.filter(Boolean).join(' \n '));
   let best: FunctionRoles | null = null; let n = 0;
-  if (invoice === 'payables') return PAYABLES;
   for (const f of FUNCTIONS) {
     if ((only && !only.includes(f.id)) || (f === FINANCE && invoice === 'incidental')) continue;
     const signal = SIGNALS['team_' + f.id];
@@ -1077,7 +1101,8 @@ function functionHitsIn(only: string[] | null, min: number, invoice: InvoiceRead
     const hits = Math.max(count, signal && hasSignal(t, signal) ? min : 0);
     if (hits > n) { best = f; n = hits; }
   }
-  return n >= min ? best : null;
+  const chosen = n >= min ? best : null;
+  return invoice === 'payables' && (!chosen || chosen === FINANCE) ? PAYABLES : chosen;
 }
 
 // Run 20 round 1: where the buyer's industry decides who the roles are (an AI product has no committee of its own; it is bought by the
