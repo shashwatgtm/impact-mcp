@@ -1147,12 +1147,14 @@ const FUNCTIONS = [
 ];
 // Remove excluded capabilities, while keeping problems such as "invoices do not match".
 function invoiceEvidence(text) {
-    return (0, text_signals_ts_3.clauses)(text).map(clause => clause.replace(/\b(?:do(?:es)? not|do(?:es)?n['’]t|never) (?:handle|process|support|cover|include)\b.*/i, '')).join('\n');
+    // Keep a new action after a denial, but not another object in a list of excluded work.
+    const denial = /\b(?:do(?:es)? not|do(?:es)?n['’]t|never) (?:handle|process|support|cover|include)\b.*?(?=\b(?:and|but) (?:matches|routes|approves|captures|codes|processes|handles)\b|,\s*it\b|$)/gi;
+    return (0, text_signals_ts_3.clauses)(text).map(clause => clause.replace(denial, '')).join('\n');
 }
 function invoiceReading(v, product, problem = '') {
     const offer = product.replace(/[ \t]+/g, ' ');
-    const issue = problem.replace(/[ \t]+/g, ' ');
-    const text = offer + '\n' + issue;
+    const problemText = problem.replace(/[ \t]+/g, ' ');
+    const text = offer + '\n' + problemText;
     if (v && (v.id !== 'saas' || v.subtype || /investment management/.test(v.name)))
         return 'standard';
     if (!v && !/\b(?:software|saas|platform|app|tool|suite)\b/i.test(text))
@@ -1162,14 +1164,16 @@ function invoiceReading(v, product, problem = '') {
     if (/\b(?:billing|invoicing|dunning|proration|revenue recognition|quote[- ]to[- ]cash|subscription management|recurring invoices)\b/i.test(rest))
         return 'standard';
     const work = invoiceEvidence(offer);
-    const evidence = work + '\n' + invoiceEvidence(issue);
+    const evidence = work + '\n' + invoiceEvidence(problemText);
     if (/\b(?:accounts?[- ]receivable|receivables|cash[- ]application|customer[- ](?:invoices?|payments?)|outgoing[- ]invoices?)\b/i.test(evidence))
         return 'standard';
     if (PAYABLES.re.test(evidence)) {
-        // A different product can mention an invoice as an example in the problem.
-        // Preserve its usual committee even when the problem alone falls below the team threshold.
-        if (!PAYABLES.re.test(work) && !INVOICE_MATCH.test(evidence) &&
-            namedTeams(work.replace(/\bworkflows?\b/gi, ' ')).some(id => id !== 'finance'))
+        // A feature after "with" does not identify the main team. Matching in the problem still counts.
+        const main = work.split(/\bwith\b/i)[0];
+        // Recognize the passive form only here, after payables evidence has already been established.
+        const issue = problemText.replace(/\binvoices? (?:is|are) matched by hand\b/gi, 'match invoices by hand');
+        if (!PAYABLES.re.test(main) && !INVOICE_MATCH.test(invoiceEvidence(issue)) &&
+            namedTeams(main.replace(/\bworkflows?\b/gi, ' ')).some(id => id !== 'finance'))
             return 'standard';
         return 'payables';
     }
