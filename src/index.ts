@@ -948,7 +948,8 @@ export function committeeParts(v: Vertical): Committee {
 // Used where the sector's committee is generic (SaaS, no sector): the roles come from the team the problem text names, with no statistic.
 interface FunctionRoles { id: string; re: RegExp; champion: string; buyer: string; tech: string; measures: string[]; blocker: string; questions: string[]; proof: string; vocab: string[]; }
 const FINANCE: FunctionRoles = { id: 'finance', re: /\b(financ\w*|billing|invoic\w*|reconcil\w*|revenue recognition|collections?|accounts? (?:payable|receivable)|month-end|ledger|treasury|expenses?|accounting|cash flow)\b/gi, champion: 'Finance Controller or Head of Billing Operations', buyer: 'CFO', tech: 'the finance systems owner (ERP and billing) and IT', measures: ['days to close the books', 'billing errors found after invoicing', 'manual reconciliation effort', 'audit findings'], blocker: 'a finance-systems change in the middle of a close, and the audit trail', questions: ['How many days does the close take today, and which step takes longest?', 'Where are invoices, payments and the ledger matched by hand today, and by whom?', 'Which billing errors were found only after an invoice went out?'], proof: 'Close time, billing errors or reconciliation effort before and after for one team, signed off by the finance lead.', vocab: ['month-end close', 'reconciliation', 'invoicing', 'revenue recognition', 'audit trail', 'ERP posting'] };
-const INVOICE_MATCH = /\b(?:match(?:es|ing)?(?:[- ]\w+){0,2}[- ]invoices?|invoices?[- ](?:do(?:es)? not )?match(?:es|ing)?)\b/i;
+// A comma straight after the verb means a list of verbs shares the object: "matches, and posts invoices".
+const INVOICE_MATCH = /\b(?:match(?:es|ing)?,?(?:[- ]\w+){0,2}[- ]invoices?|invoices?[- ](?:do(?:es)? not )?match(?:es|ing)?)\b/i;
 const PAYABLES: FunctionRoles = {
   id: 'accounts payable',
   re: new RegExp([
@@ -992,6 +993,20 @@ function invoiceEvidence(text: string): string {
   const denial = /\b(?:do(?:es)? not|do(?:es)?n['’]t|never) (?:handle|process|support|cover|include)\b.*?(?=\b(?:and|but) (?:matches|routes|approves|captures|codes|processes|handles)\b|,\s*it\b|$)/gi;
   return clauses(text).map(clause => clause.replace(denial, '')).join('\n');
 }
+// True when the offer names another product before its first word about supplier invoices, and the problem names no invoice.
+function invoiceIsSideFeature(offer: string, invoiceWords: string, problem: string): boolean {
+  if (/\binvoices?\b/i.test(problem)) return false;
+  // The last word before the invoice is its verb or adjective, not the product.
+  const before = offer.slice(0, Math.max(0, offer.indexOf(invoiceWords))).replace(/\w+[^\w\n]*$/, '');
+  const head = before.split(/\b(?:that|which|to)\b/i)[0];
+  const teams = namedTeams(before.replace(/\bworkflows?\b/gi, ' '));
+  if (teams.includes('finance')) return false;
+  // Technology words say how a product is built. A process word counts only in the product's own name.
+  const technology = ['modernization', 'it', 'api', 'engineering'];
+  if (teams.some(id => id === 'operations' ? namedTeams(head.replace(/\bworkflows?\b/gi, ' ')).includes(id) : !technology.includes(id))) return true;
+  // A later sentence adds to the product named in an earlier one. It does not change who buys it.
+  return /\b(?:software|saas|platform|app|tool|suite)\b[^\n]*\n/i.test(before);
+}
 function invoiceReading(v: Vertical | null, product: string, problem = ''): InvoiceReading {
   const offer = product.replace(/[ \t]+/g, ' ');
   const problemText = problem.replace(/[ \t]+/g, ' ');
@@ -1003,14 +1018,17 @@ function invoiceReading(v: Vertical | null, product: string, problem = ''): Invo
   if (/\b(?:billing|invoicing|dunning|proration|revenue recognition|quote[- ]to[- ]cash|subscription management|recurring invoices)\b/i.test(rest)) return 'standard';
   const work = invoiceEvidence(offer);
   const evidence = work + '\n' + invoiceEvidence(problemText);
+  const offered = readSignal(work, PAYABLES.re);
   if (/\b(?:accounts?[- ]receivable|receivables|cash[- ]application|customer[- ](?:invoices?|payments?)|outgoing[- ]invoices?)\b/i.test(evidence)) return 'standard';
-  if (PAYABLES.re.test(evidence)) {
+  if (offered.matched.length || PAYABLES.re.test(invoiceEvidence(problemText))) {
+    if (offered.matched.length && invoiceIsSideFeature(work, offered.matched[0], problemText)) return 'standard';
     // A feature after "with" does not identify the main team. Matching in the problem still counts.
     const main = work.split(/\bwith\b/i)[0];
     // Recognize the passive form only here, after payables evidence has already been established.
     const issue = problemText.replace(/\binvoices? (?:is|are) matched by hand\b/gi, 'match invoices by hand');
+    const teams = namedTeams(main.replace(/\bworkflows?\b/gi, ' '));
     if (!PAYABLES.re.test(main) && !INVOICE_MATCH.test(invoiceEvidence(issue)) &&
-        namedTeams(main.replace(/\bworkflows?\b/gi, ' ')).some(id => id !== 'finance')) return 'standard';
+        teams.length && !teams.includes('finance')) return 'standard';
     return 'payables';
   }
   if (/\binvoices?\b/i.test(text)) {
@@ -1090,7 +1108,8 @@ function overlayFn(v: Vertical | null, min: number, invoice: InvoiceReading, ...
   if (v && v.id === 'saas' && /billing/i.test(v.name)) return null; // the shared billing profile already holds the finance roles, measures and questions
   // run 21c round 5: a seller read as customer service software keeps the customer team's roles (an "employee service" module must not hand the audit to HR)
   if (v && v.id === 'saas' && v.subtype === 'customer-service') return FUNCTIONS.find((x) => x.id === 'customer') ?? null;
-  if (!v || v.id === 'saas') return functionHitsIn(null, min, invoice, ...texts);
+  // Without a sector, an invoice may be the only team signal the seller gave.
+  if (!v || v.id === 'saas') return functionHitsIn(null, min, !v && invoice === 'incidental' ? 'standard' : invoice, ...texts);
   return OVERLAY[v.id] ? functionHitsIn(OVERLAY[v.id]!, min, 'standard', ...texts) : null;
 }
 function functionHitsIn(only: string[] | null, min: number, invoice: InvoiceReading, ...texts: (string | undefined)[]): FunctionRoles | null {
