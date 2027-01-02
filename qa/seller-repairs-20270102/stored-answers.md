@@ -354,3 +354,7 @@ Three other tests read the old form of the audit and now read the new one: `wave
 - For fintech case: The message is a draft for Finance teams about "the stated need". Wording a benefit clearly does not establish that "Resolve invoice exceptions before month end" happens or that the proposed difference is proved. Evidence that could change this conclusion: buyer recognition of the problem, observed outcomes and a fair comparison with the alternative the buyer uses.
 + For fintech case: Wording a benefit clearly does not establish that "Resolve invoice exceptions before month end" happens or that the proposed difference is proved. Evidence that could change this conclusion: buyer recognition of the problem, observed outcomes and a fair comparison with the alternative the buyer uses.
 ```
+
+## Group 2: segment message (repairs 7, 8, 10, 15)
+
+82 stored answers checked against the build of group 1, 82 equal, 0 changed.

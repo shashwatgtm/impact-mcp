@@ -86,7 +86,7 @@ const EXTRA_SEEDS:[RegionId,string,string,Clue['kind']][]=[
 const AMBIGUOUS=/\b(?:USD|EUR|euro|euros|dollars?|Paris|Birmingham|Cambridge|Manchester|Georgia|SEC|APAC|EMEA|Europe|European Union)\b|[$€]/i;
 function clues():Clue[]{
  const all:Clue[]=REGION_CHOICES.map(r=>({region:r.id,value:r.name,kind:'region'}));
- for(const [region,value] of [['southeast-asia','South East Asia'],['southeast-asia','South-East Asia'],['middle-east','Middle Eastern market'],['western-europe','Western European market'],['north-america','North America'],['north-america','North American market']] as [RegionId,string][])all.push({region,value,kind:'region'});
+ for(const [region,value] of [['southeast-asia','South East Asia'],['southeast-asia','South-East Asia'],['middle-east','Middle Eastern market'],['middle-east','MENA'],['western-europe','Western European market'],['north-america','North America'],['north-america','North American market']] as [RegionId,string][])all.push({region,value,kind:'region'});
  for(const [region,country,names]of COUNTRY_SEEDS)for(const value of names)all.push({region,country,value,kind:'country'});
  for(const [region,country,value,kind]of EXTRA_SEEDS)all.push({region,country,value,kind});
  for(const [region,country,names,cities]of OUT_OF_SCOPE){for(const value of names)all.push({region,country,value,kind:'country'});for(const value of cities)all.push({region,country,value,kind:'city'});}

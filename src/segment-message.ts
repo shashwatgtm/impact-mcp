@@ -4,6 +4,7 @@ import { type Node, textField as t, validateChain, httpsUrl } from './chain-inpu
 import { softwareAdvice } from './software-policy.ts';
 import { readSignal, claimRisk } from './text-signals.ts';
 import { explainSector } from './verticals.ts';
+import { NO_REGION_SUFFIX } from './region-reader.ts';
 
 export const SEGMENT_MESSAGE_TOOL = 'impact_build_segment_message';
 const briefSchema: Node = {
@@ -64,8 +65,30 @@ const unknown = (s?: string) => !s?.trim() || /^(?:none(?: yet)?|unknown|not (?:
 const illustrative = /\b(?:illustrative|hypothetical|example|assumed|assumption|projected|projection|target|goal|not (?:a )?(?:real|measured) result|no (?:real|measured) result)\b/i;
 // Copy is held as a whole field if it contains a figure. Do not turn "not 12"
 // into "12", or remove digits and leave a broken sentence with a stronger claim.
+// A digit inside a word such as B2B is part of a name, and "keep one record" or "day one" promises no amount.
+// A number word counts before a unit, in a ratio or before a count of customers. Half, double and the large words always count.
+const WORD_WITH_DIGIT = /\b(?!R[24][KMB]\b)[A-Z](?:[24][A-Z])+\b/gi;
+const SMALL = 'two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
+const UNIT = '(?:(?:working|business|calendar|full|whole|short|extra|more|fewer|less|additional)[\\s-]+)?(?:seconds?|minutes?|hours?|days?|nights?|weeks?|months?|quarters?|years?|percent(?:age)?|per\\s+cent|points?|times|fold|x|dollars?|cents?|euros?|pounds?|rupees?|dirhams?|thirds?(?!-)|fourths?|fifths?|tenths?)\\b';
+const COUNTED = '(?:[a-z-]+\\s+)?(?:customers?|clients?|users?|companies|enterprises|businesses|banks|firms|carriers|merchants|teams|countries|markets|employees|people|suppliers|vendors|invoices|orders|tickets|shipments)\\b';
+const FIGURE_WORDS = [
+  /\b(?:hundred|thousand|million|billion|half|double|doubled|triple|tripled)\b/i,
+  new RegExp(`\\b(?:one|${SMALL})(?:[\\s-]+(?:to|or|and|${SMALL}|one))*[\\s-]+${UNIT}`, 'i'),
+  new RegExp(`\\b(?:one|${SMALL})\\s+(?:in|of|out\\s+of)\\s+(?:every\\s+)?(?:${SMALL})\\b`, 'i'),
+  new RegExp(`\\b(?:${SMALL})\\s+${COUNTED}`, 'i'),
+  /\bzero\b(?![\s-]+(?:trust|touch|day|knowledge|code|copy|based)\b)/i,
+  /\b(?:a|one|three|by)[\s-]+quarters?\b|\bquarter\s+(?:of|the|less|more|fewer)\b/i,
+];
 export function containsFigure(s: string): boolean {
-  return /\d|[%$£₹€]|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|half|quarter|double|doubled|triple|tripled)\b/i.test(s);
+  const text = s.replace(WORD_WITH_DIGIT, ' ');
+  return /\d|[%$£₹€]/.test(text) || FIGURE_WORDS.some(words => words.test(text));
+}
+/** A line with a held field is left out. A heading that then has nothing below it goes too. */
+function leaveOut(text: string, heldWords: string[]): string {
+  if (!heldWords.length) return text;
+  const lines = text.split('\n').filter(line => !heldWords.some(words => line.toLowerCase().includes(words.toLowerCase())));
+  const isHeading = (line: string) => /^#{1,6} |^\*\*[^*]+\*\*:?$/.test(line.trim());
+  return lines.filter((line, i) => !/^\*\*[^*]+\*\*:?$/.test(line.trim()) || !isHeading(lines.slice(i + 1).find(next => next.trim()) ?? '# ')).join('\n').replace(/\n{3,}/g, '\n\n');
 }
 const canonical = (v: any): any => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k, canonical(v[k])])) : v;
 export const reviewReceipt = (brief: SegmentBrief): string => createHash('sha256').update(JSON.stringify(['segment-message-v1', canonical(brief)])).digest('hex');
@@ -83,8 +106,12 @@ function proofReview(b: SegmentBrief) {
     if (reading.state !== 'affirmed' || claimRisk(p.result).hold) gaps.push('A company count, recognition, quote or adverse result does not prove this outcome. Collect a relevant customer result.');
   }
   const real = p.kind === 'customer_result' && !gaps.length;
+  // A supplied result without its period is shown with its link. It stays out of every buyer line until the period is known.
+  const undated = !real && p.kind === 'customer_result' && !unknown(p.result) && httpsUrl(p.source ?? '') && unknown(p.period) && !illustrative.test(p.result!)
+    ? `Result you supplied, period missing: ${p.result!.trim().replace(/([^.!?])$/, '$1.')} Source: ${p.source}` : '';
+  if (undated) gaps.unshift(undated);
   if (real) gaps.push('A customer result was supplied. Check that it supports this outcome in this segment. The server does not verify the source or establish causation.');
-  return { real, gaps };
+  return { real, gaps, undated };
 }
 function questions(b: SegmentBrief): string[] {
   return [
@@ -140,7 +167,8 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke, words: W
     const alternativeArgs = { your_product: productText, category: b.category, competitors: alternatives, competitor_weaknesses: b.weak_points, your_strengths: b.capability, ...sectorArgs };
     const [champion, alternative] = await Promise.all([invoke('impact_identify_champions', championArgs), invoke('impact_map_alternatives', alternativeArgs)]);
     if (champion.isError || alternative.isError) return fail(prefix + '\nThe map needs complete inputs.\n' + responseText(champion) + '\n' + responseText(alternative));
-    const champion_map = responseText(champion), alternatives_map = responseText(alternative);
+    // Only the champion map receives the segment, so its reading of the region counts for the whole map and the question is asked once.
+    const champion_map = responseText(champion), alternatives_map = responseText(alternative).replace(NO_REGION_SUFFIX, '');
     const role = champion_map.match(/\*\*Most Likely Role\*\*:\s*([^\n]+)/)?.[1] || 'The person who owns this problem';
     const actions = [
       { kind: 'champion', label: `Choose ${role} as the champion` },
@@ -161,14 +189,15 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke, words: W
   if (!proof.real && [c.champion_segment, c.alternative].some(text => containsFigure(text) || illustrative.test(text))) return fail(prefix + '\nThe confirmed target or alternative contains a figure or illustrative claim. Keep your choice intact: use figure-free wording in a new map, then confirm it before drafting buyer lines.');
   const held: string[] = [];
   const copy = (value: string, fallback: string, field: string) => {
-    if (!proof.real && (containsFigure(value) || illustrative.test(value))) { held.push(`${field}: remove the figure or illustrative claim before using this line with a buyer.`); return fallback; }
+    // The problem is the champion's own account, not a promise, so its figures stay. An illustrative one is still held.
+    if (!proof.real && ((field !== 'Problem' && containsFigure(value)) || illustrative.test(value))) { held.push(`${field}: remove the figure or illustrative claim before using this line with a buyer. The lines that need it are left out.`); return fallback; }
     return value;
   };
   const product = copy(b.product, 'The product', 'Product'), target = c.champion_segment;
   const outcome = copy(b.desired_outcome, 'the outcome to test', 'Outcome');
   // A workshop claim can be a complete statement, not an outcome clause.
   // Keep it as the starting message instead of inserting it after "can".
-  const workshopClaim = !unknown(b.agreed_claim) ? copy(b.agreed_claim!, 'The workshop claim needs review before use', 'Workshop claim') : undefined;
+  const workshopClaim = !unknown(b.agreed_claim) ? copy(b.agreed_claim!, '', 'Workshop claim') : undefined;
   const capability = copy(b.capability, 'the capability to test', 'Capability');
   const category = copy(b.category, 'product', 'Category'), problem = copy(b.problem, 'the problem to test', 'Problem');
   const alternativeName = c.alternative;
@@ -178,20 +207,31 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke, words: W
   const messageArgs = { product_name: product, target_customer: target, customer_need: problem, product_category: category, key_benefit: outcome, competitor: alternativeName, differentiation: capability, ...sectorArgs };
   const message = await invoke('impact_craft_message', messageArgs);
   if (message.isError) return fail(prefix + '\nThe message draft needs complete inputs.\n' + responseText(message));
-  const valueText = responseText(value), messageText = responseText(message);
+  const heldWords = [[outcome, b.desired_outcome], [capability, b.capability], [problem, b.problem]].filter(([used, given]) => used !== given).map(([used]) => used);
+  const forChampion = (text: string) => leaveOut(text, heldWords)
+    .replace(/\*\*For the champion \([^\n]*\):\*\*/g, () => `**For the champion you chose (${c.champion.trim()}):**`).replace(/, who also champion it(?=\):\*\*)/g, '');
+  // The two drafts never receive an undated result, so they would say that none was supplied.
+  const withProof = (text: string) => !proof.undated ? text : text
+    .replace('- Proof you have: none given for the result yet.', () => `- ${proof.undated}`)
+    .replace('You supplied no customer result, so none is quoted in this answer.', 'The result you supplied has no period yet, so it is not quoted in this draft.')
+    .replace('No outcome proof was supplied.', 'The result you supplied has no period yet.');
+  const valueText = withProof(forChampion(responseText(value))), messageText = withProof(forChampion(responseText(message)));
   // Preserve existing generated wording as internal first drafts. The buyer lines
   // are a separate explicit surface, with the proof gate applied to every line.
   const label = proof.real ? 'Value hypothesis, check against the supplied customer result' : 'Unproved hypothesis';
+  const says = (line: string) => !heldWords.some(words => line.includes(words));
   const draftLines = [
     ...(workshopClaim ? [workshopClaim] : []),
-    `${words.diffSentence(product, capability)}, so ${target} can ${words.inf(outcome)}.`,
-    `${product} helps ${target} ${words.inf(outcome)}.`,
-    `${words.diffSentence(product, capability)}. Compare this with ${alternativeName} before claiming a difference.`,
+    ...[
+      `${words.diffSentence(product, capability)}, so ${target} can ${words.inf(outcome)}.`,
+      `${product} helps ${target} ${words.inf(outcome)}.`,
+      `${words.diffSentence(product, capability)}. Compare this with ${alternativeName} before claiming a difference.`,
+    ].filter(says),
   ];
   const buyer_lines = draftLines.map(line => `${label}: ${line}`);
   if (!proof.real && buyer_lines.some(containsFigure)) return fail(prefix + '\nThe proof gate held the buyer lines because a figure remained. Remove it from the brief and map again.');
   const proof_plan = [
-    proof.real ? `Customer result supplied for review: ${b.proof.result}. Period: ${b.proof.period}. Source: ${b.proof.source}.` : 'Proof you have: none given for the result yet.',
+    proof.real ? `Customer result supplied for review: ${b.proof.result}. Period: ${b.proof.period}. Source: ${b.proof.source}.` : proof.undated || 'Proof you have: none given for the result yet.',
     'Trigger, measure and mechanism must describe the same thing. Read them side by side before using the message.',
     `Trigger: ${b.trigger}`, `Measure: ${b.measure}`, `Mechanism: ${b.capability}`,
     'Collect a comparable result on the buyer\'s own work, with its definition, period, source and permission. Record the outcome even if nothing improves.',
@@ -218,7 +258,7 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke, words: W
     },
   ];
   const steps = [
-    { tool: 'Value, after human confirmation', passed: `Target customer: ${target}\nOutcome to test: ${outcome}\nCapability: ${capability}\nProof: ${proof.real ? b.proof.result : 'none given for the result yet'}`, inputs: valueArgs },
+    { tool: 'Value, after human confirmation', passed: `Target customer: ${target}\nOutcome to test: ${outcome}\nCapability: ${capability}\nProof: ${proof.real ? b.proof.result : proof.undated || 'none given for the result yet'}`, inputs: valueArgs },
     { tool: 'Message, using the outcome and capability from the value brief', passed: `Target customer: ${target}\nAlternative: ${alternativeName}\nOutcome: ${outcome}\nCapability: ${capability}`, inputs: messageArgs },
   ];
   const handoffs = [
@@ -226,6 +266,6 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke, words: W
     'Draft discovery questions in Revenue Enablement. Treat the capability as an idea to test.',
     `Review the details to share before you approve. Chat uses ${resultReference} to find the details you approved.`,
   ];
-  const text = `${prefix}\n${held.length ? '## Lines held by the proof gate\n\n' + held.join('\n') + '\n\n' : ''}## Message: first draft\n\n${proof.real ? 'Customer result supplied; relevance still needs review.' : 'Unproved value hypothesis. No real customer result supports these lines yet.'}\n\n${buyer_lines.join('\n\n')}\n\n## Proof plan\n\n${proof_plan.join('\n\n')}\n\n${warnings.join('\n')}\n\n## Test with five buyers\n\n${buyer_test_questions.map(q => `- ${q}`).join('\n')}\n\n## Internal tool drafts\n\nRead these as internal hypotheses, not approved buyer copy. The gated buyer lines above are the only copy surface.\n\n${valueText}\n\n${messageText}\n\n## Steps and handoffs\n\n${steps.map(s => `### ${s.tool}\n\n${s.passed}`).join('\n\n')}\n\n## Continue in chat\n\n${handoffs.join('\n\n')}\n\nFor a second pair of eyes after the buyer test, book 45 minutes: https://gtmhelix.com/book/`;
+  const text = `${prefix}\n${held.length ? '## Lines held by the proof gate\n\n' + held.join('\n') + '\n\n' : ''}## Message: first draft\n\n${proof.real ? 'Customer result supplied; relevance still needs review.' : proof.undated ? 'Unproved value hypothesis. The result you supplied has no period yet, so these lines do not use it.' : 'Unproved value hypothesis. No real customer result supports these lines yet.'}\n\nChampion you chose: ${c.champion.trim()}\n\n${buyer_lines.join('\n\n') || 'No line is ready. Correct the held fields above and map again.'}\n\n## Proof plan\n\n${proof_plan.join('\n\n')}\n\n${warnings.join('\n')}\n\n## Test with five buyers\n\n${buyer_test_questions.map(q => `- ${q}`).join('\n')}\n\n## Internal tool drafts\n\nRead these as internal hypotheses, not approved buyer copy. The gated buyer lines above are the only copy surface.\n\n${valueText}\n\n${messageText}\n\n## Steps and handoffs\n\n${steps.map(s => `### ${s.tool}\n\n${s.passed}`).join('\n\n')}\n\n## Continue in chat\n\n${handoffs.join('\n\n')}\n\nFor a second pair of eyes after the buyer test, book 45 minutes: https://gtmhelix.com/book/`;
   return { content: [{ type: 'text', text }], structuredContent: { tool: SEGMENT_MESSAGE_TOOL, stage: 'message', status: 'first_draft', ...shared, proof_status: proof.real ? 'customer_result_supplied' : 'unproved_hypothesis', buyer_lines, held, proof_plan, buyer_test_questions, message_pack: pack, steps, actions } };
 }

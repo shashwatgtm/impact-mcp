@@ -110,7 +110,7 @@ const EXTRA_SEEDS = [
 const AMBIGUOUS = /\b(?:USD|EUR|euro|euros|dollars?|Paris|Birmingham|Cambridge|Manchester|Georgia|SEC|APAC|EMEA|Europe|European Union)\b|[$€]/i;
 function clues() {
     const all = regions_ts_1.REGION_CHOICES.map(r => ({ region: r.id, value: r.name, kind: 'region' }));
-    for (const [region, value] of [['southeast-asia', 'South East Asia'], ['southeast-asia', 'South-East Asia'], ['middle-east', 'Middle Eastern market'], ['western-europe', 'Western European market'], ['north-america', 'North America'], ['north-america', 'North American market']])
+    for (const [region, value] of [['southeast-asia', 'South East Asia'], ['southeast-asia', 'South-East Asia'], ['middle-east', 'Middle Eastern market'], ['middle-east', 'MENA'], ['western-europe', 'Western European market'], ['north-america', 'North America'], ['north-america', 'North American market']])
         all.push({ region, value, kind: 'region' });
     for (const [region, country, names] of COUNTRY_SEEDS)
         for (const value of names)
