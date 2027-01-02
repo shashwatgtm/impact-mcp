@@ -53,6 +53,10 @@ declare function shortPhraseRaw(b: Benefit, max: number, kit: Kit2, min?: number
 export declare function leadClause(...a: Parameters<typeof leadClauseRaw>): ReturnType<typeof leadClauseRaw>;
 /** The first clause of a long text (before its first "with", "so that", comma or "that" once 18 characters are in), or null when the text is short or has no such boundary. */
 declare function leadClauseRaw(text: string, max?: number, need?: boolean, tight?: boolean): string | null;
+/** A need that says what the buyer suffers today ("lose days", "retype orders by hand"), not what the buyer wishes for. */
+export declare const isPain: (need: string) => boolean;
+/** The shape of a need. "Too many crews finish a job and ..." opens like a noun phrase but has its own verb, so it is a clause. */
+export declare function needShapeOf(need: string, kit: Kit2): Shape;
 export declare function needSentence(...a: Parameters<typeof needSentenceRaw>): ReturnType<typeof needSentenceRaw>;
 /** The buyer's problem as a sentence: a result verb takes "They", a noun phrase or gerund "They struggle with", a clause stands as it is, anything else follows "Their problem today:". */
 declare function needSentenceRaw(need: string, kit: Kit2): string;

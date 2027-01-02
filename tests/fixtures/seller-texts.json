@@ -1,0 +1,487 @@
+{
+ "Seller 01": {
+  "sector": "logistics_tech",
+  "sector_words": "logistics tech",
+  "name": "Sellera",
+  "description": "Enterprise TMS and WMS powered by AI agents that plan, execute, track, and settle across your entire operation.",
+  "problem": "The logistics industry runs on software built to track shipments and generate reports, not to make decisions and execute them autonomously. The result: isolated recommendations that humans still need to act on manually.",
+  "companies": "post and parcel carriers",
+  "buyers": "logistics teams at post and parcel carriers",
+  "category": "AI-native logistics platform",
+  "alternatives": [
+   "legacy logistics software",
+   "on-premise deployments"
+  ],
+  "weaknesses": "Legacy logistics software: monolithic systems that take months to customise; On-premise deployments: can't handle peak volumes without expensive over-provisioning",
+  "strengths": "1000+ pre-built integrations with carriers, ERPs, e-commerce platforms, and IoT devices; Business rules, workflows, and UI customisation through configuration, not custom development; 99.9% uptime SLA",
+  "outcome": "cut cost-to-serve and grow revenue at network scale",
+  "capability": "AI agents that plan, execute, track, and settle across your entire operation",
+  "results": "Customera increased rider productivity by 20%; Agentteama resolving 80%+ incidents without human intervention",
+  "segments": [
+   "Post and parcel carriers",
+   "Freight forwarders",
+   "Omni channel retail",
+   "Consumer goods"
+  ],
+  "customers": "150+ global customers across 30+ countries, from postal operators to global FMCG brands",
+  "need": "act on recommendations manually",
+  "benefit": "focus on the work that actually needs them",
+  "positioning": "The AI-native System of Action for end-to-end logistics",
+  "current_message": "AI that runs logistics.",
+  "segment": [
+   "post and parcel carriers"
+  ],
+  "trigger": "peak season volumes",
+  "measure": "rider productivity",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customera increased rider productivity by 20%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of last mile operations"
+ },
+ "Seller 02": {
+  "sector": "ai_native",
+  "sector_words": "AI native",
+  "name": "Sellerb",
+  "description": "Sellerb is the AI-native ITSM and ESM platform, run by AI Coworkers and governed by your IT team.",
+  "problem": "Nearly 1 in 4 interactions between employees and IT left someone frustrated. Channels were predominantly email and phone calls, and turnaround times were slow.",
+  "companies": "enterprises with thousands of employees",
+  "buyers": "IT teams at enterprises",
+  "category": "AI-native ITSM platform",
+  "alternatives": [
+   "Rivalb",
+   "Otherb Service Management"
+  ],
+  "weaknesses": "Rivalb: cumbersome and resource-intensive to get up and running, with surprise costs for additional modules and integrations",
+  "strengths": "Live in weeks, as your ITSM or on top of Rivalb or Otherb; Instant employee support in Chatb and Talkb; Built with AI from the ground up",
+  "outcome": "better service for faster business at lower cost",
+  "capability": "AI Coworkers that resolve password resets, software access requests and application support where employees already work",
+  "results": "Customerb cut ticket volume by over 50%; Clientb reached 98% employee satisfaction and replaced Rivalb in 6 weeks",
+  "segments": [
+   "Fintech and investment firms",
+   "Manufacturing",
+   "SaaS companies"
+  ],
+  "customers": "Customerb, a subscription management platform with over 1,600 employees across 15 offices; Clientb, a lending business with over 800 employees",
+  "need": "scale enterprise service delivery without scaling headcount",
+  "benefit": "resolve employee IT requests instantly in Chatb and Talkb",
+  "positioning": "The AI-native ITSM and ESM platform, run by AI Coworkers and governed by your IT team",
+  "current_message": "AI-native service management",
+  "feedback": "\"Users love that Helperb acts as a one-stop shop. They can see all their requests in one place, right inside Chatb.\" Customerb",
+  "segment": [
+   "fintech and investment firms"
+  ],
+  "trigger": "a Rivalb renewal",
+  "measure": "ticket volume",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customerb cut ticket volume by over 50%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of IT service management"
+ },
+ "Seller 03": {
+  "sector": "saas",
+  "sector_words": "SaaS",
+  "name": "Sellerc",
+  "description": "Sellerc is an all-in-one PSA platform that unifies project management, resource planning, and client collaboration.",
+  "problem": "The team juggled a separate internal plan and customer plan through bespoke spreadsheets, and building reports manually was time-consuming and introduced inaccuracies.",
+  "companies": "B2B SaaS companies",
+  "buyers": "professional services teams at B2B SaaS companies",
+  "category": "professional services automation platform",
+  "alternatives": [
+   "Rivalc",
+   "spreadsheets"
+  ],
+  "weaknesses": "Rivalc: requires Crmc admins to make basic changes, slowing down operations and adding costs; Spreadsheets: require constant manual effort",
+  "strengths": "Customizable client portals; Real-time dashboards for project bottlenecks, financials and utilization; Agents that convert SOWs into project plans automatically",
+  "outcome": "accelerate delivery and maximize margins",
+  "capability": "unify projects, resources and finances with a client portal in one platform",
+  "results": "Customerc delivered 59% faster time-to-value; Clientc hit an 85% billable utilization rate",
+  "segments": [
+   "SaaS customer onboarding teams",
+   "IT consultancies",
+   "Fintech implementation teams"
+  ],
+  "customers": "Customerc, a bank payment network with a presence in over 30 countries; Accountc",
+  "need": "deliver customer projects on time without juggling spreadsheets",
+  "benefit": "get customers live faster",
+  "positioning": "Accelerate delivery and maximize margins with agents that run the execution work",
+  "current_message": "Agentic PSA Platform for Professional Services",
+  "feedback": "\"Sellerc just works out of the box and gives me the insights I need.\" Professional Services Lead, Customerc",
+  "segment": [
+   "B2B SaaS companies with an implementation team"
+  ],
+  "trigger": "more projects without more headcount",
+  "measure": "time-to-value: days from signed contract to customer live",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customerc scaled professional services to deliver 59% faster time-to-value.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of professional services"
+ },
+ "Seller 04": {
+  "sector": "fintech",
+  "sector_words": "fintech",
+  "name": "SellerD",
+  "description": "SellerD is a payment orchestration platform that gives enterprise merchants one layer to optimize, simplify, and scale payments across providers.",
+  "problem": "Each new market added another PSP integration for the engineering team to build and maintain, and payments fail.",
+  "companies": "enterprise merchants in MENA",
+  "buyers": "payments teams at enterprise merchants in MENA",
+  "category": "payment orchestration platform",
+  "alternatives": [
+   "direct integrations with each payment service provider",
+   "a single payment service provider"
+  ],
+  "weaknesses": "Direct integrations with each payment service provider: 6-month integrations the engineering team has to build and maintain",
+  "strengths": "Connect to 400+ payment providers through a single integration; Instant failover on declines; Real-time smart transaction routing",
+  "outcome": "recover failed payments and cut transaction costs",
+  "capability": "route each payment through the optimal path based on cost, speed, and success rate",
+  "results": "Up to 99% payment success rate; 80% faster provider onboarding; +20% payment recovery rate",
+  "segments": [
+   "E-commerce merchants",
+   "Buy now pay later companies",
+   "Travel and mobility companies"
+  ],
+  "customers": "Customerd and other enterprise merchants across MENA and Africa",
+  "need": "expand into new markets without another PSP integration",
+  "benefit": "recover failed payments and cut transaction costs",
+  "positioning": "One layer to optimize, simplify, and scale payments across 190+ markets",
+  "current_message": "Control your entire payment stack.",
+  "feedback": "\"SellerD gave us a single integration across our providers, with routing and retries that help more payments go through.\"",
+  "segment": [
+   "enterprise merchants in MENA"
+  ],
+  "trigger": "launch in a new market",
+  "measure": "payment success rate: share of attempted payments that are approved",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Payment recovery rate rose by 20%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of payments"
+ },
+ "Seller 05": {
+  "sector": "saas",
+  "sector_words": "SaaS",
+  "name": "Sellere",
+  "description": "Sellere is an AI platform for the whole people lifecycle, hiring through offboarding, with an ATS, HRIS and payroll in one system.",
+  "problem": "Recruiting stuck across spreadsheets, data split between five systems that never synced, and payroll that took days instead of hours.",
+  "companies": "companies with teams in several countries",
+  "buyers": "HR and people operations teams at companies with teams in several countries",
+  "category": "HR and recruitment platform",
+  "alternatives": [
+   "spreadsheets",
+   "an ERP"
+  ],
+  "weaknesses": "Spreadsheets: recruiting stuck across spreadsheets; An ERP: data buried in an ERP nobody could actually use",
+  "strengths": "ATS and HRIS read the same data, live; Payroll calculated to local rules with WPS and GOSI; AI agents that source and screen candidates",
+  "outcome": "run payroll and hiring from one record",
+  "capability": "keep one record from applicant to employee across entities and countries",
+  "segments": [
+   "Startups in the UAE",
+   "Multi-entity groups in the GCC",
+   "Companies with remote contractors"
+  ],
+  "customers": "Customere and Cliente",
+  "need": "run HR across countries without spreadsheets",
+  "benefit": "find every employee record in seconds",
+  "positioning": "An ATS and an HRIS, built to talk to each other",
+  "current_message": "The AI-native Platform for HR and Recruitment",
+  "feedback": "\"Sellere has heavily streamlined our HR processes. We're able to get everything from org chart to employee expenses in one place.\" Human Resources Manager, Cliente",
+  "segment": [
+   "multi-entity companies in the GCC"
+  ],
+  "trigger": "hiring in a new country",
+  "measure": "time to run payroll",
+  "proof": {
+   "kind": "none"
+  },
+  "champion": "head of HR"
+ },
+ "Seller 06": {
+  "sector": "cybersecurity",
+  "sector_words": "cybersecurity",
+  "name": "Sellerf Register",
+  "description": "Sellerf Register is a third-party risk management platform that maps your supply chain as a network. Suppliers complete one security profile and share it across the network.",
+  "problem": "Third-party risk management programmes still rely on manual onboarding and annual reviews, so vulnerabilities in the supply chain are not seen in time.",
+  "companies": "regulated companies with many suppliers",
+  "buyers": "security teams at financial services companies and utilities",
+  "category": "third-party risk management platform",
+  "alternatives": [
+   "manual supplier questionnaires",
+   "annual reviews"
+  ],
+  "weaknesses": "Manual supplier questionnaires: repetitive questionnaires and endless back-and-forth; Annual reviews: outdated in a digital-first economy",
+  "strengths": "19,000+ suppliers already on the platform; One standardised questionnaire for all suppliers; Continuous risk signals on emerging threats",
+  "outcome": "see your supply chain exposure and respond to incidents",
+  "capability": "map suppliers onto a living network that shows nth-party relationships and concentration risks",
+  "results": "19,000+ suppliers on the platform; most clients already have 10%-30% of their suppliers on Sellerf Register",
+  "segments": [
+   "Financial services",
+   "Utilities",
+   "Transport operators"
+  ],
+  "customers": "Customerf, Clientf, Accountf",
+  "need": "know which suppliers are exposed when a new vulnerability appears",
+  "benefit": "see where risks lie in the supply chain",
+  "positioning": "Continuous, collective supply chain defence",
+  "current_message": "Active Supply Chain Security",
+  "feedback": "\"Sellerf Register gives us an instant snapshot of where risks lie in our supply chain.\" Information Security Manager, Customerf",
+  "segment": [
+   "financial services companies in the UK"
+  ],
+  "trigger": "a supplier breach",
+  "measure": "share of suppliers with a completed assessment",
+  "proof": {
+   "kind": "none"
+  },
+  "champion": "third-party risk manager"
+ },
+ "Seller 07": {
+  "sector": "ites",
+  "sector_words": "IT services",
+  "name": "Sellerg",
+  "description": "Sellerg delivers end-to-end Cloudg consulting, from first migrations and modernisation to optimisation and ongoing managed services.",
+  "problem": "An ageing, inflexible legacy data centre and a complex disaster recovery setup that could take up to 48 hours to fail over.",
+  "companies": "UK mid-sized organisations",
+  "buyers": "IT teams at UK organisations with on-premises servers",
+  "category": "Cloudg consulting and managed services",
+  "alternatives": [
+   "the existing on-premises data centre",
+   "the current IT supplier"
+  ],
+  "weaknesses": "The existing on-premises data centre: making changes or scaling up is painfully slow",
+  "strengths": "Cloudg Expert MSP; Phased migration that upskills the customer's own team; Access to Cloudg funding programmes",
+  "outcome": "move off legacy servers and recover from an outage in hours",
+  "capability": "phased migration to Cloudg using the Cloudg adoption framework",
+  "results": "Customerg cut disaster recovery times from days to hours",
+  "segments": [
+   "Charities",
+   "Manufacturing and supply chain",
+   "Financial services and insurance"
+  ],
+  "customers": "Customerg; Clientg; Accountg",
+  "need": "remove the dependency on legacy on-premises infrastructure",
+  "benefit": "reduce server maintenance and recover faster",
+  "positioning": "Cloudg's most accredited pureplay UK partner, helping your teams get it right first time",
+  "current_message": "Turn potential into progress",
+  "feedback": "\"They helped us architect it the right way, but they also helped us navigate the funding system that Fundg has in place.\" Customerg",
+  "segment": [
+   "UK charities with their own data centre"
+  ],
+  "trigger": "servers reaching end-of-life",
+  "measure": "time to fail over in a disaster recovery test",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customerg cut disaster recovery times from days to hours.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of IT infrastructure"
+ },
+ "Seller 08": {
+  "sector": "telecom",
+  "sector_words": "telecom",
+  "name": "Sellerh",
+  "description": "Sellerh is a global IoT connectivity platform: one IoT SIM for 680+ networks in 180+ countries, with central SIM management.",
+  "problem": "SIMs from a well-known mobile operator failed to overcome coverage gaps, and resolving connectivity issues took 1 to 2 weeks.",
+  "companies": "companies with fleets of connected devices",
+  "buyers": "IoT product teams at companies with fleets of connected devices",
+  "category": "IoT connectivity platform",
+  "alternatives": [
+   "SIMs from a mobile network operator",
+   "roaming contracts in each country"
+  ],
+  "weaknesses": "SIMs from a mobile network operator: lack of network transparency, a black box; Roaming contracts in each country: bill shocks and lock-in",
+  "strengths": "Devices switch to the strongest network, irrespective of carrier lock-ins; Network logs for each device without installing anything on it; No charge for inactive SIMs",
+  "outcome": "launch in new countries with the same SIM and setup",
+  "capability": "see network logs for each device and switch networks remotely",
+  "results": "Clienth scaled its fleet in Norway by approximately 200%",
+  "segments": [
+   "Logistics and container tracking",
+   "Smart cities and infrastructure",
+   "Payment terminals"
+  ],
+  "customers": "Customerh, Clienth, Accounth",
+  "need": "fix connectivity issues without waiting on support",
+  "benefit": "catch issues before they become outages",
+  "positioning": "Grow your fleet without the telecom maze",
+  "current_message": "Regain control of your fleet with global IoT connectivity",
+  "feedback": "\"This level of insight is invaluable as it allows us to maintain control over our technology stack and avoid the black box scenario typical with other providers.\" Clienth",
+  "segment": [
+   "makers of water level sensors"
+  ],
+  "trigger": "launch in a new country",
+  "measure": "time to resolve a connectivity issue",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Clienth scaled its fleet in Norway by approximately 200%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "CTO"
+ },
+ "Seller 09": {
+  "sector": "ai_native",
+  "sector_words": "AI native",
+  "name": "Selleri",
+  "description": "Selleri Translator is the AI-first translation platform. Every team can access fast, high-quality translations in over 100 languages.",
+  "problem": "Teams are held back by legacy tools or processes for translation, and post-editing costs time and money.",
+  "companies": "business teams and individuals who work in several languages",
+  "buyers": "communication and localization teams at international companies",
+  "category": "AI translation platform",
+  "alternatives": [
+   "outside translation agencies",
+   "legacy translation tools"
+  ],
+  "weaknesses": "Legacy translation tools: hold teams back",
+  "strengths": "Glossaries, style guides and translation memory across languages; Translates entire documents and keeps the original formatting; Certified security with audit logs and SSO",
+  "outcome": "reduce turnaround time on translations",
+  "capability": "enforce your own terminology, style and tone across translations",
+  "results": "Customeri cut translation time by 60%; Clienti saved $150K annually",
+  "segments": [
+   "Legal teams",
+   "Manufacturing companies",
+   "Individual professionals"
+  ],
+  "customers": "more than 200,000 business teams and millions of individuals worldwide",
+  "need": "translate documents without sending them to an agency",
+  "benefit": "get accurate translations in minutes",
+  "positioning": "Scale global growth with the AI-first translation platform",
+  "current_message": "Translate at the speed of modern business",
+  "segment": [
+   "law firms that work in several languages"
+  ],
+  "trigger": "expansion into a new market",
+  "measure": "translation turnaround time",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customeri cut translation time by 60%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of localization"
+ },
+ "Seller 10": {
+  "sector": "vertical_saas",
+  "sector_words": "vertical SaaS",
+  "name": "SellerJ",
+  "description": "SellerJ gives commercial contractors one place to dispatch, track, close out, and bill, from emergency calls to planned maintenance.",
+  "problem": "Too many contractors finish a job and chase paperwork for days.",
+  "companies": "commercial contractors",
+  "buyers": "commercial HVAC, electrical and plumbing contractors",
+  "category": "commercial contractor management software",
+  "alternatives": [
+   "paper job folders",
+   "software made for residential contractors"
+  ],
+  "weaknesses": "Paper job folders: if something was not on the original ticket, that information is gone; Software made for residential contractors: retrofitted for commercial work",
+  "strengths": "Built from day one for commercial work; Service, projects and invoicing in one system; AI that flags unbilled work",
+  "outcome": "get paid as fast as your crews work",
+  "capability": "keep time tracking, procurement, and invoicing moving in real time",
+  "results": "Customerj: 50% less time to create and schedule a job, 30% growth in revenue",
+  "segments": [
+   "Commercial HVAC contractors",
+   "Commercial electrical contractors",
+   "Fire protection contractors"
+  ],
+  "customers": "1,500+ commercial contractors across North America; Customerj with 83 employees and 63 service trucks",
+  "need": "stop chasing paperwork after a job is finished",
+  "benefit": "get invoices out the door faster",
+  "positioning": "Mission control for commercial contractors",
+  "current_message": "More jobs. More margin. Less chaos.",
+  "feedback": "\"We've cut down in our receivables from about 120 days to 30 days on average.\"",
+  "segment": [
+   "commercial HVAC contractors"
+  ],
+  "trigger": "more service work without more office staff",
+  "measure": "time to create a job and get it scheduled",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customerj reduced the time to create a job and get it scheduled by 50%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "service manager"
+ },
+ "Seller 11": {
+  "sector": "ai_native",
+  "sector_words": "AI native",
+  "name": "Sellerk",
+  "description": "Sellerk finds the accounts worth pursuing, writes the emails, and dials the prospects most likely to pick up.",
+  "problem": "Teams were manually dialing. There was no smart way to outbound.",
+  "companies": "B2B software companies with outbound sales teams",
+  "buyers": "sales development teams at B2B software companies",
+  "category": "AI sales platform",
+  "alternatives": [
+   "manual dialing",
+   "a stack of separate sales tools"
+  ],
+  "weaknesses": "Manual dialing: a black box with limited velocity; A stack of separate sales tools: duplicate records and two systems to clean up",
+  "strengths": "Parallel dialing connects reps only when a person answers; Writes back to Crmk or Clientk with no duplicate records; Live in 3-4 weeks",
+  "outcome": "book more meetings per rep",
+  "capability": "rank accounts by buying signals and connect reps only when a person picks up",
+  "results": "Customerk saw a 32% increase in dials and a 25% increase in total conversations; Clientk saw 67% more meetings",
+  "segments": [
+   "Cybersecurity vendors",
+   "HR software companies",
+   "Developer tool companies"
+  ],
+  "customers": "Customerk, Clientk, Accountk, Buyerk",
+  "need": "reach the right buyers without hours of manual dialing",
+  "benefit": "book more meetings",
+  "positioning": "Revenue infrastructure for reps and agents",
+  "current_message": "Put revenue agents to work across every motion.",
+  "feedback": "\"Sellerk has shifted our culture. It's a morale booster that has leveled the playing field for our remote and hybrid teams.\" Senior Director, BDR",
+  "segment": [
+   "B2B software companies with an SDR team"
+  ],
+  "trigger": "a higher pipeline target with the same headcount",
+  "measure": "conversations per rep per week",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customerk saw a 25% increase in total conversations.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of sales development"
+ },
+ "Seller 12": {
+  "sector": "logistics_tech",
+  "sector_words": "logistics tech",
+  "name": "Sellerl",
+  "description": "Sellerl's warehouse management solution covers all aspects of warehouse operations, from inventory management to efficient order fulfillment.",
+  "problem": "Heavy reliance on manual processes across inbound, picking, packing, and shipping resulted in slower processing time and a higher risk of human error.",
+  "companies": "third-party logistics providers",
+  "buyers": "warehouse operations teams at third-party logistics providers",
+  "category": "warehouse management software",
+  "alternatives": [
+   "manual warehouse processes",
+   "disconnected legacy systems"
+  ],
+  "weaknesses": "Manual warehouse processes: slower processing and mis-picks; Disconnected legacy systems: clients cannot see their inventory in real time",
+  "strengths": "Barcode-driven picking and packing; Marketplaces connected into one environment; Real-time inventory visibility for every client",
+  "outcome": "ship more orders without more errors",
+  "capability": "connect warehouses, marketplaces and carriers in one system with real-time inventory",
+  "results": "Customerl went from 1 to 4 warehouses in 6 months and improved turnaround time by 20% to 25%",
+  "segments": [
+   "Third-party logistics providers",
+   "E-commerce brands",
+   "Retailers with several warehouses"
+  ],
+  "customers": "Clientl in Malaysia; Customerl Shipping, a logistics company in Dubai with operations across 25 countries",
+  "need": "scale to more warehouses without more manual work",
+  "benefit": "fulfil orders faster with fewer errors",
+  "positioning": "Run your warehouse network at peak efficiency",
+  "current_message": "Success starts with the right infrastructure",
+  "segment": [
+   "third-party logistics providers in Southeast Asia"
+  ],
+  "trigger": "opening another warehouse",
+  "measure": "order turnaround time",
+  "proof": {
+   "kind": "customer_result",
+   "result": "Customerl improved turnaround time by 20% to 25%.",
+   "source": "https://example.com/customer-result"
+  },
+  "champion": "head of warehouse operations"
+ }
+}

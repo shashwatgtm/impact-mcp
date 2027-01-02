@@ -52,7 +52,12 @@ export type Invoke = (name: string, args: Record<string, unknown>) => Promise<{
 }>;
 export declare function containsFigure(s: string): boolean;
 export declare const reviewReceipt: (brief: SegmentBrief) => string;
-export declare function runSegmentMessage(input: unknown, invoke: Invoke): Promise<{
+/** The wording rules of the other tools, so a capability or outcome that is an action never follows "offers" or "can" as a noun. */
+export type Words = {
+    diffSentence(product: string, capability: string): string;
+    inf(outcome: string): string;
+};
+export declare function runSegmentMessage(input: unknown, invoke: Invoke, words?: Words): Promise<{
     content: {
         type: string;
         text: string;

@@ -1,16 +1,33 @@
+import { firstClause, nameBeforeVerb } from './first-words.ts';
 type Input = Record<string, unknown>;
 type Reading = {meaning: string; evidence: string; roles: string[]; heldRoles?: string[]};
 // Inputs pass the shared escaping boundary before this helper. Keep long passages
 // in the main report rather than truncating a potentially escaped sequence.
-const label=(value:unknown,fallback:string):string=>typeof value==='string'&&value.trim().length>0&&value.trim().length<=90&&!/[\r\n;,]|\.\s|page claim|page claiming|\b(?:run on|rely on|use|trust|choose) it\b/i.test(value)?value.trim():fallback;
-const names=(value:unknown,fallback:string):string=>{const values=Array.isArray(value)?value.map(x=>label(x,'')).filter(Boolean):[];const text=[...new Set(values)].join(', ');return text&&text.length<=180?text:fallback;};
+// A text with no short complete clause gives MISSING: the line that needs it is left out, so no stand-in words reach the reader.
+const MISSING='\u0000';
+const fits=(text:string):boolean=>text.length<=90&&!/[\r\n;,]|\.\s|page claim|page claiming|\b(?:run on|rely on|use|trust|choose) it\b/i.test(text);
+const label=(value:unknown,absent=MISSING):string=>{
+ if(typeof value!=='string'||!value.trim())return absent;
+ const text=value.trim();
+ return fits(text)?text:/page claim|\b(?:run on|rely on|use|trust|choose) it\b/i.test(text)?MISSING:firstClause(text,120)||MISSING;
+};
+// A description that is a sentence of its own cannot stand in the middle of ours, so its name is used.
+const productOf=(a:Input):string=>{
+ const given=a.product_name??a.company_name;
+ if(typeof given==='string'&&given.trim()&&given.trim().length<=60)return given.trim();
+ const text=a.product_description??a.your_product??a.product_category??a.category;
+ return typeof text==='string'&&nameBeforeVerb(text)||label(text,'the product');
+};
+const complete=(line:string):boolean=>!line.includes(MISSING);
+const sentences=(text:string):string=>text.split(/(?<=\.)\s+(?=[A-Z])/).filter(complete).join(' ');
+const names=(value:unknown,fallback:string):string=>{const values=Array.isArray(value)?value.map(x=>label(x,'')).filter(x=>x&&x!==MISSING):[];const text=[...new Set(values)].join(', ');return text&&text.length<=180?text:fallback;};
 const percent=(value:unknown,fallback:string):string=>typeof value==='number'&&Number.isFinite(value)?`${(value>0&&value<0.1?'under 0.1':value.toLocaleString('en-US',{maximumFractionDigits:1}))}%`:fallback;
 export function impactReading(name:string,a:Input):Reading|undefined {
  let reading:Reading|undefined;
- const product=label(a.product_description??a.your_product??a.product_category??a.category,'the supplied product');
- const buyer=label(a.target_customer??a.target_company_type,'the proposed buyer');
+ const product=productOf(a);
+ const buyer=label(a.target_customer??a.target_company_type,'the buyer');
  if(name==='impact_get_framework'){
-  const sector=label(a.sector,'the supplied sector');
+  const sector=label(a.sector,'the sector');
   reading={meaning:`The IMPACT steps are an evidence collection method for ${sector}, not a completed positioning decision. No buyer interview or alternative comparison is supplied by selecting a sector.`,evidence:'a confirmed buyer problem, the alternative used today and a comparable observed outcome',roles:[
    `Founder: choose one buyer problem in ${sector} to investigate before selecting a position; write down what a contrary interview would show.`,
    `CEO: name an evidence owner for the ${sector} review before assigning a delivery date; agree what would stop a market commitment.`,
@@ -20,7 +37,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_identify_champions'){
-  const problem=label(a.problem_solved,'the stated problem'),price=label(a.price_point,'the unstated price');
+  const problem=label(a.problem_solved),price=label(a.price_point,'the price');
   reading={meaning:`The suggested contacts for ${product} at ${buyer} are role hypotheses. A title does not confirm that its holder experiences the problem, supports the purchase or controls ${price}.`,evidence:'direct confirmation of the problem, willingness to make an introduction and the actual approval path',roles:[
    `Founder: ask a person at ${buyer} to confirm the reported problem, "${problem}", before endorsing the champion shortlist.`,
    `CEO: confirm who may approve ${price} at ${buyer} before promising commercial terms; record the approval evidence rather than inferring authority from a title.`,
@@ -30,7 +47,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_map_alternatives'){
-  const alternatives=names(a.competitors,'the listed alternatives'),strength=label(a.your_strengths,'the supplied strength claim');
+  const alternatives=names(a.competitors,'the listed alternatives'),strength=label(a.your_strengths);
   reading={meaning:`The map compares supplied descriptions of ${product} with ${alternatives}. A reported weakness or strength is not a measured comparison or proof that a buyer prefers the product.`,evidence:'the buyer chosen criterion, comparable observations for each alternative and a result that could contradict the claimed advantage',roles:[
    `Founder: ask a buyer which of ${alternatives} they would actually choose before accepting the map; include doing nothing if the buyer names it.`,
    `CEO: agree the cost and acceptance condition for testing ${product} against the buyer's current alternative before funding a switch.`,
@@ -40,7 +57,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_pinpoint_value'){
-  const outcome=label(a.key_outcome,'the proposed outcome'),capability=label(a.unique_capability,'the stated capability');
+  const outcome=label(a.key_outcome),capability=label(a.unique_capability);
   reading={meaning:`The value statement links "${outcome}" to ${buyer}. The supplied observations do not on their own prove that the capability described as "${capability}" caused that outcome.`,evidence:'the original baseline and later measurement, a matching period and scope, contrary cases and limits on attribution',roles:[
    `Founder: ask ${buyer} whether "${outcome}" changes a purchase decision before making it the central value claim.`,
    `CEO: ask the evidence owner to check the cost of delivering the capability described as "${capability}" before committing the business to the claimed benefit.`,
@@ -50,7 +67,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_anchor_market'){
-  const segments=names(a.potential_segments,'the proposed segments'),price=label(a.average_deal_size,'the unstated deal value'),cycle=label(a.sales_cycle,'the unstated sales cycle'),fit=percent(a.percent_matching_icp,'the displayed fit assumption'),share=percent(a.year_one_share_percent,'the displayed share assumption');
+  const segments=names(a.potential_segments,'the proposed segments'),price=label(a.average_deal_size,'the deal value'),cycle=label(a.sales_cycle,'the sales cycle'),fit=percent(a.percent_matching_icp,'the assumed fit rate'),share=percent(a.year_one_share_percent,'the assumed share');
   reading={meaning:`The comparison of ${segments} applies the supplied account and commercial assumptions. Missing counts are unknown, and a high score is not proof of demand or the ability to win ${share}.`,evidence:'dated account counts for each segment, observed prices and buying cycles, a checked fit sample and sales and delivery capacity',roles:[
    `Founder: verify the boundary and account source for each of ${segments} before accepting the beachhead; keep any missing count unknown.`,
    `CEO: ask sales and delivery whether they can win and serve the assumed ${share} within the planning period before funding ${product}.`,
@@ -60,7 +77,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_craft_message'){
-  const need=label(a.customer_need,'the stated need'),benefit=label(a.key_benefit,'the proposed benefit'),difference=label(a.differentiation,'the proposed difference');
+  const need=label(a.customer_need),benefit=label(a.key_benefit),difference=label(a.differentiation);
   reading={meaning:`The message is a draft for ${buyer} about "${need}". Wording a benefit clearly does not establish that "${benefit}" happens or that the proposed difference is proved.`,evidence:'buyer recognition of the problem, observed outcomes and a fair comparison with the alternative the buyer uses',roles:[
    `Founder: ask ${buyer} whether "${need}" is the problem they would pay to solve before accepting the message.`,
    `CEO: name who can approve evidence for "${benefit}" before committing the company to that claim.`,
@@ -70,7 +87,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_translate_execution'){
-  const benefit=label(a.key_benefit,'the proposed benefit');
+  const benefit=label(a.key_benefit);
   reading={meaning:`The channel drafts adapt the supplied positioning for ${buyer}. Repeating "${benefit}" in several formats does not add evidence that it is true.`,evidence:'a source for each claim, agreement on the buyer decision and a successful check of the proposed reader action',roles:[
    `Founder: compare the channel drafts with the original positioning for ${buyer} before approving them; remove any stronger promise introduced by adaptation.`,
    `CEO: confirm the delivery owner and acceptance condition behind "${benefit}" before authorizing the offer.`,
@@ -80,7 +97,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(name==='impact_full_audit'){
-  const alternatives=names(a.competitors,'the listed alternatives'),difference=label(a.key_differentiation,'the proposed difference');
+  const alternatives=names(a.competitors,'the listed alternatives'),difference=label(a.key_differentiation);
   reading={meaning:`The audit reviews the completeness of the supplied position for ${product} and ${buyer}. Its score does not prove that "${difference}" wins against ${alternatives}.`,evidence:'contrary buyer interviews, a comparison with the real alternative and measured outcomes within the claim scope',roles:[
    `Founder: ask ${buyer} which part of the proposed position they reject before approving it; use the objection to choose the next evidence check.`,
    `CEO: name the owner of the weakest evidence gap for ${product} before funding the next positioning decision; a completeness score is not approval to scale.`,
@@ -90,7 +107,7 @@ export function impactReading(name:string,a:Input):Reading|undefined {
   ]};
  }
  if(reading){
-  const claim=label(a.key_benefit??a.key_outcome??a.your_strengths??a.key_differentiation,'the unsupported claim');
+  const claim=label(a.key_benefit??a.key_outcome??a.your_strengths??a.key_differentiation);
   reading.heldRoles=[
    `Founder: keep "${claim}" as a hypothesis for ${buyer}; ask what observation would disprove it before endorsing it.`,
    `CEO: hold external use of "${claim}" until the evidence owner confirms its source, scope and approval.`,
@@ -99,5 +116,5 @@ export function impactReading(name:string,a:Input):Reading|undefined {
    `Demand generation head: keep "${claim}" out of distribution to ${buyer} until the evidence and permission checks pass.`,
   ];
  }
- return reading;
+ return reading&&{...reading,meaning:sentences(reading.meaning),roles:reading.roles.filter(complete),heldRoles:reading.heldRoles?.filter(complete)};
 }

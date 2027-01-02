@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.reviewReceipt = exports.segmentMessageDefinition = exports.SEGMENT_MESSAGE_TOOL = void 0;
 exports.containsFigure = containsFigure;
 exports.runSegmentMessage = runSegmentMessage;
+const first_words_ts_1 = require("./first-words.js");
 const node_crypto_1 = require("node:crypto");
 const chain_inputs_ts_1 = require("./chain-inputs.js");
 const software_policy_ts_1 = require("./software-policy.js");
@@ -100,7 +101,8 @@ function questions(b) {
 function firstSections(gaps, statusQuo) {
     return `# Build our message for this segment\n\n## Proof gaps\n\n${gaps.map(x => `- ${x}`).join('\n')}\n\n## Questions about the current approach\n\n${statusQuo.map(x => `- ${x}`).join('\n')}\n`;
 }
-async function runSegmentMessage(input, invoke) {
+const plainWords = { diffSentence: (p, c) => `${p} offers ${c}`, inf: o => o.charAt(0).toLowerCase() + o.slice(1) };
+async function runSegmentMessage(input, invoke, words = plainWords) {
     const segments = input?.brief?.segments;
     if (Array.isArray(segments) && (segments.length !== 1 ||
         (typeof segments[0] === 'string' && /[;\r\n\u2028\u2029]/.test(segments[0]))))
@@ -140,9 +142,11 @@ async function runSegmentMessage(input, invoke) {
     if (a.stage === 'map') {
         if (a.choices || a.review_receipt)
             return fail('Run the map without choices first. Confirm your choices after reading both maps.');
+        // The alternatives tool reads the name from the product text, so the text has to open with it.
+        const productText = (0, first_words_ts_1.nameBeforeVerb)(b.product_description) ? b.product_description : `${b.product}: ${b.product_description}`;
         // Independent tool calls are started side by side, without feeding either output into the other.
         const championArgs = { company_name: b.product, product_description: b.product_description, problem_solved: b.problem, target_company_type: b.segments[0], ...sectorArgs };
-        const alternativeArgs = { your_product: b.product_description, category: b.category, competitors: alternatives, competitor_weaknesses: b.weak_points, your_strengths: b.capability, ...sectorArgs };
+        const alternativeArgs = { your_product: productText, category: b.category, competitors: alternatives, competitor_weaknesses: b.weak_points, your_strengths: b.capability, ...sectorArgs };
         const [champion, alternative] = await Promise.all([invoke('impact_identify_champions', championArgs), invoke('impact_map_alternatives', alternativeArgs)]);
         if (champion.isError || alternative.isError)
             return fail(prefix + '\nThe map needs complete inputs.\n' + responseText(champion) + '\n' + responseText(alternative));
@@ -198,9 +202,9 @@ async function runSegmentMessage(input, invoke) {
     const label = proof.real ? 'Value hypothesis, check against the supplied customer result' : 'Unproved hypothesis';
     const draftLines = [
         ...(workshopClaim ? [workshopClaim] : []),
-        `${product} offers ${capability}, so ${target} can ${outcome.charAt(0).toLowerCase() + outcome.slice(1)}.`,
-        `${product} helps ${target} ${outcome.charAt(0).toLowerCase() + outcome.slice(1)}.`,
-        `${product} offers ${capability}. Compare this with ${alternativeName} before claiming a difference.`,
+        `${words.diffSentence(product, capability)}, so ${target} can ${words.inf(outcome)}.`,
+        `${product} helps ${target} ${words.inf(outcome)}.`,
+        `${words.diffSentence(product, capability)}. Compare this with ${alternativeName} before claiming a difference.`,
     ];
     const buyer_lines = draftLines.map(line => `${label}: ${line}`);
     if (!proof.real && buyer_lines.some(containsFigure))

@@ -33,6 +33,7 @@ const echo_layer_ts_1 = require("./echo-layer.js");
 const pricing_lines_ts_1 = require("./pricing-lines.js");
 const anchor_sizing_ts_1 = require("./anchor-sizing.js");
 const reader_actions_ts_1 = require("./reader-actions.js");
+const first_words_ts_1 = require("./first-words.js");
 const verticals_ts_1 = require("./verticals.js");
 const software_policy_ts_1 = require("./software-policy.js");
 const verticals_ts_2 = require("./verticals.js");
@@ -635,6 +636,8 @@ const NOUNISH = new Set(('fewer more less faster slower lower higher better shor
     'slow long high low poor rising growing failed missed fragmented uneven inconsistent unclear hidden thin weak limited rigid heavy costly expensive falling ' +
     'lost wasted duplicate siloed scattered outdated legacy unreliable unpredictable delayed incomplete inaccurate stale noisy overloaded overdue repeated ' +
     'constant endless frequent sudden unplanned top key main core better best new old own').split(/\s+/).filter(Boolean));
+// Words that are a verb only when an object follows: "map suppliers onto a network" and "book more meetings" are actions, "map data" and "book value" are not.
+const OBJECT_VERB = /^(?:(?:enforce|fulfill?|focus on)\s+\S|(?:map|book)\s+(?:(?:more|fewer|every|each|all|a|an|the|your|their|its)\s|[a-z-]+[^s\W]s\s+(?:on|onto|to|into|against|across|as|in|with|for|from)\s))/i;
 function thirdBase(w) {
     if (!/s$/.test(w) || w.length < 3)
         return null;
@@ -649,6 +652,8 @@ function kindOf(phrase) {
     if (!w0)
         return 'other';
     const rest = w0.startsWith('re-') ? w0.slice(3) : null;
+    if (OBJECT_VERB.test(phrase.trim()))
+        return 'base';
     if (BASE_VERBS.has(w0) || (rest !== null && RE_BASES.has(rest)))
         return 'base';
     // Run 20 round 1: "plan routes faster, keep every delivery promise and close every invoice": a verb that can also be a noun (plan, route, book)
@@ -1071,7 +1076,7 @@ function leadPhrase(t) {
     const n = out.split(/\s+/).length;
     return n >= 2 && n <= 12 ? out : firstWords(x, 6);
 }
-const STATUS_QUO = /spreadsheet|manual|in-house|in house|status quo|do nothing|internal|home-?grown|excel|e-?mail|whatsapp|phone|hiring|\bdiy\b|existing (?:tool|process|team)|periodic|current (?:provider|process|team)|incumbent/i;
+const STATUS_QUO = /spreadsheet|manual|in-house|in house|status quo|do(?:ing)? nothing|internal|home-?grown|excel|e-?mail|whatsapp|phone|hiring|\bdiy\b|existing (?:tool|process|team)|periodic|current (?:provider|process|team)|incumbent/i;
 function committeeParts(v) {
     const strip = (s) => s.replace(/^(the|a|an)\s+/i, '').trim();
     let signer = '';
@@ -1237,7 +1242,7 @@ const MODEL_NOTES = {
     investment: { cta: ['Request a meeting', 'Ask for the strategy documents'], commercial: 'mandate size, fees, reporting and risk limits', cost: null,
         proofTiers: ['Regulatory registrations and audits you hold, and independent verification of how you report', 'The documented investment process, the risk limits and how the portfolio is reported; performance figures only with the disclosures your compliance team requires', 'Social proof: client references with consent'],
         assets: 'strategy document, a reporting sample and a due-diligence pack' },
-    unknown: { cta: ['Get a demo or talk to us', 'See a case study'], commercial: 'term, scope and price', cost: null,
+    unknown: { cta: ['Get a demo', 'See a case study'], commercial: 'term, scope and price', cost: null,
         proofTiers: ['Certifications, awards or analyst mentions you actually hold', 'Results against the alternatives, integrations and live proof', 'Case studies and references with consent'],
         assets: 'hero section, sales deck and case study' },
 };
@@ -1725,7 +1730,7 @@ ${sectorLine(v)}${longNote(args.product_description, problem, args.target_compan
 
 ### ${confirmedChampion ? 'Confirmed champion' : 'Primary Champion (Role hypothesis, unconfirmed)'}
 **Most Likely Role**: ${capFirst(primaryChampion.role)}${inferredNote}
-${fn ? `Sentence read for the team: ${givenFn ? targetType : problem}.` : ''}
+${fn ? `Sentence read for the team: ${(givenFn ? targetType : problem).replace(/(?:\\?[.])+$/, '')}.` : ''}
 
 **Why This Role**:
 - Owns the problem: ${primaryChampion.pain}
@@ -1865,7 +1870,7 @@ ${SUGGESTED}
             const v = rc.v;
             const lz = lensOf(v, args.your_product, args.category, args.competitor_weaknesses);
             const nsw = (t) => (rc.model === 'saas' || rc.model === null ? t : (0, rw_impact_ts_1.noSeatWords)(t));
-            const vendors = named.filter((c) => !STATUS_QUO.test(nameOf(c)) && nameOf(c).toLowerCase() !== 'status quo' && nameOf(c).toLowerCase() !== 'do nothing');
+            const vendors = named.filter((c) => !STATUS_QUO.test(nameOf(c)) && nameOf(c).toLowerCase() !== 'status quo');
             const statusQuo = named.filter((c) => !vendors.includes(c));
             // A weakness typed as two clauses ("A, and B") is split in two when each half belongs to a different alternative by meaning.
             const altOf = (t) => { let b = null; let bn = 1; let tie = false; for (const c of named) {
@@ -1898,7 +1903,7 @@ ${SUGGESTED}
                 }
             }
             // A weakness about doing the work by hand fits the one status-quo option you listed, when you listed exactly one.
-            const sqOnly = named.filter((c) => STATUS_QUO.test(nameOf(c)) && nameOf(c).toLowerCase() !== 'do nothing');
+            const sqOnly = named.filter((c) => STATUS_QUO.test(nameOf(c)) && !/^do(?:ing)? nothing$/i.test(nameOf(c)));
             if (sqOnly.length === 1)
                 for (const [wi, w] of weaknessItems.entries())
                     if (!used.has(wi) && /\b(?:by hand|spreadsheets?|in-house|paper|excel)\b/i.test(w)) {
@@ -2586,7 +2591,7 @@ ${sharpen0 ? `\n---\n\n## To sharpen this\n\n${sharpen0}\n` : ''}`;
             const c = v ? committeeParts(v) : null;
             // Run 22 rewrite: from here down the answer is a finished analysis. The scores, the presets and the sizing arithmetic are unchanged (D80, D94); what is new is a plain
             // verdict first, the user's own inputs used segment by segment, and one closing list of what is missing.
-            const prodName = (0, rw_impact_ts_1.brandName)(args.product_description, (0, rw_impact_ts_1.plainName)(args.product_description, runningName(args.product_description.replace(/\s*\([^)]*\)/g, '').trim()))) || 'Your product';
+            const prodName = (0, rw_impact_ts_1.brandName)(args.product_description, (0, rw_impact_ts_1.plainName)(args.product_description, runningName(args.product_description.replace(/\s*\([^)]*\)/g, '').trim()))) || 'your product';
             const prodText = args.product_description.trim().length <= 400 ? args.product_description.trim() : (0, rw_impact_ts_1.clip)(args.product_description, 300);
             const ccText = (args.current_customers || '').trim();
             const ccStems = contentStems(ccText);
@@ -2991,8 +2996,13 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             })();
             // the problem up to a whole clause (used by the question of Variation A and by the not-now objection)
             const needClean = needFirst ? clean(needFirst) : '';
-            const needLeadQ = needClean ? (0, rw_impact2_ts_1.leadClause)(needClean, 130, true) || (needClean.length <= 170 ? needClean : (0, rw_impact2_ts_1.leadClause)(needClean, 240, true) || (0, rw_impact_ts_1.clip)(needClean, 90)) : '';
-            const needShape = needFirst ? (0, rw_impact2_ts_1.shapeOf)(needFirst, kit) : 'np';
+            const leadCut = needClean ? (0, rw_impact2_ts_1.leadClause)(needClean, 130, true) : '';
+            // "inbound, picking, packing" before ", and shipping" is half a list
+            const halfList = !!leadCut && needClean.length <= 170 && /,\s+\S+$/.test(leadCut) && /^,?\s+(?:and|or)\s/.test(needClean.slice(leadCut.length));
+            const needLeadQ = needClean ? (halfList ? '' : leadCut) || (needClean.length <= 170 ? needClean : (0, rw_impact2_ts_1.leadClause)(needClean, 240, true) || (0, rw_impact_ts_1.clip)(needClean, 90)) : '';
+            const needShape = needFirst ? (0, rw_impact2_ts_1.needShapeOf)(needFirst, kit) : 'np';
+            // a wish ("fix issues without waiting") is not what the buyer does today, so it is asked as a need
+            const needTo = needFirst && (0, rw_impact2_ts_1.isPain)(needFirst) ? '' : 'need to ';
             const needLc = needFirst ? kit.lowerFirst(clean(needFirst)) : '';
             const needBare = needShape === 'verb' ? (0, rw_impact2_ts_1.baseForm)(needFirst, kit) : '';
             const altBack = alt ? (alt.kind === 'activity' ? alt.label : alt.kind === 'name' ? `relying on ${alt.label}` : `living with ${alt.label}`) : '';
@@ -3102,7 +3112,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             if (tagAud.split(/\s+/).length <= 7)
                 tags.push(`| **Audience** | "Built for ${tagAud}" | Targeting |`);
             if (needPcs.length && needShape === 'verb' && needLc.split(/\s+/).length <= 10)
-                tags.push(`| **Problem** | "Do you ${needBare}?" | Attention |`);
+                tags.push(`| **Problem** | "Do you ${needTo}${needBare}?" | Attention |`);
             // The difference as a short clause, for the places where the statement already holds the whole sentence.
             const diffLeadSrc = (0, rw_impact2_ts_1.leadClause)(diffShortSrc) || (diffShortSrc.length > 110 ? (0, rw_impact_ts_1.clip)(diffShortSrc, 90) : null);
             const diffLead = diffLeadSrc ? gateClaim(diffItems[0], (0, rw_impact2_ts_1.differenceSentence)(PC, diffLeadSrc, kit, diffSentence)) : '';
@@ -3149,7 +3159,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
             const optA = (() => {
                 if (!needPcs.length || !(benefitClause || clauseLead) || !(startsWithP(diffMain) || startsWithP(diffLead)) || /^\[/.test(diffMain))
                     return null;
-                const needIf = needShape === 'verb' ? `you ${needBare}` : needShape === 'gerund' || needShape === 'noun' ? `you struggle with ${needLc}` : '';
+                const needIf = needShape === 'verb' ? `you ${needTo}${needBare}` : needShape === 'gerund' || needShape === 'noun' ? `you struggle with ${needLc}` : '';
                 if (!needIf || needLc.split(/\s+/).length > 22)
                     return null;
                 const pred = productMidSentence(plain(diffLead || diffMain), P).replace(/\.$/, '');
@@ -3193,7 +3203,7 @@ ${vocabShown.length >= 2 ? `Words this sector's buyers use, to check your wordin
                 // the question ends on a whole clause of the problem: the first clause boundary in reach, else the whole text when it is not long, else the next boundary
                 const needLead = needLeadQ;
                 const leadBare = needShape === 'verb' ? (0, rw_impact2_ts_1.baseForm)(needLead, kit) : '';
-                const ask = needShape === 'verb' ? `Do you ${leadBare}?` : needShape === 'gerund' || needShape === 'noun' ? `Are you struggling with ${kit.lowerFirst(needLead)}?` : `Does this sound familiar: ${kit.lowerFirst(needLead)}?`;
+                const ask = needShape === 'verb' ? `Do you ${needTo}${leadBare}?` : needShape === 'gerund' || needShape === 'noun' ? `Are you struggling with ${kit.lowerFirst(needLead)}?` : `Does this sound familiar: ${kit.lowerFirst(needLead)}?`;
                 const answer = headVerb ? fresh(`${capFirst(bareHead)} with ${P}.`, `${PC} can help you ${bareHead}.`) : B.headline && headShape !== 'clause' ? fresh(`${capFirst(kit.lowerFirst(clean(B.headline)))}, with ${P}.`, `With ${P}: ${kit.lowerFirst(clean(B.headline))}.`) : fresh(plain(diffLead || diffMain), `The difference in one line: ${plain(diffLead || diffMain)}`);
                 return `${ask} ${answer}`;
             })();
@@ -3936,6 +3946,45 @@ ${SUGGESTED}
                     taglines.push(`"${capFirst(fw)}"`);
             }
             const visibleTaglines = taglines.map((t) => (SUPERLATIVE.test(t) && !/Only if true/.test(t) ? `[Only if true and provable: ${t}]` : t)).filter((t) => { const w = t.replace(/^\[Only if true and provable: |\]$/g, '').replace(/^"|"$/g, '').split(/\s+/); return w.length <= 9 && !/^(?:combined|made|built|based|layered|powered)$/i.test(w[w.length - 1]); });
+            // One sentence a seller can paste, from the same fields. What still needs a check stands below it, never inside it.
+            const buyerWords = mid(noNotes(args.target_customer).length <= 90 ? noNotes(args.target_customer) : shortAudience(args.target_customer));
+            const shortDescription = (0, text_signals_ts_1.claimRisk)(args.product_description).hold ? '' : (0, first_words_ts_1.firstClause)(args.product_description, FRAME_AT);
+            const whatItIs = (() => {
+                if (!shortDescription)
+                    return '';
+                if ((0, first_words_ts_1.nameBeforeVerb)(shortDescription) || shortDescription.startsWith(`${company}'s `))
+                    return shortDescription;
+                const words = shortDescription.toLowerCase().startsWith(`${company.toLowerCase()} `) ? shortDescription.slice(company.length + 1) : shortDescription;
+                if (['base', 'third'].includes(kindOf(words)))
+                    return diffSentence(company, words);
+                const thing = /^(?:the|an?)\s/i.test(words) || !/\b(?:platform|tool|system|app|service|suite|solution|product|network|marketplace|engine|company|provider|agency|assistant|partner)$/i.test(words.split(/\s(?:for|that|which|with|by|of|to|in|from)\s/)[0]) ? mid(words) : `${aOrAn(words)} ${mid(words)}`;
+                return `${company} is ${thing}`;
+            })();
+            const differenceWords = differentiation && !(0, text_signals_ts_1.claimRisk)(differentiation).hold ? (0, first_words_ts_1.firstClause)(differentiation, 170) : '';
+            const itDoes = differenceWords ? (0, rw_impact2_ts_1.differenceSentence)('It', differenceWords, { kindOf, lowerFirst, toBaseVerb, capFirst, mid, noNotes, shortAud: shortAudience }, diffSentence).replace(/\.$/, '') : '';
+            // "Named reviewer resolves exceptions" is a sentence of its own and cannot follow "it offers".
+            const before = differenceWords.toLowerCase().split(/\s+(?:that|which|who|for|with|to|of|in|on)\s/)[0].split(/\s+/).slice(1, 5);
+            const ownSentence = /^It offers /.test(itDoes) && before.some((w) => thirdBase(w) !== null);
+            const gated = !!itDoes && gateClaim(differentiation, itDoes) !== itDoes; // a superlative stays below, with its caution
+            const rivals = joinList(givenCompetitors.slice(0, 3).map((c) => labelOf(c)), 'or');
+            const differencePart = !itDoes || gated ? ''
+                : /^It [a-z]/.test(itDoes) && !ownSentence ? `${rivals ? `unlike ${rivals}, ` : ''}${whatItIs ? 'it' : company}${itDoes.slice(2)}`
+                    : `what sets it apart${rivals ? ` from ${rivals}` : ''}: ${lowerFirst(differenceWords)}`;
+            const positioning = `For ${buyerWords}, ${[whatItIs, differencePart].filter(Boolean).join('; ') || `${company} still needs a description you can support`}.`;
+            // Inputs are already escaped: keep the punctuation and never leave a cut escape.
+            const bounded = (value) => `"${value.trim().length > 280 ? value.trim().slice(0, 280).replace(/\\+$/, '') + '...' : value.trim()}"`;
+            // A missing, held or superlative difference is said beside the sentence, so the short view shows the gap too.
+            const openDifference = !differentiation ? '> Difference not established: what verified difference does the buyer recognise?'
+                : (0, text_signals_ts_1.claimRisk)(differentiation).hold ? `> Difference held for evidence: ${bounded(differentiation)}`
+                    : gated ? `> [Only if true and provable: ${rivals ? `unlike ${rivals}, ` : ''}it${itDoes.slice(2)}]` : '';
+            const positioningNotes = [
+                '**Before you use it:**',
+                `- Problem described: ${bounded(args.problem_solved)}`,
+                ...(whatItIs ? [] : [`- Description held for evidence: ${bounded(args.product_description)}`]),
+                feedbackItems.length ? `- Reported customer observation: ${q(shortText(feedbackItems[0], 160))}` : '- Result: not supplied. Add a customer outcome you can support.',
+                ...(differentiation && !(0, text_signals_ts_1.claimRisk)(differentiation).hold ? [`- Difference described: ${bounded(differentiation)}. Use this claim only if you can support it.`] : []),
+                ...(givenCompetitors.length ? [] : ['- Alternative: not supplied. Name what buyers use today before using this draft.']),
+            ];
             const stop = new Set('the and for with who that this our your their its are was were been from they them you can will not but all any'.split(' '));
             const wordsOf = (s) => (s.toLowerCase().match(/[a-z][a-z-]{2,}/g) || []).filter((w) => !stop.has(w));
             const cur = (args.current_positioning || '').trim();
@@ -4039,12 +4088,9 @@ ${checks}
 
 Based on your inputs, here's a generated positioning statement:
 
-> **For** ${mid(noNotes(args.target_customer).length <= 90 ? noNotes(args.target_customer) : shortAudience(args.target_customer))}
-> **Who** ${needClause(shortText(args.problem_solved, FRAME_AT))}
-> **What ${company} is** ${q(clean(shortText(args.product_description, FRAME_AT)))}
-> **That** ${feedbackItems.length ? `has this reported customer observation: ${q(shortText(feedbackItems[0], 160))}` : 'delivers a result you still have to state: write it with Pinpoint Value'}
-> **Unlike** ${givenCompetitors.length ? joinList(givenCompetitors.slice(0, 3).map((c) => labelOf(c)), 'or') : 'the alternative your buyers use most (add competitors)'}
-${!differentiation ? '> **Difference not established**: What verified difference does the buyer recognise?' : (0, text_signals_ts_1.claimRisk)(differentiation).hold ? `> **Difference held for evidence**: ${q(differentiation)}` : `> **We** ${differentiation ? gateClaim(differentiation, weClause(shortText(differentiation, FRAME_AT))) : 'offer what sets you apart (add key differentiation)'}`}
+> ${positioning}${openDifference ? `\n${openDifference}` : ''}
+
+${positioningNotes.join('\n')}
 
 ### ${visibleTaglines.length === 1 ? 'Tagline option' : 'Tagline Options'}
 ${heldClaimSources.length ? 'Unsupported or generic claims were held out of these options. A proof review is needed before drafting a claim from them.\n' : ''}${numbered(visibleTaglines)}
@@ -4249,6 +4295,9 @@ function checkRequiredInputs(name, args) {
 /** Run 21c round 3: a product typed as a long description is named in running sentences by its noun phrase ("Freight visibility platform"); a clear name is used as typed. The Product line keeps the full text. */
 function runningName(text) {
     const t = text.replace(/\s+/g, ' ').trim();
+    const name = (0, first_words_ts_1.nameBeforeVerb)(t);
+    if (name)
+        return name;
     if (!t || (t.split(' ').length <= 6 && t.length <= 60))
         return t;
     const head = t.split(/[:;]|,\s/)[0].replace(/\s*\([^)]*\)/g, '').trim(); // a bracket note is not part of a short name
@@ -4256,12 +4305,10 @@ function runningName(text) {
     if (words.length <= 6 && head.length <= 60)
         return head;
     const j = words.findIndex((w, i) => i >= 2 && /^(?:that|which|who|where|for|with|by|from|to|connects?|helps?|lets?|gives?|makes?|builds?|runs?|designs?|turns?|unifies?|joins?|uses?)$/i.test(w));
-    if (j >= 2 && j <= 7)
+    // "Freight platform powered by ..." ends on a participle, which is no name either
+    if (j >= 2 && j <= 7 && !/(?:ed|built|made)$/i.test(words[j - 1]))
         return words.slice(0, j).join(' ');
-    const lead = words.slice(0, 4);
-    while (lead.length > 2 && /^(?:that|which|who|where|for|with|to|by|on|in|of|and|or|from|the|a|an)$/i.test(lead[lead.length - 1]))
-        lead.pop();
-    return lead.join(' ');
+    return ''; // the first few words of a sentence are no name; the caller says "Your product"
 }
 // Run 42B (set M): a typed result that opens with a framing phrase ("A featured case study states that ...", "The home page cites ...") keeps its claim and its label; the framing phrase is dropped so no later step can cut the text to that phrase.
 const FRAMING = /^\s*(?:(?:a|an|the|one|our|their)\s+)?(?:[\w'’-]+\s+){0,5}?(?:page|site|website|study|case study|story|report|review|headline|article|press release|testimonial|survey|analysis|analyst|customer|customers|brand|award|ranking)\s+(?:also\s+)?(?:states?|says?|cites?|reports?|notes?|shows?|claims?|highlights?|reads?|quotes?|lists?|features?|mentions?|describes?)\s+(?:that\s+)?(?=\S)/i;
@@ -4381,7 +4428,9 @@ State a specific result with its source, period and permission, or describe the 
             };
         }
     });
-    (0, segment_message_registration_ts_1.attachSegmentMessage)(server);
+    // the same verb check as the message tool, so "run payroll" follows "can" as it does there
+    const segmentKit = { ...RW_KIT, capFirst, mid, noNotes, shortAud: shortAudience };
+    (0, segment_message_registration_ts_1.attachSegmentMessage)(server, { diffSentence, inf: (o) => ((0, rw_impact2_ts_1.shapeOf)(o, segmentKit) === 'verb' ? (0, rw_impact2_ts_1.baseForm)(o, segmentKit) : inf(o)) });
     (0, chain_results_ts_1.attachChainResults)(server, 'impact_build_segment_message', 'Build our message for this segment');
     return server;
 }

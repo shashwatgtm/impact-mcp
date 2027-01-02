@@ -811,7 +811,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "e9490b7e9f06308b526573d88bbb9127c8cfa66ccc30b43f497a9beba69ad3d6"
+      "sha256": "5d30ca3d635ad6fb5c35cc994376a8946351e0c3ee1d88593577b80779e000b1"
     },
     {
       "tool": "impact_map_alternatives",
@@ -827,7 +827,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "a061408532a7775a62e401a60b2e7d8be02a3e7b07d0a9c82560029f2f6d330c"
+      "sha256": "c727994b6c738a7b4fbc4000b06341e4539b077feb2405be76b41361742665eb"
     },
     {
       "tool": "impact_map_alternatives",
@@ -843,7 +843,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "1f0a88ad584b7213597be353d838c1a902f0ad42d5405cb1c82bf49b6fdd5788"
+      "sha256": "865ae4f8faa79d3f3bc31b1c4a3b49f996140b51c67da38de6c0503d9f08d76a"
     },
     {
       "tool": "impact_map_alternatives",
@@ -859,7 +859,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "7f2bee01d73e1daa9b2f14a16f4b37e30d0151f49314619d30c9a750e1ef6fe7"
+      "sha256": "00692dea2fc79aa70b80e834f4b14812459f88f4c247b7f394631ed1442fb3ae"
     },
     {
       "tool": "impact_map_alternatives",
@@ -875,7 +875,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "a7d9e8818d5134cf9fbd6defb43ea0bc5deee391be1d2cd2d0d0e8dd2e215b4e"
+      "sha256": "e6b5b78c141c48db51561ae40ebd2a2aa4a85d89b093d04b6d6e7636591910cf"
     },
     {
       "tool": "impact_map_alternatives",
@@ -891,7 +891,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "b310cdcb4aabc4a422cf4cea2881d30006d3000f4aa2c8f5bd1cbdbac92437fd"
+      "sha256": "d89a626f3abeab1e32299b4f3f00ad9079058d7cbf8dd4af58a46fb7e7de7529"
     },
     {
       "tool": "impact_map_alternatives",
@@ -907,7 +907,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "23f0d0b59f53d88ddae2813c1bd6264dc910ea7b0c9858b4a679a3e8f21cc25a"
+      "sha256": "f491b782d0f32f618cff6dfd410001464f1d2fc7729f08903d6efd03e936cea5"
     },
     {
       "tool": "impact_map_alternatives",
@@ -923,7 +923,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "45ede6bd3fa71fe5ea95c0e93bde45e559f209a1fd5cc011f2eb4beb780c7e58"
+      "sha256": "ea8d5dd8a4d8f3e941b49c88cdf120f2f442acddad1738ad88293ac32ac33b8c"
     },
     {
       "tool": "impact_map_alternatives",
@@ -939,7 +939,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha256": "a308f5c3e28304c45e0551f9aef58f263a9e80289566885838b565c9bce8704b"
+      "sha256": "f60f9cf938b570b7a0a3a40490a8d2d019fd66e7a9093186520297aa2beb8cff"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -963,7 +963,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "59b048f0025b9feaf8210fb0a6afd729236846fe8b438d229d52afad29ccfe8a"
+      "sha256": "21315818ef78bb2e881111ddb00014440f9129cb0834cdec1b596acf303a555d"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -1035,7 +1035,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "e2531044e81821bc74343a7b10677c7d1dba8b0d6133083efdaa4553d7e56018"
+      "sha256": "948e206b6b3df3ab91d0ff1f27e4cf711114db8550d0e7600b85f6ca462f57ce"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -1230,7 +1230,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "8c4ea6bc6beb6841c6ab52bc54774eeafb553f2eea917d2e68a129034277a699"
+      "sha256": "dc3c909f132b3a6b2ee01053ada756dfd8dd9d67c636b17a3aed3b135fc639fb"
     },
     {
       "tool": "impact_craft_message",
@@ -1242,7 +1242,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "dc4ac6de307286f579f4bf532b483b0d2585cc71b130b294e5e773f92f59c0af"
+      "sha256": "5c9166b36ab6a0424a2e847d49e2a23aed2ab3be94f1901eda5804e78face51c"
     },
     {
       "tool": "impact_craft_message",
@@ -1254,7 +1254,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "92c769f8cd58f5e1f9b2879084a1b3926b05ebbdf6378d295e6d5b09f037657d"
+      "sha256": "7393c6ac17ea08f87f02edf2d807535f6adccbdf13099f00296096dacffc6a1f"
     },
     {
       "tool": "impact_craft_message",
@@ -1266,7 +1266,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "b3814e8f7f9a7268e5b2341c3bc64519eff4127f793c8953c251decb57a41368"
+      "sha256": "31310c789add157c28a1c1dcf9e85007133f69a801894ae48f152ac4b04e1b6e"
     },
     {
       "tool": "impact_craft_message",
@@ -1278,7 +1278,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "c325f074ba2d72c23a50629a86f5fe75efc5968aaaf513effe8babfb1cc95bb3"
+      "sha256": "725d6bf7c4d78b8ce588e7e9cb7447bf96da365b72dab6d740b53b5b3606c4e2"
     },
     {
       "tool": "impact_craft_message",
@@ -1290,7 +1290,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "e12b87af8fb6f28c754619e4b528a3c7154bb3e5cc9f951be099ddcabde52f1e"
+      "sha256": "9b1d8fc39db09da599aa51cecf03a92f3cc1a024d92255331900053a7481d763"
     },
     {
       "tool": "impact_craft_message",
@@ -1302,7 +1302,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "d926a7fde749a0f1a72c643ad7d3aeb98c20cdf296773ad316f7337bcb814881"
+      "sha256": "d6b78d54b2aeced4e9057abfabd3769f7d0603bbf8eb5fe2b49c17faa4adaf46"
     },
     {
       "tool": "impact_craft_message",
@@ -1314,7 +1314,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "9d965037e2d4bafffcf5618d3de11dafbaa27a70bf638d754981392419333ad0"
+      "sha256": "7638fceb4a5ddfed25a9c90f34b76b6663eaa4b7377308d4be618b28fde2202b"
     },
     {
       "tool": "impact_craft_message",
@@ -1326,7 +1326,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha256": "fb7abd4548c9e97db41f0b93b60d28c70ef2efb1a1d4be23f20d3871fb65b4db"
+      "sha256": "943ae962b864a9588bdbd3b0eeaf3ecf44fb47a2568544f478582bf3cb44b711"
     },
     {
       "tool": "impact_translate_execution",
@@ -1346,7 +1346,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "f3148006bb1ecba60c2754d97d72794d11e7ef1a454a3b6cadafcb97c9bad9da"
+      "sha256": "4059b0ea2d28e0e3079056b14cd780d161171c4e03a6e2a398981d4226f71a8d"
     },
     {
       "tool": "impact_translate_execution",
@@ -1376,7 +1376,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "762b65981526ad701ce751c9adf01f3630c41791a1b580e9660d72c92885090d"
+      "sha256": "22dfb4cb2d958f5786e8532c0fb5a203e60810e5a0525b7269889c63ced4b382"
     },
     {
       "tool": "impact_translate_execution",
@@ -1406,7 +1406,7 @@
         "target_customer": "Practice managers at clinics with two to five locations",
         "key_benefit": "Avoid double bookings between receptionists"
       },
-      "sha256": "64a549186a4ed526fa32d9a2b87a905edb72612296d30a561f5c6befb7972859"
+      "sha256": "4d06e5ee8a3fe5e883cf07f51d2d6d9b2e01965a2a6badf9c012735d1b8cb29d"
     },
     {
       "tool": "impact_translate_execution",
@@ -1435,7 +1435,7 @@
         "business_model": "services",
         "your_sector": "logistics_tech"
       },
-      "sha256": "2a4b79dcc4fdab15802f5ee19c5f7e3c8e93d7fc8b50a6c32f637964b6bc9a55"
+      "sha256": "e1f55eeb90a91bb09de53e7bb2df5d1e8996d0d1cf49216fd9408ed22337a1d3"
     },
     {
       "tool": "impact_full_audit",
@@ -1454,7 +1454,7 @@
         "business_model": "services",
         "your_sector": "fintech"
       },
-      "sha256": "b355fab109282c91260f2b8b2d1e069916cb48eb81e61327dcc24a4cc3c13759"
+      "sha256": "dd68f3629159514a79310e5927219ce02986175f63fd57d46aa61461f02121d0"
     },
     {
       "tool": "impact_full_audit",
@@ -1473,7 +1473,7 @@
         "business_model": "services",
         "your_sector": "saas"
       },
-      "sha256": "7d7f36d24a97812f544d60d73df300475ca6d9cad154c72f7ab276c20c16c979"
+      "sha256": "fe3f2ba0411540ffdab63e3a91a28f39a02c5590291391593089248f80c50bd4"
     },
     {
       "tool": "impact_full_audit",
@@ -1492,7 +1492,7 @@
         "business_model": "services",
         "your_sector": "vertical_saas"
       },
-      "sha256": "9db5d86bf4edf7fe4aa455ba16f4e66a7e750bf76ed4e6adf5431768fac36f1b"
+      "sha256": "a0321204f8bc6a78f536333fb0a4b91c7dacff5f2026753a2e5902e967bbff33"
     },
     {
       "tool": "impact_full_audit",
@@ -1511,7 +1511,7 @@
         "business_model": "services",
         "your_sector": "ai_native"
       },
-      "sha256": "040fa9e8b2253f066ca804f84fbd2e32ab67d401864b10d24d8b032c02cf0e89"
+      "sha256": "b6a7bb635e2647d5743fcee50b8e57a5658b261b7e4ef6e70f2c093a21917bb6"
     },
     {
       "tool": "impact_full_audit",
@@ -1530,7 +1530,7 @@
         "business_model": "services",
         "your_sector": "ites"
       },
-      "sha256": "81080abd9ea06bbf7b9de7627d53294c67464d5dea23e3f7893237ab949ff603"
+      "sha256": "fb35960cf3ac0a0b15f217b2b05cd0a3aa92a84863eb48c7e757b68acda31f19"
     },
     {
       "tool": "impact_full_audit",
@@ -1549,7 +1549,7 @@
         "business_model": "services",
         "your_sector": "telecom"
       },
-      "sha256": "5c548505c7324f17928bc0d718ed84eb6deb2446e4cb2eaf01e0712eafcbf3c7"
+      "sha256": "0892997cf6871bc32f8047f74e60442229211d7155d6629bf655849b29bc95aa"
     },
     {
       "tool": "impact_full_audit",
@@ -1568,7 +1568,7 @@
         "business_model": "services",
         "your_sector": "software"
       },
-      "sha256": "3cd2073fb9a3f4d70ce28b673cbef6a86cf6e374503573e0a2b4c784755d82e0"
+      "sha256": "ab506106617d09bfe2f39fd919a7b229e40331bb28045548a6642a51be93955a"
     },
     {
       "tool": "impact_full_audit",
@@ -1587,7 +1587,7 @@
         "business_model": "services",
         "your_sector": "cybersecurity"
       },
-      "sha256": "ff2a09e7c7e30976fdfe88f71441048ffd240df93985f767b8fcc6eb6b0a6fd7"
+      "sha256": "8af80b3460b28fa6f0c319b64be387f62d5ff1fd540871bdab3babac6f2c46d3"
     }
   ]
 }

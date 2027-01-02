@@ -5,6 +5,7 @@ import { hasSignal, signal, readSignal, SIGNALS } from './text-signals.ts';
 // thing a typed phrase is: a customer result, a piece of recognition, a count of users, a quote) and the small tools that turn a typed list into a clean
 // sentence. It holds no sector knowledge: sector facts stay in verticals.ts (rule B82), and no figure is ever added here.
 
+import { nameBeforeVerb } from './first-words.ts';
 import { pieceOf } from './piece-wrap.ts';
 
 /** The helpers of index.ts that the sentence builders need; passed in so this file does not import index.ts. */
@@ -235,6 +236,7 @@ export function plainName(...a: Parameters<typeof plainNameRaw>): ReturnType<typ
  *  the noun phrase before the first clause word is used instead (at most 7 words). A name typed as a name is returned as it came. */
 function plainNameRaw(text: string, candidate: string): string {
   const t = text.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  if (candidate && (nameBeforeVerb(t) === candidate || t.startsWith(`${candidate}: `))) return candidate;
   const cand = candidate.replace(/^(?:an?|the)\s+/i, '');   // "a cloud-native" is one word of a name, not a name
   if (!candidate || cand.split(/\s+/).length >= 2 || t.split(/\s+/).length <= 3) return candidate;
   const w = t.replace(/^(?:an?|the)\s+/i, '').split(/\s+/);
@@ -298,6 +300,8 @@ export function brandName(...a: Parameters<typeof brandNameRaw>): ReturnType<typ
 /** The brand at the start of a description ("Linkly, a financial data network ..." gives "Linkly"; "Quikly from Quikpay Platforms, Quikly, ..." gives "Quikly from Quikpay Platforms"), or the fallback. */
 function brandNameRaw(desc: string, fallback: string): string {
   const t = desc.replace(/\s*\([^)]*\)/g, '').trim();
+  const name = nameBeforeVerb(t);
+  if (name) return name;
   const m = t.match(/^([A-Z][^,:;]{1,60}?),\s+(\S+)/);
   // a single capitalised word is a brand only when an article follows ("Linkly, a financial data network"); "Operations, data and customer services" is a list
   if (m && (m[1].split(/\s+/).length >= 2 || /^(?:an?|the)$/i.test(m[2])) && m[1].split(/\s+/).length <= 8 && /^[A-Z]/.test(m[1]) && !/\b(?:is|are|that|which|who)\b/.test(m[1])) return m[1].trim();

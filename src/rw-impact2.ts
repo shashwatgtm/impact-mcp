@@ -338,17 +338,31 @@ function leadClauseRaw(text: string, max = 110, need = false, tight = false): st
   return null;
 }
 
+/** A need that says what the buyer suffers today ("lose days", "retype orders by hand"), not what the buyer wishes for. */
+export const isPain = (need: string): boolean => PAIN.test(need.trim()) || (/\b(?:manually|by hand)\b/i.test(need) && !/\bwithout\b/i.test(need));
+const PAIN = new RegExp(`^(?:[a-z]+ly\\s+)?(?:${[...NEED_VERBS, 'suffer', 'fail', 'overpay', 'face', 'lack', 'cannot', "can't", "don't"].join('|')})(?:s|es)?\\b`, 'i');
+/** The shape of a need. "Too many crews finish a job and ..." opens like a noun phrase but has its own verb, so it is a clause. */
+export function needShapeOf(need: string, kit: Kit2): Shape {
+  const shape = shapeOf(need, kit);
+  if (shape !== 'noun') return shape;
+  if (/\b(?:result(?:ed|s) in|led to|leads to)\b/i.test(need)) return 'clause';
+  const words = need.trim().split(/\s+/).slice(0, 12);
+  const ownVerb = words.some((word, i) => i > 1 && (/[a-z]s$/i.test(words[i - 1]) && kit.kindOf(word) === 'base' && /^(?:a|an|the|their|its|and|more|every)$/i.test(words[i + 1] || '')
+    || /^(?:[a-z]+ed|left|took|made|cost|lost|gave)$/.test(word) && /^(?:a|an|the|another|their|its|more|new|someone|everyone|us|them)$/i.test(words[i + 1] || '')));
+  return ownVerb ? 'clause' : shape;
+}
 export function needSentence(...a: Parameters<typeof needSentenceRaw>): ReturnType<typeof needSentenceRaw> { return pieceOf(needSentenceRaw(...a)); }
 // ---- a problem --------------------------------------------------------------------------------------------------------------------
 /** The buyer's problem as a sentence: a result verb takes "They", a noun phrase or gerund "They struggle with", a clause stands as it is, anything else follows "Their problem today:". */
 function needSentenceRaw(need: string, kit: Kit2): string {
   const t = endStop(WS(need));
-  const sh = shapeOf(t, kit);
+  const sh = needShapeOf(t, kit);
   const lc = kit.lowerFirst(t);
+  if (sh === 'verb' && !isPain(t)) return `Their need, in your words: ${lc}.`;
   if (sh === 'verb') return `They ${kit.kindOf(t) === 'third' ? kit.toBaseVerb(lc) : lc}.`;
   if (sh === 'gerund' || sh === 'noun') return `They struggle with ${lc}.`;
   if (sh === 'clause') return sentence(t, kit);
-  return `Their problem today: ${lc}.`;
+  return `${/\bwithout\b/i.test(t) ? 'Their need, in your words' : 'Their problem today'}: ${lc}.`;
 }
 export function needPieces(...a: Parameters<typeof needPiecesRaw>): ReturnType<typeof needPiecesRaw> { return pieceOf(needPiecesRaw(...a)); }
 /** The problem split at its semicolons into separate pieces (each a sentence), for a list; one piece when there is no semicolon. */

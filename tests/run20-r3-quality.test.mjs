@@ -107,7 +107,7 @@ test("audit: recognition is filed under company claims; the Unlike line has no d
   const claims = t.split("Company claims")[1].split("Customer feedback you supplied")[0];
   assert.match(claims, /Gartner/);
   assert.match(claims, /Best Expense Management/);
-  const unlike = t.split("\n").find((l) => /^> \*\*Unlike\*\*/.test(l));
+  const unlike = t.split("\n").find((l) => /^> .*\bunlike /.test(l));
   assert.doesNotMatch(unlike, /billing systems, billing systems|systems or billing systems|, billing systems or/);
   const tag = t.split("### Tagline Options")[1].split("---")[0];
   for (const l of tag.split("\n").filter((x) => /world's first/i.test(x))) assert.match(l, /Only if true and provable/);

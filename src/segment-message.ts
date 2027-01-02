@@ -1,3 +1,4 @@
+import { nameBeforeVerb } from './first-words.ts';
 import { createHash } from 'node:crypto';
 import { type Node, textField as t, validateChain, httpsUrl } from './chain-inputs.ts';
 import { softwareAdvice } from './software-policy.ts';
@@ -96,7 +97,10 @@ function questions(b: SegmentBrief): string[] {
 function firstSections(gaps: string[], statusQuo: string[]) {
   return `# Build our message for this segment\n\n## Proof gaps\n\n${gaps.map(x => `- ${x}`).join('\n')}\n\n## Questions about the current approach\n\n${statusQuo.map(x => `- ${x}`).join('\n')}\n`;
 }
-export async function runSegmentMessage(input: unknown, invoke: Invoke) {
+/** The wording rules of the other tools, so a capability or outcome that is an action never follows "offers" or "can" as a noun. */
+export type Words = { diffSentence(product: string, capability: string): string; inf(outcome: string): string };
+const plainWords: Words = { diffSentence: (p, c) => `${p} offers ${c}`, inf: o => o.charAt(0).toLowerCase() + o.slice(1) };
+export async function runSegmentMessage(input: unknown, invoke: Invoke, words: Words = plainWords) {
   const segments = (input as any)?.brief?.segments;
   if (Array.isArray(segments) && (segments.length !== 1 ||
     (typeof segments[0] === 'string' && /[;\r\n\u2028\u2029]/.test(segments[0])))) return { content: [{ type: 'text', text: 'One segment per run. Choose the segment to work on first.' }], isError: true };
@@ -129,9 +133,11 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke) {
   const fail = (text: string) => ({ content: [{ type: 'text', text }], isError: true });
   if (a.stage === 'map') {
     if (a.choices || a.review_receipt) return fail('Run the map without choices first. Confirm your choices after reading both maps.');
+    // The alternatives tool reads the name from the product text, so the text has to open with it.
+    const productText = nameBeforeVerb(b.product_description) ? b.product_description : `${b.product}: ${b.product_description}`;
     // Independent tool calls are started side by side, without feeding either output into the other.
     const championArgs = { company_name: b.product, product_description: b.product_description, problem_solved: b.problem, target_company_type: b.segments[0], ...sectorArgs };
-    const alternativeArgs = { your_product: b.product_description, category: b.category, competitors: alternatives, competitor_weaknesses: b.weak_points, your_strengths: b.capability, ...sectorArgs };
+    const alternativeArgs = { your_product: productText, category: b.category, competitors: alternatives, competitor_weaknesses: b.weak_points, your_strengths: b.capability, ...sectorArgs };
     const [champion, alternative] = await Promise.all([invoke('impact_identify_champions', championArgs), invoke('impact_map_alternatives', alternativeArgs)]);
     if (champion.isError || alternative.isError) return fail(prefix + '\nThe map needs complete inputs.\n' + responseText(champion) + '\n' + responseText(alternative));
     const champion_map = responseText(champion), alternatives_map = responseText(alternative);
@@ -178,9 +184,9 @@ export async function runSegmentMessage(input: unknown, invoke: Invoke) {
   const label = proof.real ? 'Value hypothesis, check against the supplied customer result' : 'Unproved hypothesis';
   const draftLines = [
     ...(workshopClaim ? [workshopClaim] : []),
-    `${product} offers ${capability}, so ${target} can ${outcome.charAt(0).toLowerCase() + outcome.slice(1)}.`,
-    `${product} helps ${target} ${outcome.charAt(0).toLowerCase() + outcome.slice(1)}.`,
-    `${product} offers ${capability}. Compare this with ${alternativeName} before claiming a difference.`,
+    `${words.diffSentence(product, capability)}, so ${target} can ${words.inf(outcome)}.`,
+    `${product} helps ${target} ${words.inf(outcome)}.`,
+    `${words.diffSentence(product, capability)}. Compare this with ${alternativeName} before claiming a difference.`,
   ];
   const buyer_lines = draftLines.map(line => `${label}: ${line}`);
   if (!proof.real && buyer_lines.some(containsFigure)) return fail(prefix + '\nThe proof gate held the buyer lines because a figure remained. Remove it from the brief and map again.');

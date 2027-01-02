@@ -65,7 +65,7 @@
         "competitor_weaknesses": "Buyer interview: internal SOC cannot cover weekends; the existing MSSP sends unprioritized alerts.",
         "your_strengths": "Named analyst reviews weekend alerts; outcome improvement is not yet measured."
       },
-      "sha": "de4beca59ee4159a57334d83de96d79d32d918ec84abfde2b804c029ac731b26"
+      "sha": "29297d53980b45f9f37260361ec303e2094583f996867ce61d37fbef8713bfbd"
     },
     {
       "name": "impact_pinpoint_value",
@@ -76,7 +76,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha": "04dc0979640af4e7a337513c5a376aef7352faa5ee370d984e62d0de6a7d1cc0"
+      "sha": "8b19e9b4bf049ad6005093df6f71ba8a9e05845719c80797cc6243174fe90ef2"
     },
     {
       "name": "impact_anchor_market",
@@ -105,7 +105,7 @@
         "key_benefit": "Prioritized alert queue with named owners",
         "differentiation": "Links each alert to the affected business service; no measured response time claim yet"
       },
-      "sha": "906520b570648d999962077f5f83e98762e79db246c669600fb11f7b95491530"
+      "sha": "bee77dc47d5c601b856ded5351de4362c75190fc8cca43ff487c6fd60c7edebb"
     },
     {
       "name": "impact_translate_execution",
@@ -132,7 +132,7 @@
         "business_model": "services",
         "your_sector": "ites"
       },
-      "sha": "9f34dec0d98c5e6ce97f2eebcb3955fc12ce20a44706d42bf1936f6f2f4b53b4"
+      "sha": "3c6a05a149d6f0dd8264b0c43a1aaca64c93d8b700e4f27d157d14858f61c3ee"
     }
   ]
 }

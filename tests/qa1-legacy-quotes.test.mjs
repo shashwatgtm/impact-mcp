@@ -92,8 +92,8 @@ const craft = {
 };
 
 for (const [probe, name, args, length, hash] of [
-  ['T8', 'impact_full_audit', audit, 7661, '6c445296e77204009c54a6ead3bc0ead4dcf23a8bb2f34d435b817424692540e'],
-  ['V8', 'impact_craft_message', craft, 7225, '1b0736ed3fff9ea425fa408d5f7e3afd67d895a4456cf4916937cbe4e5e9e85e'],
+  ['T8', 'impact_full_audit', audit, 7672, '501df499cdd524a04d4cbc3f2bb53c2daff632a96792c33338b29b07144c841c'],
+  ['V8', 'impact_craft_message', craft, 7159, '8432e98f044e9f068e765a1eb784bcb55f0c6e97ad2b7ec724b47251f518a1b7'],
 ]) {
   test('M1 preserves the complete reviewed ' + probe + ' answer', async () => {
     const result = await call(name, args);

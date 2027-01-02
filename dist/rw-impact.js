@@ -36,6 +36,7 @@ const text_signals_ts_2 = require("./text-signals.js");
 // Everything here is pure string work (no network, no file access, no environment, no logging). It holds cue words (words that tell what kind of
 // thing a typed phrase is: a customer result, a piece of recognition, a count of users, a quote) and the small tools that turn a typed list into a clean
 // sentence. It holds no sector knowledge: sector facts stay in verticals.ts (rule B82), and no figure is ever added here.
+const first_words_ts_1 = require("./first-words.js");
 const piece_wrap_ts_1 = require("./piece-wrap.js");
 // A source label at the end of a typed text: "(page claim)", "(case study)", "(hypothetical)", "(quote from the head of payments at X)".
 const LABEL = /\s*\(([^()]*\b(?:page claims?|page words?|page text|page quote|customer words|hypothetical|customer stor(?:y|ies)|story titles?|case stud(?:y|ies)|analyst reports?|press release|quote from|testimonial|review sites?|sources?)\b[^()]*)\)\s*[.!]?\s*$/i;
@@ -283,6 +284,8 @@ function plainName(...a) { return (0, piece_wrap_ts_1.pieceOf)(plainNameRaw(...a
  *  the noun phrase before the first clause word is used instead (at most 7 words). A name typed as a name is returned as it came. */
 function plainNameRaw(text, candidate) {
     const t = text.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    if (candidate && ((0, first_words_ts_1.nameBeforeVerb)(t) === candidate || t.startsWith(`${candidate}: `)))
+        return candidate;
     const cand = candidate.replace(/^(?:an?|the)\s+/i, ''); // "a cloud-native" is one word of a name, not a name
     if (!candidate || cand.split(/\s+/).length >= 2 || t.split(/\s+/).length <= 3)
         return candidate;
@@ -358,6 +361,9 @@ function brandName(...a) { return (0, piece_wrap_ts_1.pieceOf)(brandNameRaw(...a
 /** The brand at the start of a description ("Linkly, a financial data network ..." gives "Linkly"; "Quikly from Quikpay Platforms, Quikly, ..." gives "Quikly from Quikpay Platforms"), or the fallback. */
 function brandNameRaw(desc, fallback) {
     const t = desc.replace(/\s*\([^)]*\)/g, '').trim();
+    const name = (0, first_words_ts_1.nameBeforeVerb)(t);
+    if (name)
+        return name;
     const m = t.match(/^([A-Z][^,:;]{1,60}?),\s+(\S+)/);
     // a single capitalised word is a brand only when an article follows ("Linkly, a financial data network"); "Operations, data and customer services" is a list
     if (m && (m[1].split(/\s+/).length >= 2 || /^(?:an?|the)$/i.test(m[2])) && m[1].split(/\s+/).length <= 8 && /^[A-Z]/.test(m[1]) && !/\b(?:is|are|that|which|who)\b/.test(m[1]))
