@@ -227,6 +227,8 @@ function sellerSectorLabel(text) {
     const candidates = specific.length ? specific : named;
     return candidates.length === 1 ? { id: candidates[0].id, evidence: head, state: 'affirmed' } : { id: null, evidence: head, state: hits.length && hits.every(x => x.r.state === 'negated') ? 'negated' : hits.some(x => x.r.state !== 'absent') ? 'unclear' : 'absent' };
 }
+// A slogan or a list of features names no trade. A product or company type does ("endpoint threat detection platform").
+const NAMES_A_PRODUCT = /\b(?:platforms?|software|tools?|systems?|apps?|applications?|saas|services?|solutions?|vendor|provider|company|firm|marketplace|network|gateway|suite|engine|agency|broker)\b/i;
 function sectorChoiceNotice(tool, args, infer) {
     const fields = SECTOR_TOOL_FIELDS;
     const chosen = typeof args.your_sector === 'string' ? args.your_sector.replace(/_/g, '-') : GTM_INDUSTRY_TOOLS.includes(tool) && typeof args.industry === 'string' ? args.industry.replace(/_/g, '-') : null;
@@ -235,11 +237,12 @@ function sectorChoiceNotice(tool, args, infer) {
     const texts = (fields[tool] || []).map(f => args[f]).filter((v) => typeof v === 'string' && !!v.trim());
     const evidence = (text) => text.length < 200 ? `Sentence read: "${text}".` : `Description excerpt: "${text.slice(0, 160).replace(/\s+\S*$/, '')}" (excerpt only; review the complete description and its qualifications).`;
     for (const text of texts)
-        if (excludesSellerSector(text, chosen))
+        if (excludesSellerSector(text, chosen) && /\b(?:not|no longer|never|isn.?t|aren.?t|nor|neither|except|excluding|rather than|instead of)\b/i.test(text))
             return `**Sector conflict:** You selected ${exports.SECTOR_LABELS[chosen]}, but the description explicitly excludes that sector. The selected ${exports.SECTOR_LABELS[chosen]} is used. ${evidence(text)}\n\n`;
     for (const text of texts) {
         const label = sellerSectorLabel(text), r = infer(text);
-        const id = label.id || (label.state !== 'negated' && r.source === 'seller' ? r.id : null);
+        const named = label.state !== 'negated' && r.source === 'seller' && NAMES_A_PRODUCT.test(text);
+        const id = label.id || (named ? r.id : null);
         if (id && id !== chosen)
             return `**Sector conflict:** You selected ${exports.SECTOR_LABELS[chosen]}, but the description reads as ${exports.SECTOR_LABELS[id] || r.name || id}. The selected ${exports.SECTOR_LABELS[chosen]} is used. ${evidence(text)}\n\n`;
     }

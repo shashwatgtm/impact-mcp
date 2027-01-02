@@ -751,7 +751,7 @@
         "target_company_type": "Regional fleets with 50 to 250 vehicles",
         "price_point": "$24000 annual"
       },
-      "sha256": "073bad4490bc042423cbfbfa43e08c2566d98c38873eedc0ac7e873109286485"
+      "sha256": "ad3e74431dd5e7a665fdf33a67b178b8c11d9a3abf827281a367a312aaa6ae1e"
     },
     {
       "tool": "impact_identify_champions",
@@ -951,7 +951,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "40eb5a096422711b7bb5b3aabbfc2069b8e4340b0525ae577229fd869fc13947"
+      "sha256": "04f843b5f4057b1ba0a54ec146d52d38fa78e68937cc18b5f33837da8169691f"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -963,7 +963,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "21315818ef78bb2e881111ddb00014440f9129cb0834cdec1b596acf303a555d"
+      "sha256": "603894d9f751322b021b93655261c2bb03411ee152bf52616648c9c99278717d"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -975,7 +975,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "098466b6b0c9777108b137b825904a7bc2697b12f89029cfac242d7af0e2dc23"
+      "sha256": "f2c943c4acb4a3b427801280f8a31f8e5d0054a3f3441ebfe87328b3751ec21c"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -987,7 +987,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "20037cdeaf2b9a5011ee68d8cf91870670af8e0cb40251d7f3501557f0a7de8a"
+      "sha256": "5002bf336dece23b7e517cf54396ca0cdaee15f365b0980c0549e718af896874"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -999,7 +999,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "18cfec936059b547ee13c0d13776ee4c784b920a1069afb21d94cc412136c871"
+      "sha256": "7257f3a9342d0b1786d23a22ba22fa81087df00a915710983e5cb96975025795"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -1011,7 +1011,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "8cefd3732c3eac8daec8d0f888455bf2d6111ab85628f6c0c380c101538b1b3f"
+      "sha256": "cdf6939f1843ce7b16dcc1fa58d4a9c02ee4d4c2214be892f299e9158d45fa64"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -1023,7 +1023,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "bba9205efbbefc440d7340cb22cd93ac0a33510d67127a24d274f6473a141d2a"
+      "sha256": "395073d5a264c3caded70d3d4678be9d559b3aaa1b4c29d304ff171fd62b78e3"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -1035,7 +1035,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "948e206b6b3df3ab91d0ff1f27e4cf711114db8550d0e7600b85f6ca462f57ce"
+      "sha256": "833e00b38ff23f17d19dc5c02fe40962d0f093e1331b0a2c812bb37d4d98f5a5"
     },
     {
       "tool": "impact_pinpoint_value",
@@ -1047,7 +1047,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha256": "98cae7aa5b11207256a3d7f96511e807a6a873f975388054ef604aedd5c4675f"
+      "sha256": "ab98aac8660fee55473661b2cf5ea6696cf43b68173120be27d8f5e51351e6ca"
     },
     {
       "tool": "impact_anchor_market",

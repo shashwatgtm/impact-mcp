@@ -16,7 +16,7 @@
   "strengths": "1000+ pre-built integrations with carriers, ERPs, e-commerce platforms, and IoT devices; Business rules, workflows, and UI customisation through configuration, not custom development; 99.9% uptime SLA",
   "outcome": "cut cost-to-serve and grow revenue at network scale",
   "capability": "AI agents that plan, execute, track, and settle across your entire operation",
-  "results": "Customera increased rider productivity by 20%; Agentteama resolving 80%+ incidents without human intervention",
+  "results": "Namexa increased rider productivity by 20%; Agentteama resolving 80%+ incidents without human intervention",
   "segments": [
    "Post and parcel carriers",
    "Freight forwarders",
@@ -35,7 +35,7 @@
   "measure": "rider productivity",
   "proof": {
    "kind": "customer_result",
-   "result": "Customera increased rider productivity by 20%.",
+   "result": "Namexa increased rider productivity by 20%.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of last mile operations"
@@ -57,18 +57,18 @@
   "strengths": "Live in weeks, as your ITSM or on top of Rivalb or Otherb; Instant employee support in Chatb and Talkb; Built with AI from the ground up",
   "outcome": "better service for faster business at lower cost",
   "capability": "AI Coworkers that resolve password resets, software access requests and application support where employees already work",
-  "results": "Customerb cut ticket volume by over 50%; Clientb reached 98% employee satisfaction and replaced Rivalb in 6 weeks",
+  "results": "Namexb cut ticket volume by over 50%; Nameyb reached 98% employee satisfaction and replaced Rivalb in 6 weeks",
   "segments": [
    "Fintech and investment firms",
    "Manufacturing",
    "SaaS companies"
   ],
-  "customers": "Customerb, a subscription management platform with over 1,600 employees across 15 offices; Clientb, a lending business with over 800 employees",
+  "customers": "Namexb, a subscription management platform with over 1,600 employees across 15 offices; Nameyb, a lending business with over 800 employees",
   "need": "scale enterprise service delivery without scaling headcount",
   "benefit": "resolve employee IT requests instantly in Chatb and Talkb",
   "positioning": "The AI-native ITSM and ESM platform, run by AI Coworkers and governed by your IT team",
   "current_message": "AI-native service management",
-  "feedback": "\"Users love that Helperb acts as a one-stop shop. They can see all their requests in one place, right inside Chatb.\" Customerb",
+  "feedback": "\"Users love that Helperb acts as a one-stop shop. They can see all their requests in one place, right inside Chatb.\" Namexb",
   "segment": [
    "fintech and investment firms"
   ],
@@ -76,7 +76,7 @@
   "measure": "ticket volume",
   "proof": {
    "kind": "customer_result",
-   "result": "Customerb cut ticket volume by over 50%.",
+   "result": "Namexb cut ticket volume by over 50%.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of IT service management"
@@ -98,18 +98,18 @@
   "strengths": "Customizable client portals; Real-time dashboards for project bottlenecks, financials and utilization; Agents that convert SOWs into project plans automatically",
   "outcome": "accelerate delivery and maximize margins",
   "capability": "unify projects, resources and finances with a client portal in one platform",
-  "results": "Customerc delivered 59% faster time-to-value; Clientc hit an 85% billable utilization rate",
+  "results": "Namexc delivered 59% faster time-to-value; Nameyc hit an 85% billable utilization rate",
   "segments": [
    "SaaS customer onboarding teams",
    "IT consultancies",
    "Fintech implementation teams"
   ],
-  "customers": "Customerc, a bank payment network with a presence in over 30 countries; Accountc",
+  "customers": "Namexc, a bank payment network with a presence in over 30 countries; Accountc",
   "need": "deliver customer projects on time without juggling spreadsheets",
   "benefit": "get customers live faster",
   "positioning": "Accelerate delivery and maximize margins with agents that run the execution work",
   "current_message": "Agentic PSA Platform for Professional Services",
-  "feedback": "\"Sellerc just works out of the box and gives me the insights I need.\" Professional Services Lead, Customerc",
+  "feedback": "\"Sellerc just works out of the box and gives me the insights I need.\" Professional Services Lead, Namexc",
   "segment": [
    "B2B SaaS companies with an implementation team"
   ],
@@ -117,7 +117,7 @@
   "measure": "time-to-value: days from signed contract to customer live",
   "proof": {
    "kind": "customer_result",
-   "result": "Customerc scaled professional services to deliver 59% faster time-to-value.",
+   "result": "Namexc scaled professional services to deliver 59% faster time-to-value.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of professional services"
@@ -145,7 +145,7 @@
    "Buy now pay later companies",
    "Travel and mobility companies"
   ],
-  "customers": "Customerd and other enterprise merchants across MENA and Africa",
+  "customers": "Namexd and other enterprise merchants across MENA and Africa",
   "need": "expand into new markets without another PSP integration",
   "benefit": "recover failed payments and cut transaction costs",
   "positioning": "One layer to optimize, simplify, and scale payments across 190+ markets",
@@ -185,12 +185,12 @@
    "Multi-entity groups in the GCC",
    "Companies with remote contractors"
   ],
-  "customers": "Customere and Cliente",
+  "customers": "Namexe and Nameye",
   "need": "run HR across countries without spreadsheets",
   "benefit": "find every employee record in seconds",
   "positioning": "An ATS and an HRIS, built to talk to each other",
   "current_message": "The AI-native Platform for HR and Recruitment",
-  "feedback": "\"Sellere has heavily streamlined our HR processes. We're able to get everything from org chart to employee expenses in one place.\" Human Resources Manager, Cliente",
+  "feedback": "\"Sellere has heavily streamlined our HR processes. We're able to get everything from org chart to employee expenses in one place.\" Human Resources Manager, Nameye",
   "segment": [
    "multi-entity companies in the GCC"
   ],
@@ -224,12 +224,12 @@
    "Utilities",
    "Transport operators"
   ],
-  "customers": "Customerf, Clientf, Accountf",
+  "customers": "Namexf, Nameyf, Accountf",
   "need": "know which suppliers are exposed when a new vulnerability appears",
   "benefit": "see where risks lie in the supply chain",
   "positioning": "Continuous, collective supply chain defence",
   "current_message": "Active Supply Chain Security",
-  "feedback": "\"Sellerf Register gives us an instant snapshot of where risks lie in our supply chain.\" Information Security Manager, Customerf",
+  "feedback": "\"Sellerf Register gives us an instant snapshot of where risks lie in our supply chain.\" Information Security Manager, Namexf",
   "segment": [
    "financial services companies in the UK"
   ],
@@ -257,18 +257,18 @@
   "strengths": "Cloudg Expert MSP; Phased migration that upskills the customer's own team; Access to Cloudg funding programmes",
   "outcome": "move off legacy servers and recover from an outage in hours",
   "capability": "phased migration to Cloudg using the Cloudg adoption framework",
-  "results": "Customerg cut disaster recovery times from days to hours",
+  "results": "Namexg cut disaster recovery times from days to hours",
   "segments": [
    "Charities",
    "Manufacturing and supply chain",
    "Financial services and insurance"
   ],
-  "customers": "Customerg; Clientg; Accountg",
+  "customers": "Namexg; Nameyg; Accountg",
   "need": "remove the dependency on legacy on-premises infrastructure",
   "benefit": "reduce server maintenance and recover faster",
   "positioning": "Cloudg's most accredited pureplay UK partner, helping your teams get it right first time",
   "current_message": "Turn potential into progress",
-  "feedback": "\"They helped us architect it the right way, but they also helped us navigate the funding system that Fundg has in place.\" Customerg",
+  "feedback": "\"They helped us architect it the right way, but they also helped us navigate the funding system that Fundg has in place.\" Namexg",
   "segment": [
    "UK charities with their own data centre"
   ],
@@ -276,7 +276,7 @@
   "measure": "time to fail over in a disaster recovery test",
   "proof": {
    "kind": "customer_result",
-   "result": "Customerg cut disaster recovery times from days to hours.",
+   "result": "Namexg cut disaster recovery times from days to hours.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of IT infrastructure"
@@ -298,18 +298,18 @@
   "strengths": "Devices switch to the strongest network, irrespective of carrier lock-ins; Network logs for each device without installing anything on it; No charge for inactive SIMs",
   "outcome": "launch in new countries with the same SIM and setup",
   "capability": "see network logs for each device and switch networks remotely",
-  "results": "Clienth scaled its fleet in Norway by approximately 200%",
+  "results": "Nameyh scaled its fleet in Norway by approximately 200%",
   "segments": [
    "Logistics and container tracking",
    "Smart cities and infrastructure",
    "Payment terminals"
   ],
-  "customers": "Customerh, Clienth, Accounth",
+  "customers": "Namexh, Nameyh, Accounth",
   "need": "fix connectivity issues without waiting on support",
   "benefit": "catch issues before they become outages",
   "positioning": "Grow your fleet without the telecom maze",
   "current_message": "Regain control of your fleet with global IoT connectivity",
-  "feedback": "\"This level of insight is invaluable as it allows us to maintain control over our technology stack and avoid the black box scenario typical with other providers.\" Clienth",
+  "feedback": "\"This level of insight is invaluable as it allows us to maintain control over our technology stack and avoid the black box scenario typical with other providers.\" Nameyh",
   "segment": [
    "makers of water level sensors"
   ],
@@ -317,7 +317,7 @@
   "measure": "time to resolve a connectivity issue",
   "proof": {
    "kind": "customer_result",
-   "result": "Clienth scaled its fleet in Norway by approximately 200%.",
+   "result": "Nameyh scaled its fleet in Norway by approximately 200%.",
    "source": "https://example.com/customer-result"
   },
   "champion": "CTO"
@@ -339,7 +339,7 @@
   "strengths": "Glossaries, style guides and translation memory across languages; Translates entire documents and keeps the original formatting; Certified security with audit logs and SSO",
   "outcome": "reduce turnaround time on translations",
   "capability": "enforce your own terminology, style and tone across translations",
-  "results": "Customeri cut translation time by 60%; Clienti saved $150K annually",
+  "results": "Namexi cut translation time by 60%; Nameyi saved $150K annually",
   "segments": [
    "Legal teams",
    "Manufacturing companies",
@@ -357,7 +357,7 @@
   "measure": "translation turnaround time",
   "proof": {
    "kind": "customer_result",
-   "result": "Customeri cut translation time by 60%.",
+   "result": "Namexi cut translation time by 60%.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of localization"
@@ -379,13 +379,13 @@
   "strengths": "Built from day one for commercial work; Service, projects and invoicing in one system; AI that flags unbilled work",
   "outcome": "get paid as fast as your crews work",
   "capability": "keep time tracking, procurement, and invoicing moving in real time",
-  "results": "Customerj: 50% less time to create and schedule a job, 30% growth in revenue",
+  "results": "Namexj: 50% less time to create and schedule a job, 30% growth in revenue",
   "segments": [
    "Commercial HVAC contractors",
    "Commercial electrical contractors",
    "Fire protection contractors"
   ],
-  "customers": "1,500+ commercial contractors across North America; Customerj with 83 employees and 63 service trucks",
+  "customers": "1,500+ commercial contractors across North America; Namexj with 83 employees and 63 service trucks",
   "need": "stop chasing paperwork after a job is finished",
   "benefit": "get invoices out the door faster",
   "positioning": "Mission control for commercial contractors",
@@ -398,7 +398,7 @@
   "measure": "time to create a job and get it scheduled",
   "proof": {
    "kind": "customer_result",
-   "result": "Customerj reduced the time to create a job and get it scheduled by 50%.",
+   "result": "Namexj reduced the time to create a job and get it scheduled by 50%.",
    "source": "https://example.com/customer-result"
   },
   "champion": "service manager"
@@ -417,16 +417,16 @@
    "a stack of separate sales tools"
   ],
   "weaknesses": "Manual dialing: a black box with limited velocity; A stack of separate sales tools: duplicate records and two systems to clean up",
-  "strengths": "Parallel dialing connects reps only when a person answers; Writes back to Crmk or Clientk with no duplicate records; Live in 3-4 weeks",
+  "strengths": "Parallel dialing connects reps only when a person answers; Writes back to Crmk or Nameyk with no duplicate records; Live in 3-4 weeks",
   "outcome": "book more meetings per rep",
   "capability": "rank accounts by buying signals and connect reps only when a person picks up",
-  "results": "Customerk saw a 32% increase in dials and a 25% increase in total conversations; Clientk saw 67% more meetings",
+  "results": "Namexk saw a 32% increase in dials and a 25% increase in total conversations; Nameyk saw 67% more meetings",
   "segments": [
    "Cybersecurity vendors",
    "HR software companies",
    "Developer tool companies"
   ],
-  "customers": "Customerk, Clientk, Accountk, Buyerk",
+  "customers": "Namexk, Nameyk, Accountk, Buyerk",
   "need": "reach the right buyers without hours of manual dialing",
   "benefit": "book more meetings",
   "positioning": "Revenue infrastructure for reps and agents",
@@ -439,7 +439,7 @@
   "measure": "conversations per rep per week",
   "proof": {
    "kind": "customer_result",
-   "result": "Customerk saw a 25% increase in total conversations.",
+   "result": "Namexk saw a 25% increase in total conversations.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of sales development"
@@ -461,13 +461,13 @@
   "strengths": "Barcode-driven picking and packing; Marketplaces connected into one environment; Real-time inventory visibility for every client",
   "outcome": "ship more orders without more errors",
   "capability": "connect warehouses, marketplaces and carriers in one system with real-time inventory",
-  "results": "Customerl went from 1 to 4 warehouses in 6 months and improved turnaround time by 20% to 25%",
+  "results": "Namexl went from 1 to 4 warehouses in 6 months and improved turnaround time by 20% to 25%",
   "segments": [
    "Third-party logistics providers",
    "E-commerce brands",
    "Retailers with several warehouses"
   ],
-  "customers": "Clientl in Malaysia; Customerl Shipping, a logistics company in Dubai with operations across 25 countries",
+  "customers": "Nameyl in Malaysia; Namexl Shipping, a logistics company in Dubai with operations across 25 countries",
   "need": "scale to more warehouses without more manual work",
   "benefit": "fulfil orders faster with fewer errors",
   "positioning": "Run your warehouse network at peak efficiency",
@@ -479,7 +479,7 @@
   "measure": "order turnaround time",
   "proof": {
    "kind": "customer_result",
-   "result": "Customerl improved turnaround time by 20% to 25%.",
+   "result": "Namexl improved turnaround time by 20% to 25%.",
    "source": "https://example.com/customer-result"
   },
   "champion": "head of warehouse operations"

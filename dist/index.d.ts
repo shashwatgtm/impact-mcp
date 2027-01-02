@@ -56,6 +56,7 @@ export interface Lens {
     questions: string[];
     proof: string;
     vocab: string[];
+    team?: string;
 }
 export declare function namedTeams(...texts: (string | undefined)[]): string[];
 export declare function functionOf(...texts: (string | undefined)[]): FunctionRoles | null;

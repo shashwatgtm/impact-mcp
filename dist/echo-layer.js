@@ -5,7 +5,9 @@ exports.pinpointFraming = pinpointFraming;
 exports.applyEcho = applyEcho;
 const s = (v) => (typeof v === 'string' ? v.trim() : '');
 function buyerKind(t) {
-    const x = t.toLowerCase();
+    // The buyer's industry is not the buyer's job: "security teams at financial services companies" are security people.
+    const job = t.toLowerCase().split(/\s(?:at|in|within|inside|from)\s/)[0];
+    const x = job.replace(/\b(?:financial|finance|legal|security|technology|data|delivery|professional|customer)\s+(?:services?|institutions?|sector|industry|firms?|companies|providers?|organi[sz]ations?)\b/g, ' ');
     if (/\b(cfo|chief financial|financ\w*|controller|treasur\w*|fp&a|accounting)\b/.test(x))
         return 'finance';
     if (/\b(risk|compliance|security|ciso|audit|legal)\b/.test(x))
@@ -22,6 +24,9 @@ function pinpointFraming(args, out) {
         return out;
     const kind = buyerKind(who);
     if (kind !== 'finance' && kind !== 'operations')
+        return out;
+    // Hours, languages and hand over to a person belong to support and service teams, not to every team with "operations" in its name.
+    if (kind === 'operations' && !/\b(?:support|service|customer (?:care|experience|success|operations)|help ?desks?|(?:contact|call) cent(?:er|re)s?)\b/i.test(who))
         return out;
     const hasMetrics = s(args.customer_metrics).length > 0;
     const capability = s(args.unique_capability);

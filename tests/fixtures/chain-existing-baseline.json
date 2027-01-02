@@ -76,7 +76,7 @@
         "unique_capability": "Routes each incident to the engineer on call with affected circuit context",
         "customer_metrics": "One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison."
       },
-      "sha": "8b19e9b4bf049ad6005093df6f71ba8a9e05845719c80797cc6243174fe90ef2"
+      "sha": "319437cb8c6766540507ae4dd7996c418463e433c0454b56d5fa88a6cf7041ba"
     },
     {
       "name": "impact_anchor_market",

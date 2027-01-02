@@ -9,6 +9,9 @@ Every change is listed below, grouped by commit. Lines with a minus are the old 
 | 4 | The audit gives one positioning sentence. Problem, quote and caution stand below it |
 | 9 | A wish is asked or quoted as a need. It is no longer stated as something buyers do |
 | 11 | The next step is "Get a demo" |
+| 13, 16 | One word no longer picks the people. The team the seller named does |
+| 14 | A result stands beside a measure only when they share a word. Otherwise its row says "Result you supplied" |
+| 19 | The text about hours, languages and hand over is shown only for support and service teams |
 
 ## Group 1: sentences (repairs 1, 2, 3, 4, 6, 9, 11, 18)
 
@@ -358,3 +361,165 @@ Three other tests read the old form of the audit and now read the new one: `wave
 ## Group 2: segment message (repairs 7, 8, 10, 15)
 
 82 stored answers checked against the build of group 1, 82 equal, 0 changed.
+
+## Group 3: people and measures (repairs 12, 13, 14, 16, 17, 19, 20)
+
+82 stored answers checked against the build of group 2, 71 equal, 11 changed.
+
+### p1-regions-no-region-baseline.json: impact_identify_champions, ai-native
+
+```diff
+- *This sector's committee is general, so the roles come from the team your problem text names (finance). If the problem sits with another team, say so in problem solved and run it again.*
+- **Most Likely Role**: Finance Controller or Head of Billing Operations (read from the team your problem text names: finance)
+- Sentence read for the team: Dispatch supervisors spend four hours each day reconciling routes after missed deliveries.
+- - Personal motivation: a visible win on billing errors found after invoicing, manual reconciliation effort, days to close the books
+- 1. "Who is responsible for this problem today?"
+- **Most Likely Role**: CFO
+- - Primary concern: billing errors found after invoicing and manual reconciliation effort, and the cost of leaving the problem unsolved
+- 1. "Which of these would this move for you: billing errors found after invoicing, manual reconciliation effort, days to close the books?"
+- **Most Likely Role**: The finance systems owner (ERP and billing) and IT
+- - Evaluation criteria: fit with the systems they run today and the effort to implement
+- - Potential blocker: a finance-systems change in the middle of a close, and the audit trail
+- ### Team view: finance
+- - **Words buyers in this team use:** month-end close, reconciliation, invoicing, revenue recognition, audit trail, ERP posting, case review, accuracy on your own data, human in the loop, guardrails, explainability, data privacy, pilot, cost per case, inference cost.
+- - **What this team measures:** days to close the books, billing errors found after invoicing, manual reconciliation effort, audit findings.
+- - **A proof point that lands:** Close time, billing errors or reconciliation effort before and after for one team, signed off by the finance lead.
+- - **Discovery questions in this team's language:**
+-   1. How many days does the close take today, and which step takes longest?
+-   2. Where are invoices, payments and the ledger matched by hand today, and by whom?
+-   3. Which billing errors were found only after an invoice went out?
+- - Contact Finance Controller or Head of Billing Operations with a problem-focused message
+- - Contact the finance systems owner (ERP and billing) and IT with a solution-focused message
+- 1. **Internal Business Case**: ROI data to share with CFO
+- 2. **Technical Validation**: Proof points for the finance systems owner (ERP and billing) and IT
++ **Most Likely Role**: Business lead who feels the problem
++ - Personal motivation: a visible win on what this sector measures: cost per case or per decision, accuracy on the buyer's own data, how often a person has to step in, time to a working pilot
++ 1. "Who is responsible for cost per case or per decision today, and who answers for it when it slips?"
++ **Most Likely Role**: Owner of the process the AI changes
++ - Primary concern: the same measures, and the cost of leaving the problem unsolved. How deals usually run here: A pilot on the buyer's own data with the success measures agreed first, then a production rollout with a person reviewing the cases the AI is unsure about.
++ 1. "Which of these would this move for you: cost per case or per decision, accuracy on the buyer's own data, how often a person has to step in?"
++ **Most Likely Role**: the people who check fit and security
++ - Evaluation criteria: technical fit and effort to implement
++ - Potential blocker: the objections this sector often raises: "AI gets answers wrong"; "Where does our data go?"; "It will not fit our existing systems"; "We cannot explain its decisions"; "Is the vendor stable enough?"
++ ### Commercial and Control Reviewers
++ Security, risk and compliance review where data goes and how decisions are explained. They rarely champion a purchase, but each can stop one: ask the champion when they join.
++ ### Daily Users
++ Team that works with the AI output use it every day. Ask them what a good week looks like today; their answer is your first proof point.
++ ### Sector view: AI native
++ - **Words this sector's buyers use:** case review, accuracy on your own data, human in the loop, guardrails, explainability, data privacy, pilot, cost per case, inference cost.
++ - **A proof point that lands:** A pilot on the buyer's own data, scored against the way the work is judged today, with how often a person had to step in.
++ - **Discovery questions in this sector's language:**
++   1. Which cases or decisions would you trust the AI to handle first, and which never?
++   2. How do you judge that a result is right today: who reviews it, and against what?
++   3. Where does the data the AI needs live, and what may leave your environment?
++   4. What must a person approve, or be able to explain, before the AI acts?
++   5. What does a case or a decision cost you today, and how long does it take?
++ - Contact business lead who feels the problem with a problem-focused message
++ - Contact the reviewers listed above with a solution-focused message
++ 1. **Internal Business Case**: ROI data to share with owner of the process the AI changes
++ 2. **Technical Validation**: Proof points for the reviewers above
+```
+
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, logistics-tech
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, saas
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, vertical-saas
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, ites
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, software
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, cybersecurity
+
+```diff
+- ## Operational framing
+- This buyer judges the value in daily work: coverage, staffing, quality and how fast the team can act.
+- ### What operations weighs
+- - **Coverage:** the hours, languages and volumes the team must cover, and who covers them today.
+- - **Staffing:** how many people the work needs at peak, and what the team does when volume moves.
+- - **Quality:** how the work is checked, and what happens to a case the service cannot finish.
+- - **Handoff:** when a person takes over, with what context, and how fast.
+- - **The metric operations signs off:** coverage and handling quality over a named period, measured on the buyer's own work.
+- ### Operational proof to ask for
+- 1. A week of the buyer's own workload by hour and language.
+- 2. A pilot on a slice of that workload, scored on completion and on cases passed to a person.
+- 3. The escalation route and its response time.
++ | Result you supplied | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison | your inputs |
+```
+
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, fintech
+
+```diff
+- | incident count | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison; Reduce outage recovery time | your inputs |
+- | customer onboarding time | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison | your inputs |
+- Other measures that buyers in fintech watch, where your inputs give no figure yet: cost per transaction or per customer served, time to go live, processing time, audit findings. Add the ones your best customers can show before and after.
+- ## Operational framing
+- This buyer judges the value in daily work: coverage, staffing, quality and how fast the team can act.
+- ### What operations weighs
+- - **Coverage:** the hours, languages and volumes the team must cover, and who covers them today.
+- - **Staffing:** how many people the work needs at peak, and what the team does when volume moves.
+- - **Quality:** how the work is checked, and what happens to a case the service cannot finish.
+- - **Handoff:** when a person takes over, with what context, and how fast.
+- - **The metric operations signs off:** coverage and handling quality over a named period, measured on the buyer's own work.
+- ### Operational proof to ask for
+- 1. A week of the buyer's own workload by hour and language.
+- 2. A pilot on a slice of that workload, scored on completion and on cases passed to a person.
+- 3. The escalation route and its response time.
++ | incident count | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison | your inputs |
++ Other measures that buyers in fintech watch, where your inputs give no figure yet: cost per transaction or per customer served, time to go live, uptime, processing time, audit findings. Add the ones your best customers can show before and after.
+```
+
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, ai-native
+
+```diff
+- ## Operational framing
+- This buyer judges the value in daily work: coverage, staffing, quality and how fast the team can act.
+- ### What operations weighs
+- - **Coverage:** the hours, languages and volumes the team must cover, and who covers them today.
+- - **Staffing:** how many people the work needs at peak, and what the team does when volume moves.
+- - **Quality:** how the work is checked, and what happens to a case the service cannot finish.
+- - **Handoff:** when a person takes over, with what context, and how fast.
+- - **The metric operations signs off:** coverage and handling quality over a named period, measured on the buyer's own work.
+- ### Operational proof to ask for
+- 1. A week of the buyer's own workload by hour and language.
+- 2. A pilot on a slice of that workload, scored on completion and on cases passed to a person.
+- 3. The escalation route and its response time.
+```
+
+### p1-regions-no-region-baseline.json: impact_pinpoint_value, telecom
+
+```diff
+- | incidents per month | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison; Reduce outage recovery time | your inputs |
+- Other measures that buyers in telecom, operators and enterprise connectivity watch, where your inputs give no figure yet: mean time to repair, latency, sites live per wave, cost per site, service credits paid. Add the ones your best customers can show before and after.
+- ## Operational framing
+- This buyer judges the value in daily work: coverage, staffing, quality and how fast the team can act.
+- ### What operations weighs
+- - **Coverage:** the hours, languages and volumes the team must cover, and who covers them today.
+- - **Staffing:** how many people the work needs at peak, and what the team does when volume moves.
+- - **Quality:** how the work is checked, and what happens to a case the service cannot finish.
+- - **Handoff:** when a person takes over, with what context, and how fast.
+- - **The metric operations signs off:** coverage and handling quality over a named period, measured on the buyer's own work.
+- ### Operational proof to ask for
+- 1. A week of the buyer's own workload by hour and language.
+- 2. A pilot on a slice of that workload, scored on completion and on cases passed to a person.
+- 3. The escalation route and its response time.
++ | incidents per month | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison | your inputs |
++ Other measures that buyers in telecom, operators and enterprise connectivity watch, where your inputs give no figure yet: uptime per site, mean time to repair, latency, sites live per wave, cost per site. Add the ones your best customers can show before and after.
+```
+
+### chain-existing-baseline.json: impact_pinpoint_value
+
+```diff
+- | incidents per month | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison; Reduce outage recovery time | your inputs |
+- Other measures that buyers in telecom watch, where your inputs give no figure yet: mean time to repair, latency, service credits paid, cost per unit of service, time to go live. Add the ones your best customers can show before and after.
+- ## Operational framing
+- This buyer judges the value in daily work: coverage, staffing, quality and how fast the team can act.
+- ### What operations weighs
+- - **Coverage:** the hours, languages and volumes the team must cover, and who covers them today.
+- - **Staffing:** how many people the work needs at peak, and what the team does when volume moves.
+- - **Quality:** how the work is checked, and what happens to a case the service cannot finish.
+- - **Handoff:** when a person takes over, with what context, and how fast.
+- - **The metric operations signs off:** coverage and handling quality over a named period, measured on the buyer's own work.
+- ### Operational proof to ask for
+- 1. A week of the buyer's own workload by hour and language.
+- 2. A pilot on a slice of that workload, scored on completion and on cases passed to a person.
+- 3. The escalation route and its response time.
++ | incidents per month | One customer pilot: median recovery time fell from 80 to 50 minutes over 12 incidents in October. No controlled comparison | your inputs |
++ Other measures that buyers in telecom watch, where your inputs give no figure yet: uptime, mean time to repair, latency, service credits paid, cost per unit of service. Add the ones your best customers can show before and after.
+```

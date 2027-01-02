@@ -384,8 +384,11 @@ export function subIndustryFor(v: Vertical | null, sellerText: string): SubType 
   // keywords: the distinctive words (not product nouns such as software, platform, app, management, system, service) of the phrases of this sub industry the seller wrote
   const nameWords = new Set(st.name.toLowerCase().split(/[^a-z0-9]+/).map((w) => w.replace(/s$/, '')).filter((k) => k.length >= 3 && !SUB_GENERIC.has(k)));   // a phrase that carries a distinctive word of the sub industry's own name counts
   const seen = new Set<string>(), phrases = new Set<string>();
+  const pieces = new Set(text.split(/\s*(?:\n|;|\||\.(?:\s|$))\s*/).map((x) => x.trim()));
   for (const m of sellerText.matchAll(new RegExp(st.match.source, st.match.flags.replace('g', '') + 'g'))) {
     phrases.add(m[0].toLowerCase().replace(/s+/g, ' '));
+    // a product type that is a known trade phrase in full ("warehouse management software")
+    if (/\s(?:software|systems?|platforms?)$/i.test(m[0]) && pieces.has(m[0].toLowerCase().trim())) return st;
     for (const w of m[0].toLowerCase().split(/[^a-z0-9]+/)) { const k = w.replace(/s$/, ''); if (k.length >= 2 && !SUB_GENERIC.has(k)) { seen.add(k); if (nameWords.has(k)) return st; } }
     if (seen.size >= 2 || phrases.size >= 2) return st;
   }
@@ -964,7 +967,7 @@ const FUNCTIONS: FunctionRoles[] = [
 ];
 // What a tool shows as the sector's measures, discovery questions and proof: for a general SaaS committee with a named team, the team's own;
 // otherwise the sector's (AI native measures limited to those that fit any AI product).
-export interface Lens { fn: FunctionRoles | null; metrics: string[]; questions: string[]; proof: string; vocab: string[]; }
+export interface Lens { fn: FunctionRoles | null; metrics: string[]; questions: string[]; proof: string; vocab: string[]; team?: string; }
 function lensOf(v: Vertical | null, ...texts: (string | undefined)[]): Lens {
   const fn = overlayFn(v, 2, ...texts);
   if (fn) return { fn, metrics: fn.measures, questions: fn.questions, proof: fn.proof, vocab: v && v.id !== 'saas' ? [...fn.vocab, ...v.vocabulary] : fn.vocab };
@@ -976,7 +979,9 @@ const GENERAL_TEAMS = /\b(?:work|project) management\b|collaboration (?:platform
 // The distinct teams a text names. "sales operations" is the sales team, so a team word before "operations" removes the generic operations hit.
 // Host review 28 Oct 2026: a company size ("200 to 1000 employees") names how big the company is, not the HR team.
 const SIZE_IN_EMPLOYEES = /\b(?:(?:over|under|more than|fewer than|less than|up to|about|around)\s+)?\d[\d,.]*\s*[kK+]?\s*(?:(?:to|-|–|and)\s*\d[\d,.]*\s*[kK+]?\s*)?(?:full[- ]time\s+)?employees\b/g;
-const withoutSize = (t: string): string => t.replace(SIZE_IN_EMPLOYEES, ' ');
+const SIZE_IN_WORDS = /\b(?:tens|dozens|hundreds|thousands)(?: of thousands)? of employees\b/gi;
+// "People operations" is the HR team, not the operations team.
+const withoutSize = (t: string): string => t.replace(SIZE_IN_EMPLOYEES, ' ').replace(SIZE_IN_WORDS, ' ').replace(/\bpeople\s+(?:operations|ops)\b/gi, 'HR');
 // Host review 28 Oct 2026: a line that says evidence is missing ("No verified outcome metrics supplied") is not proof of anything.
 const statesAbsence = (x: string): boolean => /^(?:no|none|not|nil|n\/a|without)\b/i.test(x.trim()) && /\b(?:supplied|given|provided|available|known|collected|verified|measured|yet)\b/i.test(x);
 export function namedTeams(...texts: (string | undefined)[]): string[] {
@@ -984,6 +989,21 @@ export function namedTeams(...texts: (string | undefined)[]): string[] {
   const ids = FUNCTIONS.filter((f) => hasSignal(t,f.re,'team_'+f.id)).map((f) => f.id);
   // an IT or HR service desk is one team (workplace), and the broad IT, API, modernization and engineering words are not separate teams beside a security or api read
   return ids.includes('workplace') ? ids.filter((i) => i !== 'it' && i !== 'people') : ids;
+}
+/** The one team a buyer text names, in the seller's words: "professional services teams at software companies" gives "professional services". */
+function teamIn(text: string | undefined): string {
+  const m = /^\s*((?:[A-Za-z][\w&\/-]*\s+){1,6}?)(?:teams?|departments?)(?=\s*$|\s+(?:at|in|of|for|from|inside|within|who|that)\b)/i.exec(text || '');
+  if (!m || namedTeams(text).length > 1) return '';
+  const words = m[1].trim().split(/\s+/);
+  while (words.length && /^(?:the|an?|our|your|their|all|any|every|many|several|different|most|other|business|small|large|in-house|internal|remote|distributed|hybrid|multiple|various|each|these|those|whole|entire|global|enterprise|lean|busy|modern|startup|[a-z]+-(?:growing|sized?|stage|functional|scale))$/i.test(words[0])) words.shift();
+  return words.some((w) => /^(?:at|in|of|for|from|by|with|without|that|who|whose|and\/or|compan(?:y|ies)|firms?|business(?:es)?|organi[sz]ations?|providers?|vendors?|customers?|people|teams?)$/i.test(w)) ? '' : words.join(' ');
+}
+/** "Head of" the named team, unless the known title already says so. Empty when no team was named. */
+function headOf(team: string | undefined, known = ''): string {
+  if (!team) return '';
+  const title = known.toLowerCase(), words = team.toLowerCase().split(/[\s&\/]+/).filter((w) => w && w !== 'and');
+  // "marketing and product" keeps the title of the team the list knows
+  return known && (words.every((w) => title.includes(w)) || /\s(?:and|&)\s/i.test(team)) ? '' : `Head of ${team}`;
 }
 const severalTeams = (t: string | undefined): boolean => !!t && (namedTeams(t).length >= 2 || GENERAL_TEAMS.test(t));
 const CROSS_NOTE = 'The input names several teams, or a product for teams in general, so this is a cross team view, not one team.';
@@ -999,13 +1019,17 @@ function lensWithBuyer(v: Vertical | null, buyer: string | undefined, ...texts: 
     if (roles.length > 1) return lensOf(v, ...texts);
   }
   if (open && buyer && severalTeams(buyer)) return crossLens(v);
-  const own = buyer && open ? overlayFn(v, 1, buyer) : null;
+  // The team the seller named wins over words elsewhere, for an AI native product as well. A team outside the list keeps the sector's measures.
+  const team = v && (open || v.id === 'ai-native') ? teamIn(buyer) : '';
+  const own = buyer && open ? overlayFn(v, 1, buyer) : team ? functionHitsIn(null, 1, team) : null;
+  if (!own && team) return { fn: null, metrics: metricsOf(v!), questions: v!.discovery, proof: v!.proofShape, vocab: v!.vocabulary, team };
   if (!own) {
     // no single team named as the buyer: a product for teams in general is not handed to one team by a word in a feature list or a customer example
     if (open && !(buyer && namedTeams(buyer).length === 1) && texts.some((x) => !!x && GENERAL_TEAMS.test(x))) return crossLens(v);
     return lensOf(v, ...texts, buyer);
   }
-  return { fn: own, metrics: own.measures, questions: own.questions, proof: own.proof, vocab: v && v.id !== 'saas' ? [...own.vocab, ...v.vocabulary] : own.vocab };
+  const head = headOf(team, own.champion);
+  return { fn: head ? { ...own, champion: head } : own, metrics: own.measures, questions: own.questions, proof: own.proof, vocab: v && v.id !== 'saas' ? [...own.vocab, ...v.vocabulary] : own.vocab, team };
 }
 const fnTeam = (f: FunctionRoles): string => f.id === 'cross team' ? 'teams in general' : `a ${fnName(f)} team`;
 const fnName = (f: FunctionRoles): string => f.id.replace('customer', 'customer success or support').replace('workplace', 'IT and employee service desk').replace(/^it$/, 'IT infrastructure');
@@ -1029,7 +1053,9 @@ function overlayFn(v: Vertical | null, min: number, ...texts: (string | undefine
 function functionHitsIn(only: string[] | null, min: number, ...texts: (string | undefined)[]): FunctionRoles | null {
   const t = withoutSize(texts.filter(Boolean).join(' \n '));
   let best: FunctionRoles | null = null; let n = 0;
-  for (const f of FUNCTIONS.filter((x) => !only || only.includes(x.id))) { const r = readSignal(t,f.re,SIGNALS['team_'+f.id]); const hits = r.state === 'affirmed' ? Math.max(r.evidence.reduce((n,c)=>n+(c.match(f.re)||[]).length,0), SIGNALS['team_'+f.id] && hasSignal(t,SIGNALS['team_'+f.id]) ? min : 0) : 0; if (hits > n) { best = f; n = hits; } }
+  for (const f of FUNCTIONS.filter((x) => !only || only.includes(x.id))) { const r = readSignal(t,f.re,SIGNALS['team_'+f.id]); const hits = r.state === 'affirmed' ? Math.max(r.evidence.reduce((n,c)=>n+(c.match(f.re)||[]).length,0), SIGNALS['team_'+f.id] && hasSignal(t,SIGNALS['team_'+f.id]) ? min : 0) : 0; // two hits of one word ("employees ... employees") do not name a team
+    const different = new Set(r.evidence.flatMap((c) => c.match(f.re) || []).map((w) => w.toLowerCase().replace(/s$/, ''))).size;
+    if (hits > n && (min < 2 || different >= 2 || SIGNALS['team_'+f.id] && hasSignal(t,SIGNALS['team_'+f.id]))) { best = f; n = hits; } }
   return n >= min ? best : null;
 }
 
@@ -1479,7 +1505,7 @@ ${SUGGESTED}
       // The team the user named as the buyer (target_company_type) wins over the team a count of words in the problem text points to.
       const ownerRun = !money && !!targetType && OWNER_RUN.test(targetType) && (!v || v.id === 'vertical-saas');
       const givenFn = !money && !ownerRun && targetType && (!v || v.id === 'saas' || v.id === 'ai-native' || v.id === 'vertical-saas') ? (namedTeams(targetType).length >= 2 ? CROSS_TEAM : functionOf(targetType.replace(/\bfinanc\w*\s+(?:services?|institutions?|sector|industry|firms?|companies|research|analy\w+|markets?|advis\w+|news|data|content)\b/gi, ' '))) : null;
-      const fn = money ? null : givenFn ? givenFn : ownerRun ? null : !v ? functionHits(1, problem, args.product_description) : v.id === 'ai-native' ? (functionOf(problem) ?? functionHits(2, args.product_description)) : overlayFn(v, 2, problem);
+      const fn = money ? null : givenFn ? givenFn : ownerRun ? null : !v ? functionHits(1, problem, args.product_description) : v.id === 'ai-native' ? (functionHits(2, problem) ?? functionHits(2, args.product_description)) : overlayFn(v, 2, problem);
       // An AI native product, or no sector, with a buyer industry named: the roles of that industry's teams.
       // Run 42B (set M): the buyer's industry gives the roles only when the input names exactly one such industry; a list of several leaves the sector's general committee, never one industry's roles.
       const ind = !fn && !money && !ownerRun && (!v || v.id === 'ai-native') && INDUSTRIES.filter((i) => i.re.test(targetType)).length <= 1 ? industryOf(targetType) : null;
@@ -1532,6 +1558,12 @@ ${SUGGESTED}
         economicBuyer = { role: 'the executive sponsoring the initiative', concern: 'the cost of leaving the problem unsolved, and the budget it competes with', trigger: triggerAsk };
         technicalInfluencer = { role: 'the senior specialist or manager who implements', criteria: 'technical fit, implementation effort, ongoing maintenance', blocker: 'competing priorities and change resistance' };
       }
+
+      // A general role gives way to the team the seller named, in the buyers or as "your ... team" in the product text.
+      const general = !v || v.id === 'saas' || v.id === 'ai-native';
+      const named = general && !ind && !ownerRun && !money ? teamIn(targetType) || (fn ? '' : teamIn((args.product_description.match(/\byour\s+((?:[\w&-]+\s+){1,3}teams?)\b/i) || [])[1])) : '';
+      const head = headOf(named, fn ? fn.champion : '');
+      if (head) { primaryChampion = { ...primaryChampion, role: head }; inferredNote = ' (the team you named)'; }
 
       if (ownerRun) {
         // The buyers run their own business: the owner or the manager on site decides, not a COO or a head of operations.
@@ -1970,7 +2002,7 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       const com = v ? committeeParts(v) : null;
       // A role read from the sector's committee sentence is used only when it reads as a role (a sentence with a colon or a full stop is not one).
       const signer = (lz.fn ? lz.fn.buyer : com ? roleOk(com.signer) : '') || 'the budget owner';
-      const champion = lz.fn ? lz.fn.champion : com ? roleOk(com.champion) : '';
+      const champion = lz.fn ? lz.fn.champion : headOf(lz.team) || (com ? roleOk(com.champion) : '');
       const rv0 = !lz.fn && com && com.reviewers.length ? com.reviewers[0] : null;
       const evaluator = lz.fn ? lz.fn.tech : rv0 ? roleOk(rv0.role) : '';
       const evaluatorChecks = rv0 && roleOk(rv0.role) && rv0.what && !/[.:]/.test(rv0.what) ? `In this sector, ${rv0.role} ${rv0.does} ${rv0.what}.` : '';
@@ -2028,13 +2060,17 @@ ${sectorPart}${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
       for (const m of measures) {
         const ms = contentStems(m);
         const need = Math.min(2, ms.size);
-        const hits = evidence.filter((e) => (need > 0 && [...contentStems(e.text)].filter((x) => ms.has(x)).length >= need) || MEASURE_LINKS.some(([mr, er]) => mr.test(m) && er.test(e.text)));
+        const hits = evidence.filter((e) => (need > 0 && [...contentStems(e.text)].filter((x) => ms.has(x)).length >= need) || ([...contentStems(e.text)].some((x) => ms.has(x)) && MEASURE_LINKS.some(([mr, er]) => mr.test(m) && er.test(e.text))));
         const key = hits.map((h) => h.text).join('|');
         if (hits.length && shownFor.has(key)) continue;
         shownFor.add(key);
         if (hits.length) rows.push(`| ${m} | ${cell(hits.slice(0, 2).map((h) => clean(h.text) + (h.label ? ` ${h.label}` : '')).join('; '))} | ${hits.some((h) => h.label) ? 'with the label you gave' : 'your inputs'} |`);
         else bare.push(m);
       }
+      // A result that shares no word with a measure of the trade keeps its own row, instead of standing beside a measure it does not speak to.
+      const joined = [...shownFor].join('|');
+      const loose = evidence.filter((e) => !e.label && given.some((g) => g.text === e.text) && !joined.includes(e.text) && clean(e.text).toLowerCase() !== clean(args.key_outcome).toLowerCase());
+      rows.unshift(...loose.slice(0, 3).map((e) => `| Result you supplied | ${cell(clean(e.text))} | your inputs |`));
       const matrix = [`| Your stated outcome | ${cell(clean(args.key_outcome))}${oc.label && !/\(/.test(args.key_outcome) ? ` ${oc.label}` : ''} | your key outcome |`, ...rows.slice(0, 6)].join('\n');
       const matrixNote = v && bare.length ? `\nOther measures that ${lz.fn ? `${fnTeam(lz.fn)} watches` : `buyers in ${v.name} watch`}, where your inputs give no figure yet: ${bare.slice(0, 5).join(', ')}. Add the ones your best customers can show before and after.` : '';
 
@@ -2789,7 +2825,7 @@ ${sharpen ? `\n---\n\n## To sharpen this\n\n${sharpen}\n` : ''}
         }
         return '';
       })();
-      const champion = (ownLed ? '' : lz.fn ? lz.fn.champion : com ? roleOk(com.champion) : '') || (topic ? `the person who owns ${topic}` : 'the person who owns the problem');
+      const champion = (ownLed ? '' : lz.fn ? lz.fn.champion : headOf(lz.team) || (com ? roleOk(com.champion) : '')) || (topic ? `the person who owns ${topic}` : 'the person who owns the problem');
       const signer = (ownLed ? '' : lz.fn ? lz.fn.buyer : com ? roleOk(com.signer) : '') || (topic ? `the budget owner for ${topic}` : 'the budget owner');
       const evaluator = (ownLed ? '' : lz.fn ? lz.fn.tech : rv0 ? roleOk(rv0.role) : '') || 'the technical evaluator';
       const needMore = ((): string[] => {
@@ -3121,7 +3157,7 @@ ${rows.join('\n')}
       const measures = !weak && metricsRel.length ? metricsRel : ownMeasures.length ? ownMeasures : lz.metrics;
       const proofSector = !weak && (metricsRel.length > 0 || relevantTo(proofSector0, 2)) ? proofSector0 : '';
       const vocab = weak ? [] : lz.vocab.filter((w) => !SAAS_ONLY.test(w) || inputStems.has(w.toLowerCase().replace(/s$/, '').slice(0, 5)));
-      const committee = lz.fn ? { signer: lz.fn.buyer, champion: lz.fn.champion, championInferred: false, users: null, reviewers: [] } as Committee : v ? committeeParts(v) : null;
+      const committee = lz.fn ? { signer: lz.fn.buyer, champion: lz.fn.champion, championInferred: false, users: null, reviewers: [] } as Committee : v ? { ...committeeParts(v), ...(lz.team ? { champion: headOf(lz.team) } : {}) } : null;
       // a developer led software product starts with a try on a real project; the demo stays as the second step
       const devLed = (ctx.model === 'saas' || ctx.model === null) && !!v && v.id === 'software' && /developer|engineer/i.test(args.target_customer);
       const primary = devLed ? 'Try it on one real project' : ctas[0];
@@ -3608,7 +3644,7 @@ ${SUGGESTED}
       const notes = {...MODEL_NOTES[ctx.model || 'unknown'], commercial: /Business model: not stated/.test(ctx.line) ? MODEL_NOTES.unknown.commercial : MODEL_NOTES[ctx.model || 'unknown'].commercial};
       const lz = lensWithBuyer(v, args.target_customer, args.problem_solved, args.product_description);
       const vocab = lz.vocab;
-      const committee = lz.fn ? { signer: lz.fn.buyer, champion: lz.fn.champion, championInferred: false, users: null, reviewers: [] } as Committee : v ? committeeParts(v) : null;
+      const committee = lz.fn ? { signer: lz.fn.buyer, champion: lz.fn.champion, championInferred: false, users: null, reviewers: [] } as Committee : v ? { ...committeeParts(v), ...(lz.team ? { champion: headOf(lz.team) } : {}) } : null;
 
       // Run 40S2: the scores count the characters the caller typed, not the backslashes of the escape pass (each backslash
       // and the character after it are one typed character), so an escaped value scores exactly like its twin.

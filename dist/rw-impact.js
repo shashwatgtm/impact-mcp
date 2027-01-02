@@ -327,7 +327,8 @@ function linkScore(a, b) {
     for (const [k, wt] of ka)
         if (kb.has(k))
             n += Math.min(wt, kb.get(k));
-    for (const [l, r] of CONCEPTS)
+    // a pair of related words alone is too loose, so the two texts must also share a word; direct opposites ("one contract" and "many providers", "automatic" and "manual") stand alone
+    for (const [l, r] of n > 0 ? CONCEPTS : [CONCEPTS[0], CONCEPTS[6]])
         if ((l.test(a) && r.test(b)) || (l.test(b) && r.test(a))) {
             n += 2;
             break;
